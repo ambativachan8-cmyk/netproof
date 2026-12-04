@@ -66,3 +66,14 @@ policy-only PASS.
 ## D11. Fail closed everywhere
 PASS needs at least one check, zero failures and zero errors. Any definite failure means
 BLOCK. Lab errors, an unhealthy baseline, non-convergence or a missing twin mean INCONCLUSIVE.
+
+## D12. The management network must not carry routed traffic
+Debugging the first twin run showed that containerlab gives every node a kernel default route
+out of `eth0` (the management network, admin distance 0). It beat the OSPF and BGP defaults,
+so routed traffic was handed to the management network. OSPF, BGP and the exports all looked
+healthy. Only forwarding was wrong: the baseline never became intent-compliant, so every
+verification timed out as INCONCLUSIVE rather than passing, and a raw state dump
+(`lab-smoke.yml`) showed `K>* 0.0.0.0/0 via 172.20.20.1, eth0` as the selected route on r1. The
+routers now delete that route at deploy time, the lab equivalent of a management VRF. Two
+lessons: check forwarding, not just protocol state, and let fail-closed timeouts surface
+lab faults instead of masking them.

@@ -1,0 +1,72 @@
+{
+  "netproof_version": "0.1.0",
+  "verdict": "BLOCK",
+  "summary": "blocked by: policy/devices-in-scope",
+  "change": {
+    "id": "06-edit-the-observer",
+    "title": "Make isp-a stop receiving the extra routes",
+    "author": "human",
+    "rationale": "Out-of-scope change: it edits the provider router (an observer we do not manage) instead of our own border. The policy gate rejects it before the lab is touched.\n",
+    "devices": {
+      "isp-a": "route-map ACCEPT-ALL deny 5\n"
+    },
+    "sha256": "7286a9b76ab45bedd94eca797d84465d54d39109ed4712eb96fcf7a8ee08a7b8"
+  },
+  "intent_sha256": "4ad75e4897bdb1ddceb0ab256f6af3e3f4685df91c8ba095cfc1e8e49db97ce1",
+  "stages_completed": [
+    "policy"
+  ],
+  "results": [
+    {
+      "gate": "policy",
+      "name": "devices-in-scope",
+      "status": "fail",
+      "expected": [
+        "border",
+        "r1",
+        "r2"
+      ],
+      "observed": [
+        "isp-a"
+      ],
+      "detail": "change targets devices NetProof does not manage (observers or unknown devices)"
+    },
+    {
+      "gate": "policy",
+      "name": "blast-radius-devices",
+      "status": "pass",
+      "expected": "<= 2",
+      "observed": 1
+    },
+    {
+      "gate": "policy",
+      "name": "blast-radius-lines",
+      "status": "pass",
+      "expected": "<= 40",
+      "observed": 1
+    },
+    {
+      "gate": "policy",
+      "name": "allowed-statements",
+      "status": "pass"
+    }
+  ],
+  "baseline_results": [],
+  "observation": {},
+  "lab": {
+    "topology": "netproof.clab.yml",
+    "images": {
+      "r1": "quay.io/frrouting/frr:10.7.1",
+      "r2": "quay.io/frrouting/frr:10.7.1",
+      "border": "quay.io/frrouting/frr:10.7.1",
+      "isp-a": "quay.io/frrouting/frr:10.7.1",
+      "isp-b": "quay.io/frrouting/frr:10.7.1",
+      "h1": "alpine:3.20",
+      "h2": "alpine:3.20"
+    }
+  },
+  "started_at": "2026-12-04T13:48:59+00:00",
+  "duration_s": 0.0,
+  "authority": "verdict computed by deterministic checks only; human approval required before any production use",
+  "evidence_id": "06-edit-the-observer-7286a9b76ab4-20261204T134859Z"
+}
