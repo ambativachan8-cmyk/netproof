@@ -112,9 +112,12 @@ jobs:
         id: verify
         run: |
           rc=0
-          netproof verify "$RUNNER_TEMP"/proposals/* --step-summary || rc=$?
+          netproof verify "$RUNNER_TEMP"/proposals/* changes/16-*.yaml changes/17-*.yaml --step-summary || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           netproof audit-verify
+      - name: PROBE ONLY - concurrency and timer-key probes
+        if: always()
+        run: pytest -m lab -s -v tests/integration/test_probe.py 2>&1 | tee evidence/probe-tests.txt
       - name: Attest evidence provenance (trusted runs from main only)
         if: >-
           always() && github.event_name == 'workflow_dispatch' &&
