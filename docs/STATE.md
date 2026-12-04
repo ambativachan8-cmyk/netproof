@@ -13,7 +13,7 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 | Programmatic and MCP interface | done | `netproof` CLI, `netproof mcp`; MCP stdio integration test passed in the CI run above |
 | Tests and CI with real outputs, failures and limitations | done | unit tests (offline replay of real evidence included), 13/13 integration tests in CI |
 | Docs (architecture, setup, demo, attribution, security, roadmap) | done | `README.md`, `SECURITY.md`, `docs/decisions.md`, `docs/walkthrough.md` |
-| Network + AI resume variant | see "Career" below | kept outside the repo (`career/` is git-ignored) |
+| Network + AI resume variant | done |  kept outside the repo (`career/` is git-ignored) |
 
 ## AI repair
 
@@ -31,6 +31,12 @@ Provider: Ollama v0.40.20 inside the runner, CPU only, no key, no cost (decision
 Met: a real AI proposal was independently verified, and the AI couldn't override the verdict.
 Not yet shown: an AI-proposed fix that passes. Options: a stronger free model that fits the
 runner, or a hosted model with a key the owner provides as an Actions secret.
+
+## Career
+
+Resume variant D (Network + AI, 2 pages) is in `career/`, git-ignored and never published from
+this repo. Its NetProof bullets cite only what the CI runs above show. Variants A, B and C are
+unchanged.
 
 ## Verification commands
 
