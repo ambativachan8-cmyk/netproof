@@ -37,6 +37,8 @@ def repair_loop(change: Change, intent: Intent, lab: ContainerLab | None, llm: L
                                           change_id=f"{change.id}-ai-r{n}")
         except (LLMError, InvalidInput) as exc:
             attempt.update(status="no-usable-proposal", error=str(exc))
+            if getattr(exc, "raw", None):
+                attempt["raw_model_output"] = exc.raw[:4000]
             outcome["attempts"].append(attempt)
             continue
         attempt["proposal"] = proposal.to_dict()

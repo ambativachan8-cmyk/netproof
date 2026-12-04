@@ -50,6 +50,7 @@ def test_verified_fix_after_bad_attempt(intent, no_sleep, tmp_path):
                       evidence_dir=tmp_path)
     assert out["original"]["verdict"] == "BLOCK"
     assert [a["status"] for a in out["attempts"]] == ["no-usable-proposal", "verified"]
+    assert out["attempts"][0]["raw_model_output"] == "I think it is fine, no JSON here"
     assert out["outcome"] == "verified-fix"
     assert out["attempts"][-1]["proposal"]["author"] == "ai:scripted-fake"
 
@@ -82,8 +83,52 @@ def test_unusable_model_output_rejected(reply):
 def test_llm_client_requires_token(monkeypatch):
     monkeypatch.delenv("GITHUB_TOKEN", raising=False)
     monkeypatch.delenv("NETPROOF_LLM_TOKEN", raising=False)
+    monkeypatch.delenv("NETPROOF_LLM_BASE_URL", raising=False)
     with pytest.raises(ai.LLMError):
         ai.LLMClient().complete("s", "u")
+
+
+def test_llm_client_rejects_plain_http_remote():
+    with pytest.raises(ai.LLMError):
+        ai.LLMClient(base_url="http://example.com/v1", token="t")
+
+
+class _Resp:
+    def __init__(self, body, ctype):
+        self.body, self.headers = body, {"Content-Type": ctype}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *a):
+        return False
+
+    def read(self):
+        return self.body
+
+
+def test_llm_client_reports_non_json_stub(monkeypatch):
+    # observed from a hosted endpoint: HTTP 200, text/plain, body "OK" for every request
+    stub = _Resp(b"OK", "text/plain")
+    monkeypatch.setattr(ai.urllib.request, "urlopen", lambda req, timeout: stub)
+    with pytest.raises(ai.LLMError, match=r"non-JSON \(text/plain\)"):
+        ai.LLMClient(base_url="https://llm.invalid", token="t").complete("s", "u")
+
+
+def test_local_llm_needs_no_token(monkeypatch):
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    monkeypatch.delenv("NETPROOF_LLM_TOKEN", raising=False)
+    seen = {}
+
+    def fake(req, timeout):
+        seen["url"], seen["timeout"] = req.full_url, timeout
+        return _Resp(b'{"choices": [{"message": {"content": "hi"}}]}', "application/json")
+
+    monkeypatch.setattr(ai.urllib.request, "urlopen", fake)
+    monkeypatch.setenv("NETPROOF_LLM_TIMEOUT", "600")
+    out = ai.LLMClient(base_url="http://localhost:11434/v1", model="m").complete("s", "u")
+    assert out == "hi"
+    assert seen == {"url": "http://localhost:11434/v1/chat/completions", "timeout": 600}
 
 
 def test_mcp_tools_in_memory(monkeypatch, tmp_path):

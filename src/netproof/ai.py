@@ -2,8 +2,9 @@
 
 The model never sees credentials, never touches the twin, and never produces a verdict.
 It returns a candidate change document, which goes through the same policy gate and the
-same live verification as a human change. Any OpenAI-compatible chat endpoint works;
-the default is GitHub Models (free tier, authenticated with a GitHub token).
+same live verification as a human change. Any OpenAI-compatible chat endpoint works:
+a local open-weights model served by Ollama (what the ai-repair workflow uses, no key, no cost)
+or a hosted endpoint such as GitHub Models (authenticated with a GitHub token).
 """
 
 from __future__ import annotations
@@ -42,21 +43,29 @@ class LLMError(RuntimeError):
     pass
 
 
+class UnusableProposal(InvalidInput):
+    """The model answered, but not with a usable change. Keeps the raw reply for the audit."""
+
+    def __init__(self, message: str, raw: str):
+        super().__init__(message)
+        self.raw = raw
+
+
 class LLMClient:
     """Minimal OpenAI-compatible chat client (stdlib only)."""
 
     def __init__(self, base_url: str | None = None, model: str | None = None,
-                 token: str | None = None, timeout: int = 90):
+                 token: str | None = None, timeout: int | None = None):
         self.base_url = (base_url or os.environ.get("NETPROOF_LLM_BASE_URL") or DEFAULT_BASE_URL)
         self.model = model or os.environ.get("NETPROOF_LLM_MODEL") or DEFAULT_MODEL
         self.token = token or os.environ.get("NETPROOF_LLM_TOKEN") or os.environ.get("GITHUB_TOKEN")
-        self.timeout = timeout
-        if not (self.base_url.startswith("https://")
-                or self.base_url.startswith(("http://localhost", "http://127.0.0.1"))):
+        self.timeout = timeout or int(os.environ.get("NETPROOF_LLM_TIMEOUT", "90"))
+        self.local = self.base_url.startswith(("http://localhost", "http://127.0.0.1"))
+        if not (self.base_url.startswith("https://") or self.local):
             raise LLMError("LLM base URL must be https:// (or http://localhost for local models)")
 
     def complete(self, system: str, user: str) -> str:
-        if not self.token:
+        if not self.token and not self.local:
             raise LLMError("no LLM token (set NETPROOF_LLM_TOKEN or GITHUB_TOKEN)")
         body = json.dumps({
             "model": self.model, "temperature": 0, "max_tokens": 1200,
@@ -64,14 +73,20 @@ class LLMClient:
         }).encode()
         req = urllib.request.Request(  # noqa: S310 scheme checked in __init__
             self.base_url.rstrip("/") + "/chat/completions", data=body, method="POST",
-            headers={"Authorization": f"Bearer {self.token}", "Content-Type": "application/json"})
+            headers={"Authorization": f"Bearer {self.token or 'none'}",
+                     "Content-Type": "application/json"})
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:  # noqa: S310 scheme checked
-                data = json.loads(resp.read())
+                raw, ctype = resp.read(), resp.headers.get("Content-Type", "?")
         except urllib.error.HTTPError as exc:
             raise LLMError(f"LLM endpoint returned HTTP {exc.code}") from exc
-        except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+        except (urllib.error.URLError, TimeoutError) as exc:
             raise LLMError(f"LLM request failed: {exc}") from exc
+        try:
+            data = json.loads(raw)
+        except (json.JSONDecodeError, UnicodeDecodeError) as exc:
+            # e.g. a proxy or stub answering 200 text/plain "OK": say so instead of a parse error
+            raise LLMError(f"LLM endpoint returned non-JSON ({ctype}): {raw[:40]!r}") from exc
         try:
             return data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
@@ -153,4 +168,7 @@ def repair_change(llm: LLMClient, original: Change, report: dict[str, Any], inte
                   config_root: str | Path, change_id: str) -> tuple[Change, str]:
     raw = llm.complete(SYSTEM_PROMPT, build_repair_prompt(
         original, report, intent, current_configs(intent, config_root)))
-    return parse_proposal(raw, change_id, llm.model), raw
+    try:
+        return parse_proposal(raw, change_id, llm.model), raw
+    except InvalidInput as exc:
+        raise UnusableProposal(str(exc), raw) from exc

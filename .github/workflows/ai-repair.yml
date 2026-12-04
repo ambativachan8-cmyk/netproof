@@ -1,8 +1,9 @@
 name: ai-repair
 
-# A real LLM (GitHub Models, free tier) proposes repairs for a blocked change; every proposal
-# is verified in the live twin. Manual trigger only: LLM output is non-deterministic, so it
-# is kept out of the required CI path. The job token can read models and nothing else.
+# A real LLM proposes repairs for a blocked change; every proposal is verified in the live
+# twin. Manual trigger only: LLM output is non-deterministic, so it is kept out of the required
+# CI path. Default provider: an open-weights model served by Ollama inside this runner (no API
+# key, no cost, nothing leaves the runner). The job token can read code and models, nothing else.
 
 on:
   workflow_dispatch:
@@ -10,9 +11,14 @@ on:
       change:
         description: change file to repair
         default: changes/05-inbound-filter-implicit-deny.yaml
+      provider:
+        description: ollama (local, in-runner) or github-models (hosted)
+        type: choice
+        options: [ollama, github-models]
+        default: ollama
       model:
-        description: GitHub Models model id
-        default: openai/gpt-4.1-mini
+        description: model id (Ollama tag, or GitHub Models id such as openai/gpt-4.1-mini)
+        default: qwen2.5-coder:7b
       max_attempts:
         description: repair attempts
         default: "3"
@@ -24,10 +30,12 @@ permissions:
 jobs:
   repair:
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 75
     env:
       NETPROOF_LAB: containerlab
       NETPROOF_LLM_MODEL: ${{ inputs.model }}
+      OLLAMA_VERSION: v0.40.20
+      OLLAMA_SHA256: 69b6063f8c403b813da7c8f910766dba99839343937b12f0477c8c88989ca059
       CLAB_VERSION: 0.83.0
       CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
     steps:
@@ -43,9 +51,23 @@ jobs:
           sudo dpkg -i "$deb"
       - run: docker pull quay.io/frrouting/frr:10.7.1 && docker pull alpine:3.20
       - run: pip install -e .
+      - name: Start Ollama and pull the model (pinned release, checksum verified)
+        if: inputs.provider == 'ollama'
+        run: |
+          tarball=ollama-linux-amd64.tar.zst
+          curl -fsSLo "$tarball" "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/${tarball}"
+          echo "${OLLAMA_SHA256}  ${tarball}" | sha256sum -c -
+          sudo tar --zstd -xf "$tarball" -C /usr && rm "$tarball"
+          OLLAMA_CONTEXT_LENGTH=8192 nohup ollama serve > ollama.log 2>&1 &
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 2; done
+          ollama pull "$NETPROOF_LLM_MODEL"
+          ollama list | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "NETPROOF_LLM_BASE_URL=http://127.0.0.1:11434/v1" >> "$GITHUB_ENV"
+          echo "NETPROOF_LLM_TIMEOUT=900" >> "$GITHUB_ENV"
       - name: Repair loop (AI proposes, twin decides)
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          # only the hosted provider gets a token; the local model needs none
+          GITHUB_TOKEN: ${{ inputs.provider == 'github-models' && github.token || '' }}
           CHANGE: ${{ inputs.change }}
           ATTEMPTS: ${{ inputs.max_attempts }}
         run: |
@@ -72,7 +94,9 @@ jobs:
         if: always()
         with:
           name: ai-repair-evidence
-          path: evidence/
+          path: |
+            evidence/
+            ollama.log
           retention-days: 30
       - if: always()
         run: sudo containerlab destroy -t lab/netproof.clab.yml --cleanup || true
