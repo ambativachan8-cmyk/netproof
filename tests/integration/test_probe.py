@@ -112,16 +112,24 @@ def test_probe_timer_json_keys():
         time.sleep(15)
         routers = [n for n in lab.nodes if lab.is_router(n)]
         before = {n: _dump(lab, n, commands) for n in routers}
-        lab.frr_apply("r1", "router ospf\n timers throttle spf 90000 91000 92000\n"
-                            " timers lsa min-arrival 61000\n")
-        lab.frr_apply("border", "router bgp 65001\n"
-                                " neighbor 100.64.1.1 advertisement-interval 600\n"
-                                " bgp coalesce-time 300000\n")
+        applied = {}
+        for node, snippet in [
+                ("r1", "router ospf\n timers throttle spf 90000 91000 92000\n"),
+                ("r1", "router ospf\n timers throttle lsa all 4000\n"),
+                ("border", "router bgp 65001\n"
+                           " neighbor 100.64.1.1 advertisement-interval 600\n"),
+                ("border", "router bgp 65001\n bgp coalesce-time 300000\n")]:
+            try:
+                lab.frr_apply(node, snippet)
+                applied[f"{node}: {snippet!r}"] = "ok"
+            except LabError as exc:
+                applied[f"{node}: {snippet!r}"] = str(exc)[-300:]
         time.sleep(5)
         after = {n: _dump(lab, n, commands) for n in ("r1", "border")}
     finally:
         lab.destroy()
     EVIDENCE.mkdir(parents=True, exist_ok=True)
     (EVIDENCE / "probe-timer-keys.json").write_text(json.dumps(
-        {"before": before, "after_setting_timers": after}, indent=2, default=str))
+        {"applied": applied, "before": before, "after_setting_timers": after}, indent=2,
+        default=str))
     print(json.dumps({"after_setting_timers": after}, indent=1, default=str)[:20000])
