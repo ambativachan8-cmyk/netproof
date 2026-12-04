@@ -17,7 +17,7 @@ jobs:
       CLAB_VERSION: 0.83.0
       CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install containerlab (pinned release, checksum verified)
         run: |
           deb="containerlab_${CLAB_VERSION}_linux_amd64.deb"
@@ -41,6 +41,6 @@ jobs:
           printf 'route-map ISP-OUT permit 20\n' > /tmp/c.conf && docker cp /tmp/c.conf clab-netproof-border:/tmp/c.conf
           docker exec clab-netproof-border vtysh --dryrun --inputfile /tmp/c.conf; echo "dryrun rc=$?"
           printf 'route-map BOGUS permit 20\n bogus command here\n' > /tmp/b.conf && docker cp /tmp/b.conf clab-netproof-border:/tmp/b.conf
-          docker exec clab-netproof-border vtysh --dryrun --inputfile /tmp/b.conf; echo "bad dryrun rc=$?"
+          docker exec clab-netproof-border vtysh --dryrun --inputfile /tmp/b.conf || echo "bad dryrun rc=$? (expected non-zero)"
       - if: always()
         run: sudo containerlab destroy -t lab/netproof.clab.yml --cleanup || true
