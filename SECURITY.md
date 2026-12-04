@@ -38,9 +38,10 @@ customer networks, and nothing in this repository should be pointed at productio
 
 - Pull-request workflows run with `contents: read` and no secrets.
 - The AI workflow is manual (`workflow_dispatch`) and its token has `models: read` plus
-  `contents: read`. Workflow inputs reach scripts through environment variables, not
-  template expansion.
-- containerlab is installed from a pinned release and its sha256 is verified.
+  `contents: read`. With the default local provider the token isn't passed to NetProof at all.
+  Workflow inputs reach scripts through environment variables, not template expansion.
+- containerlab and Ollama are installed from pinned releases and their sha256 is verified.
+  The Ollama server listens on 127.0.0.1 inside the runner only.
 
 ## Not yet implemented (see the roadmap)
 

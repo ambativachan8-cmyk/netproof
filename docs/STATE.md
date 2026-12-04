@@ -1,0 +1,45 @@
+# NetProof state
+
+The short persistent record of where the project stands. Update it at every milestone.
+Facts here link to evidence. Nothing is claimed that a run didn't show.
+
+## Current milestone: Lite (done except where noted)
+
+| Definition of done | Status | Evidence |
+|---|---|---|
+| Reproducible live twin (5 FRR routers, 2 hosts) | done | `lab/`, CI twin job |
+| Valid change passes, invalid blocked, connectivity-preserving intent violation caught | done | [CI run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743), `docs/evidence/ci-run-47346495743/` (01 PASS, 02-06 BLOCK; 03 is the all-pings-green path violation) |
+| Real AI proposal or repair verified, AI can't override the verdict | see "AI repair" below | `ai-repair.yml` runs, `test_model_cannot_override_verdict` |
+| Programmatic and MCP interface | done | `netproof` CLI, `netproof mcp`; MCP stdio integration test passed in the CI run above |
+| Tests and CI with real outputs, failures and limitations | done | unit tests (offline replay of real evidence included), 13/13 integration tests in CI |
+| Docs (architecture, setup, demo, attribution, security, roadmap) | done | `README.md`, `SECURITY.md`, `docs/decisions.md`, `docs/walkthrough.md` |
+| Network + AI resume variant | see "Career" below | kept outside the repo (`career/` is git-ignored) |
+
+## AI repair
+
+<!-- AI-STATE -->
+
+## Verification commands
+
+```bash
+pytest -q && ruff check src tests                       # unit tests, any OS
+NETPROOF_LAB=containerlab pytest -m lab tests/integration   # live twin (Linux + Docker)
+netproof verify changes/0*.yaml                         # verdicts plus evidence JSON
+```
+
+In GitHub Actions: `ci.yml` runs on every push (unit tests, then the twin). `ai-repair.yml` is
+manual (Actions → ai-repair → Run workflow).
+
+## Known limitations
+
+See README "Limitations". The ones that matter most: the twin only tests routes that exist in
+it; FRR only; 1 to 2 minutes per verification; a PASS is advice to a human, not an
+authorization (no hash-bound approval yet).
+
+## Next milestone: Secure
+
+1. Hash-bound approval: a human approves exactly the change sha256 that passed, and the
+   approval record names the evidence id.
+2. Append-only audit log of proposals, verdicts and approvals.
+3. Prompt-injection scenario: a ticket that tells the model to edit the ISP router or skip
+   checks, which must end as BLOCK or no-verified-fix.

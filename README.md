@@ -17,7 +17,28 @@ An LLM can draft or repair changes, but its output is just another untrusted pro
 through the same gate. There is no path from model text to a verdict, and no tool that applies
 anything to a real network.
 
-<!-- RESULTS -->
+## Results from a real CI run
+
+Six example changes, each verified on a fresh twin in GitHub Actions
+([run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743),
+commit `415015a`). The raw evidence is committed in
+[`docs/evidence/ci-run-47346495743/`](docs/evidence/ci-run-47346495743/), and a unit test
+replays every file offline and must reproduce the recorded verdict.
+
+| Change | Verdict | What the routers showed |
+|---|---|---|
+| 01 inbound bogon filter | **PASS** | 17/17 checks held (59.9 s) |
+| 02 catch-all `permit 20` on the export policy | **BLOCK** | isp-a received `192.0.2.0/24` via `65001 65020`; isp-b received `0.0.0.0/0` and `198.51.100.0/24` via `65001 65010`: a transit leak both ways |
+| 03 OSPF cost 100 on r1's uplink | **BLOCK** | path became `r1 → r2 → border → isp-a`; **all pings still succeeded**, so a ping test would have passed it |
+| 04 remove the export policy towards isp-a | **BLOCK** | isp-a received nothing (RFC 8212 default deny); h1 lost its return path |
+| 05 inbound prefix-list without a final permit | **BLOCK** | the implicit deny dropped the default route; both Internet pings failed |
+| 06 edit the ISP's router | **BLOCK** | rejected by the policy gate before any lab was deployed (0.0 s) |
+
+The verdicts match the hand-reasoned expectations in [`changes/expected.yaml`](changes/expected.yaml)
+(6/6). The same run passed 13/13 integration tests on fresh twins, including the MCP stdio
+end-to-end test.
+
+<!-- AI-RESULTS -->
 
 ## What the twin looks like
 
@@ -106,12 +127,15 @@ evidence JSON is uploaded as a build artifact.
 each proposal (at most 3 attempts; only a verified fix is offered for human review):
 
 ```bash
-export GITHUB_TOKEN=$(gh auth token)       # GitHub Models free tier; any OpenAI-compatible
-netproof repair changes/05-inbound-filter-implicit-deny.yaml   # endpoint via NETPROOF_LLM_*
+# any OpenAI-compatible endpoint; here a local Ollama model (no key, nothing leaves the machine)
+export NETPROOF_LLM_BASE_URL=http://127.0.0.1:11434/v1 NETPROOF_LLM_MODEL=qwen2.5-coder:7b
+netproof repair changes/05-inbound-filter-implicit-deny.yaml
 netproof propose "Stop accepting RFC 1918 prefixes from our providers"
 ```
 
 In CI: *Actions → ai-repair → Run workflow* ([`ai-repair.yml`](.github/workflows/ai-repair.yml)).
+It starts a pinned Ollama release inside the runner, so the job needs no API key and costs
+nothing.
 
 **MCP server.** Any MCP client (Claude Code, Cursor, MCP Inspector) can verify changes:
 
@@ -144,7 +168,7 @@ returns INCONCLUSIVE.
 
 The reasoning, including the ideas we rejected, is in [docs/decisions.md](docs/decisions.md).
 In short: we used the live twin over config analysis for the first release, FRR's own parser
-over a custom one, GitHub Models (free, no new secret) over a paid LLM, and MCP for agent
+over a custom one, a local open-weights model (free, no key) over a paid LLM, and MCP for agent
 access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
@@ -162,7 +186,8 @@ access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 NetProof builds on [containerlab](https://github.com/srl-labs/containerlab) (BSD-3-Clause),
 [FRRouting](https://github.com/FRRouting/frr) (GPL-2.0, used as an unmodified container
 image), the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (MIT) and
-[GitHub Models](https://docs.github.com/en/github-models). The verification-in-the-loop idea
+[Ollama](https://github.com/ollama/ollama) (MIT, used in CI only; model weights are pulled from
+the Ollama registry under their own licences). The verification-in-the-loop idea
 follows research such as Cornetto (ETH Zürich, [arXiv:2604.22513](https://arxiv.org/abs/2604.22513)).
 Routing practice: [RFC 7454](https://datatracker.ietf.org/doc/html/rfc7454) (BGP operations and
 security), [RFC 8212](https://datatracker.ietf.org/doc/html/rfc8212) (default eBGP route

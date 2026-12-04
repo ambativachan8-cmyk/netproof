@@ -29,18 +29,21 @@ def repair_loop(change: Change, intent: Intent, lab: ContainerLab | None, llm: L
         outcome["outcome"] = "original-passed"
         return outcome
 
-    last_report = first
+    last_report, last_change, rejected = first, change, None
     for n in range(1, max_attempts + 1):
         attempt: dict[str, Any] = {"attempt": n}
         try:
             proposal, raw = repair_change(llm, change, last_report, intent, config_root,
-                                          change_id=f"{change.id}-ai-r{n}")
+                                          change_id=f"{change.id}-ai-r{n}",
+                                          verified=last_change, rejected=rejected)
         except (LLMError, InvalidInput) as exc:
             attempt.update(status="no-usable-proposal", error=str(exc))
             if getattr(exc, "raw", None):
                 attempt["raw_model_output"] = exc.raw[:4000]
+                rejected = str(exc)   # tell the model why next time; the verifier is unchanged
             outcome["attempts"].append(attempt)
             continue
+        rejected = None
         attempt["proposal"] = proposal.to_dict()
         attempt["raw_model_output"] = raw[:4000]
         report = verify(proposal, intent, lab, evidence_dir=evidence_dir)
@@ -51,6 +54,6 @@ def repair_loop(change: Change, intent: Intent, lab: ContainerLab | None, llm: L
             outcome["approval"] = ("PENDING HUMAN REVIEW: the fix passed verification; apply only "
                                    f"change sha256 {proposal.sha256} after approval")
             return outcome
-        last_report = report
+        last_report, last_change = report, proposal
     outcome["outcome"] = "no-verified-fix"
     return outcome

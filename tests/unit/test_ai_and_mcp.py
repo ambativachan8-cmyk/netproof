@@ -51,6 +51,19 @@ def test_verified_fix_after_bad_attempt(intent, no_sleep, tmp_path):
     assert out["original"]["verdict"] == "BLOCK"
     assert [a["status"] for a in out["attempts"]] == ["no-usable-proposal", "verified"]
     assert out["attempts"][0]["raw_model_output"] == "I think it is fine, no JSON here"
+    assert "previous reply was rejected" not in llm.prompts[0]
+    assert "previous reply was rejected" in llm.prompts[1]
+    assert "no JSON object" in llm.prompts[1]
+
+
+def test_next_attempt_sees_last_verified_proposal(intent, no_sleep, tmp_path):
+    wrong = json.dumps({"title": "t", "rationale": "r",
+                        "devices": {"border": "ip prefix-list FROM-ISP seq 7 deny 10.9.0.0/16\n"}})
+    llm = ScriptedLLM([wrong, FIX])
+    out = repair_loop(BROKEN, intent, StatefulLab(), llm, config_root=ROOT / "lab" / "configs",
+                      evidence_dir=tmp_path)
+    assert [a.get("verdict") for a in out["attempts"]] == ["BLOCK", "PASS"]
+    assert "seq 7 deny 10.9.0.0/16" in llm.prompts[1]
     assert out["outcome"] == "verified-fix"
     assert out["attempts"][-1]["proposal"]["author"] == "ai:scripted-fake"
 

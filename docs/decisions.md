@@ -52,11 +52,23 @@ exactly the same policy gate and twin as a human change. Any other fields (for e
 `<untrusted>` tags. That is defence in depth, not the control: the control is that the model
 has no path to a verdict, no credentials and no apply tool.
 
-## D9. GitHub Models as the default LLM
-It's free, it needs no new secret (`GITHUB_TOKEN` with `models: read` in Actions, or a local
-`gh` token), and it's OpenAI-compatible. The client is about 40 lines of stdlib code, so any
-OpenAI-compatible endpoint (a local Ollama, Groq) works by setting `NETPROOF_LLM_BASE_URL`.
-No vendor SDK.
+## D9. LLM provider: any OpenAI-compatible endpoint; in CI, a local open-weights model
+The client is about 50 lines of stdlib code, so any OpenAI-compatible endpoint works through
+`NETPROOF_LLM_BASE_URL`, `NETPROOF_LLM_MODEL` and `NETPROOF_LLM_TOKEN`. No vendor SDK.
+
+The first choice was GitHub Models: free, and no new secret (`GITHUB_TOKEN` with
+`models: read`). It didn't work. On 2026-12-04 `https://models.github.ai/inference/chat/completions`
+answered every request, authenticated or not, with HTTP 200, `text/plain`, body `OK`
+(ai-repair run 47348712283). The repair loop failed closed: the original BLOCK stood, and all
+three attempts were recorded as `no-usable-proposal`. I had first concluded the endpoint
+worked because I checked only the status code. Lesson: validate the response body, not just
+the status. The client now reports a non-JSON reply with its content type and first bytes.
+
+`ai-repair.yml` now defaults to Ollama (MIT, pinned release, sha256-verified) serving an
+open-weights model inside the runner. No key, no cost, and the prompts never leave the
+runner. A small CPU model is slower and weaker than a hosted frontier model. That's
+acceptable because the twin, not the model, decides. A weak model shows up as
+`no-verified-fix`, never as a wrong PASS. GitHub Models stays selectable (`provider` input).
 
 ## D10. MCP server exposes verify, never apply
 Tools: `get_intent`, `list_example_changes`, `check_policy_only`, `verify_change`,

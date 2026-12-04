@@ -1,0 +1,31 @@
+{
+  "original": {
+    "evidence_id": "05-inbound-filter-implicit-deny-105ba4df1bf2-20261204T140549Z",
+    "verdict": "BLOCK",
+    "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+    "duration_s": 66.4,
+    "change_sha256": "105ba4df1bf2798f2668753c77df931a99027fb07bba5fe65e435ffdce0ed45a"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "status": "no-usable-proposal",
+      "error": "each change.devices entry must map a name to non-empty config text",
+      "raw_model_output": "```json\n{\n  \"title\": \"Filter our own space and RFC 1918 from provider routes\",\n  \"rationale\": \"This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. It does not violate the intent by affecting reachability or OSPF adjacencies.\",\n  \"devices\": {\n    \"border\": [\n      \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\",\n      \"ip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\",\n      \"ip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\",\n      \"ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\",\n      \"route-map ISP-IN permit 10\",\n      \" match ip address prefix-list FROM-ISP\"\n    ]\n  }\n}\n```"
+    },
+    {
+      "attempt": 2,
+      "status": "no-usable-proposal",
+      "error": "each change.devices entry must map a name to non-empty config text",
+      "raw_model_output": "```json\n{\n  \"title\": \"Filter our own space and RFC 1918 from provider routes\",\n  \"rationale\": \"This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. It does not violate the intent by affecting reachability or OSPF adjacencies.\",\n  \"devices\": {\n    \"border\": [\n      \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\",\n      \"ip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\",\n      \"ip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\",\n      \"ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\",\n      \"route-map ISP-IN permit 10\",\n      \" match ip address prefix-list FROM-ISP\"\n    ]\n  }\n}\n```"
+    },
+    {
+      "attempt": 3,
+      "status": "no-usable-proposal",
+      "error": "each change.devices entry must map a name to non-empty config text",
+      "raw_model_output": "```json\n{\n  \"title\": \"Filter our own space and RFC 1918 from provider routes\",\n  \"rationale\": \"This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. It does not violate the intent by affecting reachability or OSPF adjacencies.\",\n  \"devices\": {\n    \"border\": [\n      \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\",\n      \"ip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\",\n      \"ip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\",\n      \"ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\",\n      \"route-map ISP-IN permit 10\",\n      \" match ip address prefix-list FROM-ISP\"\n    ]\n  }\n}\n```"
+    }
+  ],
+  "model": "qwen2.5-coder:7b",
+  "outcome": "no-verified-fix"
+}
