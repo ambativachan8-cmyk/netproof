@@ -1,0 +1,10 @@
+# NetProof approvers: an ssh-keygen allowed_signers file (see ssh-keygen(1), ALLOWED SIGNERS).
+# Human-owned, like intent.yaml. One line per person allowed to authorize a change:
+#
+#   <identity> namespaces="netproof-approval" <public key>
+#
+# Example (not a real key):
+#   alice namespaces="netproof-approval" ssh-ed25519 AAAAC3Nza...
+#
+# Keep approver private keys in an SSH agent or on a hardware key, never on a host where an
+# AI agent can read files. No approvers are listed yet, so every approval is refused.

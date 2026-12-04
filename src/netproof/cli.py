@@ -1,14 +1,21 @@
-"""netproof command line. Exit codes: 0 PASS, 1 BLOCK, 2 INCONCLUSIVE, 3 invalid input."""
+"""netproof command line.
+
+Exit codes: 0 PASS / authorized, 1 BLOCK, 2 INCONCLUSIVE, 3 invalid input,
+4 approval or authorization refused, 5 audit log failed verification.
+"""
 
 from __future__ import annotations
 
 import argparse
 import json
 import os
+import subprocess
 import sys
+from datetime import timedelta
 from pathlib import Path
 
-from .lab import ContainerLab
+from .audit import AuditError, AuditLog
+from .lab import ContainerLab, LabError
 from .model import BLOCK, INCONCLUSIVE, PASS, InvalidInput, load_change, load_intent
 from .policy import check_policy
 from .verify import verify
@@ -47,6 +54,8 @@ def cmd_verify(args: argparse.Namespace) -> int:
         report = verify(change, intent, _lab(args), evidence_dir=args.evidence_dir,
                         keep_lab=args.keep_lab)
         _print_report(report)
+        _audit(args, "verified", evidence_id=report["evidence_id"],
+               change_sha256=change.sha256, verdict=report["verdict"], author=change.author)
         rows.append((change.id, report["verdict"], report["summary"]))
         worst = max(worst, EXIT[report["verdict"]])
     summary_path = os.environ.get("GITHUB_STEP_SUMMARY")
@@ -80,6 +89,9 @@ def cmd_repair(args: argparse.Namespace) -> int:
                           evidence_dir=args.evidence_dir, max_attempts=args.max_attempts)
     text = json.dumps(outcome, indent=2, default=str)
     print(text)
+    _audit(args, "ai-repair", outcome=outcome["outcome"], model=outcome["model"],
+           attempts=[{k: a.get(k) for k in ("attempt", "status", "verdict", "change_sha256",
+                                            "evidence_id")} for a in outcome["attempts"]])
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
     return 0 if outcome["outcome"] in ("verified-fix", "original-passed") else 1
@@ -95,7 +107,99 @@ def cmd_propose(args: argparse.Namespace) -> int:
     print(json.dumps(change.devices, indent=1))
     report = verify(change, intent, _lab(args), evidence_dir=args.evidence_dir)
     _print_report(report)
+    _audit(args, "ai-draft-verified", evidence_id=report["evidence_id"], model=llm.model,
+           change_sha256=change.sha256, verdict=report["verdict"])
     return EXIT[report["verdict"]]
+
+
+def _audit(args: argparse.Namespace, event: str, **data) -> None:
+    AuditLog(args.audit_log).append(event, actor=os.environ.get("NETPROOF_ACTOR", "cli"), **data)
+
+
+def _twin_now(args: argparse.Namespace) -> dict:
+    return ContainerLab(args.topology).fingerprint()     # reads files only; no Docker
+
+
+def _attested(path: str, repo: str) -> bool:
+    """Evidence provenance: was this file produced and attested by a workflow in `repo`?"""
+    try:
+        proc = subprocess.run(["gh", "attestation", "verify", path, "--repo", repo],
+                              capture_output=True, text=True, timeout=120)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return proc.returncode == 0
+
+
+def cmd_approve(args: argparse.Namespace) -> int:
+    from .approval import ApprovalError, approval_id, build_approval, sign
+
+    report = json.loads(Path(args.evidence).read_text(encoding="utf-8"))
+    if args.provenance_repo:
+        if not _attested(args.evidence, args.provenance_repo):
+            print(f"REFUSED: no valid attestation from {args.provenance_repo} for this "
+                  "evidence file", file=sys.stderr)
+            return 4
+    elif not args.allow_unattested:
+        print("REFUSED: give --provenance-repo OWNER/REPO (evidence attested by CI), or "
+              "--allow-unattested for evidence you produced yourself", file=sys.stderr)
+        return 4
+    try:
+        approval = sign(build_approval(report, load_intent(args.intent), _twin_now(args),
+                                       args.identity,
+                                       ttl=timedelta(hours=args.ttl_hours)),
+                        args.key)
+    except (ApprovalError, LabError) as exc:
+        reasons = getattr(exc, "reasons", [str(exc)])
+        print("REFUSED:\n  " + "\n  ".join(reasons), file=sys.stderr)
+        return 4
+    out = Path(args.out) / f"{report['evidence_id']}.approval.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(approval, indent=2), encoding="utf-8")
+    _audit(args, "approval-issued", approval_id=approval_id(approval),
+           approver=approval["approver"], change_sha256=approval["change_sha256"],
+           evidence_id=approval["evidence_id"], expires_at=approval["expires_at"],
+           attested_by=args.provenance_repo or None)
+    print(f"approved change {approval['change_id']} sha256 {approval['change_sha256']}\n"
+          f"valid until {approval['expires_at']}: {out}")
+    return 0
+
+
+def cmd_authorize(args: argparse.Namespace) -> int:
+    """The gate a deployment system would call. Single use: consumes the approval."""
+    from .approval import approval_id, check_approval
+
+    approval = json.loads(Path(args.approval).read_text(encoding="utf-8"))
+    log = AuditLog(args.audit_log)
+    if log.verify_chain():
+        print("REFUSED: audit log failed verification", file=sys.stderr)
+        return 5
+    try:
+        twin = _twin_now(args)
+    except LabError as exc:
+        print(f"REFUSED: {exc}", file=sys.stderr)
+        return 4
+    reasons = check_approval(approval, Path(args.change).read_text(encoding="utf-8"),
+                             load_intent(args.intent), twin, args.approvers,
+                             used=log.used_approvals())
+    event = "authorization-refused" if reasons else "authorization-granted"
+    _audit(args, event, approval_id=approval_id(approval),
+           change_sha256=approval.get("change_sha256"), reasons=reasons)
+    if reasons:
+        print("NOT AUTHORIZED:\n  " + "\n  ".join(reasons))
+        return 4
+    print(f"AUTHORIZED (single use): change {approval['change_id']} "
+          f"sha256 {approval['change_sha256']}, approved by {approval['approver']}")
+    return 0
+
+
+def cmd_audit_verify(args: argparse.Namespace) -> int:
+    log = AuditLog(args.audit_log)
+    problems = log.verify_chain()
+    if problems:
+        print("AUDIT LOG INVALID:\n  " + "\n  ".join(problems))
+        return 5
+    print(f"audit log ok: {len(log.entries())} entries, head {log.head()}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -105,6 +209,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--config-root", default="lab/configs")
     p.add_argument("--evidence-dir", default="evidence")
     p.add_argument("--no-lab", action="store_true", help="skip the live twin (never PASSes)")
+    p.add_argument("--audit-log", default=os.environ.get("NETPROOF_AUDIT_LOG",
+                                                         "evidence/audit.jsonl"))
     sub = p.add_subparsers(dest="cmd", required=True)
 
     v = sub.add_parser("verify", help="verify change files in the live twin")
@@ -127,11 +233,34 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("request")
     d.set_defaults(func=cmd_propose)
 
+    a = sub.add_parser("approve", help="human: sign an approval bound to PASS evidence")
+    a.add_argument("evidence", help="evidence JSON of a PASS verdict")
+    a.add_argument("--identity", required=True, help="your principal in the approvers file")
+    a.add_argument("--key", required=True, help="your SSH private key (or agent-held key)")
+    a.add_argument("--provenance-repo", help="require a GitHub attestation from OWNER/REPO")
+    a.add_argument("--allow-unattested", action="store_true")
+    a.add_argument("--ttl-hours", type=float, default=24)
+    a.add_argument("--out", default="approvals")
+    a.set_defaults(func=cmd_approve)
+
+    z = sub.add_parser("authorize", help="check (and consume) an approval for a change")
+    z.add_argument("change")
+    z.add_argument("approval")
+    z.add_argument("--approvers", default="intent/approvers")
+    z.set_defaults(func=cmd_authorize)
+
+    sub.add_parser("audit-verify", help="verify the audit log hash chain").set_defaults(
+        func=cmd_audit_verify)
+
     m = sub.add_parser("mcp", help="run the MCP server on stdio")
     m.set_defaults(func=lambda a: __import__("netproof.mcp_server").mcp_server.main() or 0)
 
     args = p.parse_args(argv)
-    return args.func(args)
+    try:
+        return args.func(args)
+    except AuditError as exc:
+        print(f"audit log error: {exc}", file=sys.stderr)
+        return 5
 
 
 if __name__ == "__main__":

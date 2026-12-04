@@ -6,6 +6,7 @@ topology file). Commands are passed as argument vectors, never through a shell.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shlex
@@ -42,6 +43,25 @@ class ContainerLab:
             n: (spec or {}).get("image", defaults.get("image", ""))
             for n, spec in doc["topology"]["nodes"].items()
         }
+        self.binds: list[str] = sorted({
+            b.split(":", 1)[0] for spec in doc["topology"]["nodes"].values()
+            for b in (spec or {}).get("binds", [])})
+
+    def fingerprint(self) -> dict[str, Any]:
+        """Hash of everything that defines the twin's baseline: the topology file, every
+        host file bound into a node (router configs) and the image references (pinned by
+        digest). Evidence and approvals are bound to it, so a changed baseline makes them
+        stale."""
+        base = self.topology.parent
+        files: dict[str, str] = {}
+        for rel in [self.topology.name, *self.binds]:
+            path = (base / rel).resolve()
+            if not path.is_file() or base.resolve() not in path.parents:
+                raise LabError(f"twin file '{rel}' is missing or outside the lab directory")
+            files[rel] = hashlib.sha256(path.read_bytes()).hexdigest()
+        body = json.dumps({"files": files, "images": self.nodes}, sort_keys=True)
+        return {"sha256": hashlib.sha256(body.encode()).hexdigest(), "files": files,
+                "images": dict(self.nodes)}
 
     # -- lifecycle -----------------------------------------------------------------
     def _clab(self, *args: str, timeout: int = 300) -> str:

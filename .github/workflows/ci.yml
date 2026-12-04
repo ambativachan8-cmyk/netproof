@@ -1,9 +1,13 @@
 name: ci
 
+# Actions are pinned to commit SHAs, Python packages to hashes (requirements-ci.txt), lab
+# images to digests (lab/netproof.clab.yml), containerlab to a checksum.
+
 on:
   push:
     branches: [main]
   pull_request:
+    paths-ignore: ["proposals/**"]   # proposals are verified by proposal.yml
   workflow_dispatch:
 
 permissions:
@@ -19,26 +23,37 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
-      - run: pip install -e ".[dev]"
+      - name: Install (hash-locked)
+        run: |
+          pip install --require-hashes --no-deps -r requirements-ci.txt
+          pip install --no-deps --no-build-isolation -e .
       - run: ruff check src tests
       - run: pytest -q
 
   twin:
     name: live FRR twin (containerlab)
     runs-on: ubuntu-24.04
-    timeout-minutes: 40
+    timeout-minutes: 45
     needs: unit
+    permissions:
+      contents: read
+      id-token: write      # Sigstore signing of the evidence attestation (not on PRs)
+      attestations: write
     env:
       NETPROOF_LAB: containerlab
       CLAB_VERSION: 0.83.0
       CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install containerlab (pinned release, checksum verified)
@@ -48,18 +63,32 @@ jobs:
           echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
           sudo dpkg -i "$deb"
           containerlab version
-      - name: Pull images
+      - name: Install NetProof (hash-locked)
         run: |
-          docker pull quay.io/frrouting/frr:10.7.1
-          docker pull alpine:3.20
-      - run: pip install -e ".[dev]"
+          pip install --require-hashes --no-deps -r requirements-ci.txt
+          pip install --no-deps --no-build-isolation -e .
+      - name: Pull lab images (digests from the topology)
+        run: |
+          python -c "from netproof.lab import ContainerLab as L; print(*sorted(set(L('lab/netproof.clab.yml').nodes.values())), sep='\n')" \
+            | xargs -n1 docker pull
       - name: Verify every example change in the live twin
-        run: netproof verify changes/0*.yaml --step-summary || true
+        # exit 1 (BLOCK) and 2 (INCONCLUSIVE) are expected verdicts here and are asserted by
+        # the next step; anything else (a crash, invalid input) fails the job
+        run: |
+          rc=0
+          netproof verify changes/0*.yaml --step-summary || rc=$?
+          if [ "$rc" -gt 2 ]; then echo "::error::netproof verify failed (exit $rc)"; exit "$rc"; fi
+          netproof audit-verify
       - name: Scenario assertions + MCP stdio end-to-end
         run: pytest -m lab -v tests/integration
+      - name: Attest evidence provenance
+        if: github.event_name != 'pull_request' && hashFiles('evidence/*.json') != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: evidence/*
       - name: Upload evidence
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: twin-evidence
           path: evidence/

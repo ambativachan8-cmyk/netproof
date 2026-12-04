@@ -21,12 +21,65 @@ _TOP_LEVEL = {
     "bgp": {"as-path", "community-list", "large-community-list"},
     "route-map": None,
 }
+# Sub-commands are an ALLOWLIST per configuration block. Indentation is not a boundary in
+# FRR: a line that doesn't match the current block is retried in the parent block, so an
+# indented " interface eth0" or " no router bgp 65001" would otherwise slip past the
+# top-level rules (see tests/integration: test_frr_indentation_is_not_a_boundary).
+_SUB_ALLOWED: dict[str, set[str]] = {
+    "interface": {"ip", "description", "shutdown", "bandwidth", "link-detect"},
+    "ospf": {"ospf", "network", "passive-interface", "area", "redistribute",
+             "default-information", "timers", "auto-cost", "max-metric", "distance",
+             "maximum-paths", "refresh", "compatible"},
+    "bgp": {"bgp", "neighbor", "address-family", "network", "redistribute", "timers",
+            "aggregate-address", "maximum-paths", "distance"},
+    "bgp-af": {"network", "neighbor", "redistribute", "aggregate-address", "maximum-paths",
+               "distance", "table-map", "exit-address-family"},
+    "route-map": {"match", "set", "on-match", "call", "continue", "description"},
+}
+_INTERFACE_IP = {"address", "ospf"}           # " ip ..." inside an interface block
 _SUB_FORBIDDEN = {
     "password", "enable", "username", "line", "hostname", "log", "service", "write", "copy",
     "debug", "do", "agentx", "frr", "vrf", "end",
 }
 _INTERFACE_RE = re.compile(r"^(eth\d{1,3}|lo)$")
-_PRINTABLE = re.compile(r"^[\x20-\x7e]*$")
+# FRR splits on "\n" only, Python's splitlines() on many more characters. Allow nothing
+# else, so both sides see the same lines.
+_TEXT_RE = re.compile(r"^[\x20-\x7e\n]*$")
+
+
+def _block_of(tokens: list[str]) -> str | None:
+    """Configuration block a top-level statement opens (None: a one-line statement)."""
+    if tokens[0] == "no":
+        return None
+    if tokens[0] == "interface":
+        return "interface"
+    if tokens[0] == "router":
+        return tokens[1]                     # "ospf" or "bgp" (already allowlisted)
+    if tokens[0] == "route-map":
+        return "route-map"
+    return None
+
+
+def _check_sub(tokens: list[str], block: str | None) -> tuple[str | None, str | None]:
+    """Check an indented line. Returns (reason or None, block after this line)."""
+    if block is None:
+        return "indented line outside a configuration block", block
+    if tokens == ["exit"]:
+        return None, ("bgp" if block == "bgp-af" else None)
+    head = tokens[1] if tokens[0] == "no" and len(tokens) > 1 else tokens[0]
+    if head in _SUB_FORBIDDEN:
+        return f"'{head}' is a forbidden statement", block
+    if head not in _SUB_ALLOWED[block]:
+        return f"'{head}' is not allowed inside a {block} block", block
+    if block == "interface" and head == "ip":
+        rest = tokens[2:] if tokens[0] == "no" else tokens[1:]
+        if not rest or rest[0] not in _INTERFACE_IP:
+            return f"'ip {' '.join(rest[:1])}' is not allowed inside an interface block", block
+    if head == "address-family":
+        return None, "bgp-af"
+    if head == "exit-address-family":
+        return None, "bgp"
+    return None, block
 
 
 def _fail(name: str, detail: str, **kw) -> CheckResult:
@@ -81,23 +134,26 @@ def check_policy(change: Change, intent: Intent) -> list[CheckResult]:
     total_lines = 0
     violations: list[str] = []
     for device, text in change.devices.items():
-        for lineno, line in enumerate(text.splitlines(), start=1):
+        if not _TEXT_RE.match(text):
+            violations.append(f"{device}: only printable ASCII and newlines are allowed")
+            continue
+        block: str | None = None
+        for lineno, line in enumerate(text.split("\n"), start=1):
             if not line.strip() or line.strip().startswith("!"):
                 continue
             total_lines += 1
             where = f"{device}:{lineno}"
-            if not _PRINTABLE.match(line) or len(line) > 200:
-                violations.append(f"{where}: non-printable, non-ASCII or over-long line")
+            if len(line) > 200:
+                violations.append(f"{where}: over-long line")
                 continue
             tokens = line.split()
-            if line[0] in " \t":
-                negated = tokens[0] == "no" and len(tokens) > 1
-                if tokens[0] in _SUB_FORBIDDEN or (negated and tokens[1] in _SUB_FORBIDDEN):
-                    violations.append(f"{where}: '{tokens[0]}' is a forbidden statement")
+            if line[0] == " ":
+                reason, block = _check_sub(tokens, block)
             else:
                 reason = _check_top_level(tokens, intent, protected)
-                if reason:
-                    violations.append(f"{where}: {reason}")
+                block = None if reason else _block_of(tokens)
+            if reason:
+                violations.append(f"{where}: {reason}")
 
     max_lines = int(guard.get("max_lines_per_change", 40))
     status = "pass" if total_lines <= max_lines else "fail"

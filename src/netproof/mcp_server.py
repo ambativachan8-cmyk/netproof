@@ -12,6 +12,7 @@ from typing import Any
 
 from mcp.server.mcpserver import MCPServer
 
+from .audit import AuditLog
 from .lab import ContainerLab
 from .model import InvalidInput, load_change, load_intent, parse_change
 from .policy import check_policy
@@ -30,7 +31,7 @@ server = MCPServer(
         "deterministic verification decides, humans authorize. Propose changes as YAML "
         "({id, title, rationale, devices: {device: FRR config}}). Verdicts are PASS, BLOCK or "
         "INCONCLUSIVE; only PASS changes may be sent to a human for approval. No tool applies "
-        "changes to any network."),
+        "changes to any network, and no tool approves them: approval is a signed human act."),
 )
 
 
@@ -74,6 +75,9 @@ def verify_change(change_yaml: str) -> dict[str, Any]:
     except InvalidInput as exc:
         return {"verdict": "INVALID", "error": str(exc)}
     report = verify(change, load_intent(INTENT), _lab(), evidence_dir=EVIDENCE)
+    audit = AuditLog(os.environ.get("NETPROOF_AUDIT_LOG", EVIDENCE / "audit.jsonl"))
+    audit.append("verified", actor="mcp-agent", evidence_id=report["evidence_id"],
+                 change_sha256=change.sha256, verdict=report["verdict"])
     return {
         "verdict": report["verdict"],
         "summary": report["summary"],

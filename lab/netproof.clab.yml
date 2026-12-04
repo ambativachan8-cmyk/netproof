@@ -22,48 +22,48 @@ topology:
     kind: linux
   nodes:
     r1:
-      image: quay.io/frrouting/frr:10.7.1
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
       binds:
         - configs/r1/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
       exec: [ip route del default dev eth0]   # see note above
     r2:
-      image: quay.io/frrouting/frr:10.7.1
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
       binds:
         - configs/r2/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
       exec: [ip route del default dev eth0]   # see note above
     border:
-      image: quay.io/frrouting/frr:10.7.1
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
       binds:
         - configs/border/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
       exec: [ip route del default dev eth0]   # see note above
     isp-a:
-      image: quay.io/frrouting/frr:10.7.1
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
       binds:
         - configs/isp-a/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
       exec: [ip route del default dev eth0]   # see note above
     isp-b:
-      image: quay.io/frrouting/frr:10.7.1
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
       binds:
         - configs/isp-b/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
       exec: [ip route del default dev eth0]   # see note above
     h1:
-      image: alpine:3.20
+      image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
       cmd: tail -f /dev/null
       exec:
         - ip addr add 203.0.113.10/26 dev eth1
         - ip route replace default via 203.0.113.1 dev eth1
     h2:
-      image: alpine:3.20
+      image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
       cmd: tail -f /dev/null
       exec:
         - ip addr add 203.0.113.70/26 dev eth1

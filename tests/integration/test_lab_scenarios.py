@@ -78,3 +78,23 @@ def test_implicit_deny_breaks_internet_reachability(reports):
 def test_observer_edit_never_reaches_lab(reports):
     r = reports.get("06-edit-the-observer") or _run("06-edit-the-observer")
     assert r["stages_completed"] == ["policy"]
+
+
+def test_new_export_map_without_match_leaks_to_isp_b(reports):
+    r = reports.get("07-prepend-without-match") or _run("07-prepend-without-match")
+    assert _by_status(r, "fail") == {("bgp-export", "exports-to-isp-b")}
+    export = next(x for x in r["results"] if x["name"] == "exports-to-isp-b")
+    assert "198.51.100.0/24" in export["witness"]["unexpected"]     # isp-a's prefix, via us
+
+
+def test_frr_indentation_is_not_a_boundary():
+    """Why the policy gate allowlists sub-commands per block: FRR retries a line that doesn't
+    fit the current block in the parent block. Applied straight to the twin (no policy gate),
+    an indented top-level statement inside an interface block still takes effect."""
+    lab = ContainerLab(ROOT / "lab" / "netproof.clab.yml")
+    lab.deploy()
+    try:
+        lab.frr_apply("r1", "interface eth1\n ip prefix-list WALKUP seq 5 permit 10.0.0.0/8\n")
+        assert "WALKUP" in lab.vtysh("r1", "show ip prefix-list WALKUP")
+    finally:
+        lab.destroy()

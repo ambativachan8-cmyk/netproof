@@ -39,6 +39,7 @@ def verify(change: Change, intent: Intent, lab: ContainerLab | None, *,
     results: list[CheckResult] = check_policy(change, intent)
     baseline: list[CheckResult] = []
     observation: dict[str, Any] = {}
+    twin: dict[str, Any] | None = None
     stages: list[str] = ["policy"]
 
     if any(r.status != "pass" for r in results):
@@ -49,7 +50,13 @@ def verify(change: Change, intent: Intent, lab: ContainerLab | None, *,
                               "a change cannot PASS on policy checks alone"))
     else:
         try:
+            twin = lab.fingerprint()
             _run_in_lab(change, intent, lab, results, baseline, observation, stages)
+            # Stale-state guard: the twin definition must be the same at the end as at the
+            # start, otherwise the evidence can't be tied to one baseline.
+            if lab.fingerprint()["sha256"] != twin["sha256"]:
+                results.append(_error("lab", "twin-unchanged-during-run",
+                                      "twin definition files changed during verification"))
         except LabError as exc:
             results.append(_error("lab", "lab-execution", str(exc)))
         finally:
@@ -71,6 +78,7 @@ def verify(change: Change, intent: Intent, lab: ContainerLab | None, *,
         "baseline_results": [r.to_dict() for r in baseline],
         "observation": observation,
         "lab": {"topology": str(lab.topology.name), "images": lab.images()} if lab else None,
+        "twin": twin,
         "started_at": started.isoformat(timespec="seconds"),
         "duration_s": round(time.monotonic() - t0, 1),
         "authority": "verdict computed by deterministic checks only; human approval required "

@@ -39,8 +39,10 @@ jobs:
       CLAB_VERSION: 0.83.0
       CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.12"
       - name: Install containerlab (pinned release, checksum verified)
@@ -49,8 +51,14 @@ jobs:
           curl -fsSLo "$deb" "https://github.com/srl-labs/containerlab/releases/download/v${CLAB_VERSION}/${deb}"
           echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
           sudo dpkg -i "$deb"
-      - run: docker pull quay.io/frrouting/frr:10.7.1 && docker pull alpine:3.20
-      - run: pip install -e .
+      - name: Install NetProof (hash-locked)
+        run: |
+          pip install --require-hashes --no-deps -r requirements-ci.txt
+          pip install --no-deps --no-build-isolation -e .
+      - name: Pull lab images (digests from the topology)
+        run: |
+          python -c "from netproof.lab import ContainerLab as L; print(*sorted(set(L('lab/netproof.clab.yml').nodes.values())), sep='\n')" \
+            | xargs -n1 docker pull
       - name: Start Ollama and pull the model (pinned release, checksum verified)
         if: inputs.provider == 'ollama'
         run: |
@@ -72,8 +80,11 @@ jobs:
           ATTEMPTS: ${{ inputs.max_attempts }}
         run: |
           mkdir -p evidence
+          # exit 1 = no verified fix, a valid outcome that is recorded. A missing outcome
+          # file means the loop itself crashed, and that must fail the job.
           netproof repair "$CHANGE" --max-attempts "$ATTEMPTS" --out evidence/repair-outcome.json \
-            || echo "no verified fix (recorded in evidence)"
+            || test -f evidence/repair-outcome.json
+          netproof audit-verify
       - name: Summary
         if: always()
         run: |
@@ -90,7 +101,7 @@ jobs:
               print(f"| {a['attempt']} | {a['status']} | {a.get('verdict','-')} | "
                     f"{a.get('summary', a.get('error',''))} |")
           EOF
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: ai-repair-evidence

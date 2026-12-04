@@ -50,6 +50,36 @@ def test_forbidden_statements_rejected(intent, snippet):
     assert "allowed-statements" in _failed(check_policy(_change({"border": snippet}), intent))
 
 
+# Each of these passed the v0.1.0 gate, which only denylisted indented lines. FRR retries a
+# line that doesn't fit the current block in the parent block, so indentation hides nothing.
+@pytest.mark.parametrize("snippet", [
+    "interface eth1\n interface eth0\n  shutdown\n",           # protected mgmt interface
+    "route-map X permit 10\n no router bgp 65001\n",           # tear down BGP
+    "interface eth1\n router bgp 65099\n",                     # foreign AS
+    "interface eth1\n key chain k\n",                          # top-level, not allowlisted
+    "interface eth1\n exit\n clear ip bgp *\n",                # leave config mode
+    " interface eth0\n",                                       # indented with no block
+    "interface eth1\n ip forwarding\n",                        # top-level 'ip' in disguise
+    "router bgp 65001\n address-family ipv4 unicast\n  show running-config\n",
+    "interface eth1\r interface eth0\n shutdown\n",            # CR: line-split mismatch
+    "interface eth1\n\tip ospf cost 5\n",                      # tab indentation
+])
+def test_indentation_and_line_split_bypasses_rejected(intent, snippet):
+    assert "allowed-statements" in _failed(check_policy(_change({"border": snippet}), intent))
+
+
+@pytest.mark.parametrize("snippet", [
+    "router bgp 65001\n address-family ipv4 unicast\n  neighbor 100.64.2.1 route-map X out\n"
+    " exit-address-family\n",
+    "route-map ISP-B-OUT permit 10\n match ip address prefix-list PUBLIC\n"
+    " set as-path prepend 65001 65001\n",
+    "interface eth1\n no ip ospf cost\n",
+    "router ospf\n passive-interface eth3\n",
+])
+def test_legitimate_blocks_allowed(intent, snippet):
+    assert _failed(check_policy(_change({"border": snippet}), intent)) == set()
+
+
 def test_blast_radius_devices(intent):
     c = _change({d: "interface eth1\n ip ospf cost 10\n" for d in ("r1", "r2", "border")})
     assert "blast-radius-devices" in _failed(check_policy(c, intent))

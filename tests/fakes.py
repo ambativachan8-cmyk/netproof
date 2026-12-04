@@ -95,6 +95,11 @@ class FakeLab:
     def images(self) -> dict[str, str]:
         return dict(self.nodes)
 
+    def fingerprint(self) -> dict:
+        # the real twin definition files from the repo (no Docker needed to hash them)
+        from netproof.lab import ContainerLab
+        return ContainerLab(self.topology).fingerprint()
+
     def is_router(self, node: str) -> bool:
         return "frr" in self.nodes[node]
 

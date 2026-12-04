@@ -89,3 +89,29 @@ def test_evidence_id_rejects_traversal(tmp_path):
 def test_report_is_json_serialisable(intent, no_sleep, tmp_path):
     change = parse_change({"id": "x", "devices": {"r1": "interface eth1\n ip ospf cost 10\n"}})
     json.dumps(verify(change, intent, FakeLab(), evidence_dir=None))
+
+
+def test_report_is_bound_to_the_twin_definition(intent, no_sleep, tmp_path):
+    report = verify(GOOD, intent, FakeLab(), evidence_dir=tmp_path)
+    twin = report["twin"]
+    assert set(twin["files"]) >= {"netproof.clab.yml", "configs/border/frr.conf"}
+    assert all("@sha256:" in image for image in twin["images"].values())
+
+
+class DriftingLab(FakeLab):
+    """The twin definition changes while the verification is running."""
+
+    def __init__(self):
+        super().__init__()
+        self.n = 0
+
+    def fingerprint(self):
+        self.n += 1
+        fp = super().fingerprint()
+        return fp | {"sha256": fp["sha256"] if self.n == 1 else "0" * 64}
+
+
+def test_twin_changing_mid_run_is_inconclusive(intent, no_sleep, tmp_path):
+    report = verify(GOOD, intent, DriftingLab(), evidence_dir=tmp_path)
+    assert report["verdict"] == INCONCLUSIVE
+    assert "lab/twin-unchanged-during-run" in report["summary"]

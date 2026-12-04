@@ -1,0 +1,15 @@
+id: 07-prepend-without-match
+title: Make isp-a the preferred inbound path (prepend towards isp-b)
+author: human
+rationale: >
+  Inbound traffic should arrive via isp-a. Give isp-b its own export policy that prepends our
+  AS twice, so isp-b's customers see a longer path. The new route-map was written without a
+  match clause, so it permits every route border has, including isp-a's.
+devices:
+  border: |
+    route-map ISP-B-OUT permit 10
+     set as-path prepend 65001 65001
+    router bgp 65001
+     address-family ipv4 unicast
+      neighbor 100.64.2.1 route-map ISP-B-OUT out
+     exit-address-family
