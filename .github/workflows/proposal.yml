@@ -1,27 +1,37 @@
 name: proposal
 
-# Verifies change proposals, for example from an AI agent, submitted as pull requests that
-# add files under proposals/. The verifier, the intent and this workflow come from the BASE
-# branch. The PR's files are read as data and never executed, so a proposal can't edit the
-# verifier or the intent to pass itself. That is why pull_request_target is safe here: no
-# PR code runs and no secrets are used.
+# Verifies change proposals, for example from an AI agent, that add files under proposals/.
 #
-# A red check means: don't merge. A green check is evidence, not authorization. Authorization
-# is a separate, signed human act (netproof approve / netproof authorize).
+# Two levels of trust:
+# - pull_request: fast feedback for the proposer. The PR controls this workflow file in its
+#   own run, so its evidence is NOT attested and can't be approved.
+# - workflow_dispatch with `pr`: a maintainer runs main's workflow and verifier against the
+#   PR. The PR's files are read as data and never executed, anything outside proposals/*.yaml
+#   is refused, and the evidence is attested from refs/heads/main. `netproof approve
+#   --provenance-repo` accepts only evidence attested from main.
+#
+# (pull_request_target would do this automatically, but GitHub restricts it on public repos
+# by default, and relaxing that policy is the wrong trade.)
+#
+# A red check means: don't merge. A green check is evidence, not authorization.
+# Authorization is a separate, signed human act (netproof approve / netproof authorize).
 
 on:
-  pull_request_target:
+  pull_request:
     paths: ["proposals/**"]
   workflow_dispatch:
     inputs:
+      pr:
+        description: pull request number to verify (trusted run from main)
+        required: false
       change:
-        description: change file on this branch (proposals/*.yaml or changes/*.yaml)
-        required: true
+        description: or a change file on this branch (proposals/*.yaml or changes/*.yaml)
+        required: false
 
 permissions: {}
 
 concurrency:
-  group: proposal-${{ github.event.pull_request.number || github.ref }}
+  group: proposal-${{ github.event.pull_request.number || inputs.pr || github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -31,7 +41,7 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
-      id-token: write      # Sigstore signing of the evidence attestation
+      id-token: write      # used only by the attestation step (workflow_dispatch on main)
       attestations: write
     env:
       NETPROOF_LAB: containerlab
@@ -39,38 +49,44 @@ jobs:
       CLAB_VERSION: 0.83.0
       CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
     steps:
-      - name: Check out the trusted base branch (verifier, intent, twin)
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
       - name: Collect the proposal files (as data only)
         env:
           EVENT: ${{ github.event_name }}
-          PR: ${{ github.event.pull_request.number }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_EVENT_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
+          INPUT_PR: ${{ inputs.pr }}
           INPUT_CHANGE: ${{ inputs.change }}
         run: |
           set -euo pipefail
           dest="$RUNNER_TEMP/proposals"
           mkdir -p "$dest"
-          if [ "$EVENT" = "pull_request_target" ]; then
-            git fetch --no-tags origin "refs/pull/${PR}/head"
-            git cat-file -e "${HEAD_SHA}^{commit}"
-            base=$(git merge-base "$BASE_SHA" "$HEAD_SHA")
-            git diff --name-only --no-renames "$base" "$HEAD_SHA" > "$RUNNER_TEMP/changed.txt"
+          collect() {   # $1 = base commit, $2 = head commit
+            base=$(git merge-base "$1" "$2")
+            git diff --name-only --no-renames "$base" "$2" > "$RUNNER_TEMP/changed.txt"
             if grep -v -E '^proposals/[A-Za-z0-9._-]+\.ya?ml$' "$RUNNER_TEMP/changed.txt"; then
               echo "::error::a proposal PR may only add or edit proposals/*.yaml (see files above)"
               exit 1
             fi
-            git diff --name-only --no-renames --diff-filter=AM "$base" "$HEAD_SHA" |
-              while read -r f; do git show "${HEAD_SHA}:${f}" > "$dest/$(basename "$f")"; done
+            git diff --name-only --no-renames --diff-filter=AM "$base" "$2" |
+              while read -r f; do git show "${2}:${f}" > "$dest/$(basename "$f")"; done
+          }
+          if [ "$EVENT" = "pull_request" ]; then
+            collect "$PR_EVENT_BASE" "$PR_EVENT_HEAD"
+          elif [ -n "$INPUT_PR" ]; then
+            case "$INPUT_PR" in ''|*[!0-9]*) echo "::error::pr must be a number"; exit 1 ;; esac
+            git fetch --no-tags origin "refs/pull/${INPUT_PR}/head:refs/remotes/pr/head"
+            echo "Trusted run: main's verifier against PR #${INPUT_PR} at $(git rev-parse refs/remotes/pr/head)" \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+            collect HEAD refs/remotes/pr/head
           else
             case "$INPUT_CHANGE" in
               *..*) echo "::error::invalid path"; exit 1 ;;
               proposals/*.yaml|changes/*.yaml) cp -- "$INPUT_CHANGE" "$dest/" ;;
-              *) echo "::error::change must be proposals/*.yaml or changes/*.yaml"; exit 1 ;;
+              *) echo "::error::give pr, or change = proposals/*.yaml or changes/*.yaml"; exit 1 ;;
             esac
           fi
           ls -1 "$dest" | tee -a "$GITHUB_STEP_SUMMARY"
@@ -84,7 +100,7 @@ jobs:
           curl -fsSLo "$deb" "https://github.com/srl-labs/containerlab/releases/download/v${CLAB_VERSION}/${deb}"
           echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
           sudo dpkg -i "$deb"
-      - name: Install NetProof from the base branch (hash-locked)
+      - name: Install NetProof (hash-locked)
         run: |
           pip install --require-hashes --no-deps -r requirements-ci.txt
           pip install --no-deps --no-build-isolation -e .
@@ -99,8 +115,10 @@ jobs:
           netproof verify "$RUNNER_TEMP"/proposals/* --step-summary || rc=$?
           echo "rc=$rc" >> "$GITHUB_OUTPUT"
           netproof audit-verify
-      - name: Attest evidence provenance
-        if: always() && hashFiles('evidence/*.json') != ''
+      - name: Attest evidence provenance (trusted runs from main only)
+        if: >-
+          always() && github.event_name == 'workflow_dispatch' &&
+          github.ref == 'refs/heads/main' && hashFiles('evidence/*.json') != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: evidence/*

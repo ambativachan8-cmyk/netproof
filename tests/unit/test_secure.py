@@ -170,6 +170,23 @@ def test_cli_refuses_unattested_evidence_by_default(pass_report, tmp_path):
     assert rc == 4
 
 
+def test_cli_requires_attestation_from_main(pass_report, tmp_path, monkeypatch):
+    from netproof import cli
+    seen = {}
+
+    def fake_run(cmd, **kw):
+        seen["cmd"] = cmd
+        return subprocess.CompletedProcess(cmd, 1, "", "no matching attestation")
+
+    monkeypatch.setattr(cli.subprocess, "run", fake_run)
+    ev = tmp_path / "ev" / f"{pass_report['evidence_id']}.json"
+    rc = main(["--audit-log", str(tmp_path / "a.jsonl"), "approve", str(ev), "--identity",
+               "alice", "--key", "unused", "--provenance-repo", "o/r"])
+    assert rc == 4
+    assert seen["cmd"][:3] == ["gh", "attestation", "verify"]
+    assert seen["cmd"][-4:] == ["--repo", "o/r", "--source-ref", "refs/heads/main"]
+
+
 def test_repo_approvers_file_lists_nobody_yet():
     lines = (ROOT / "intent" / "approvers").read_text().splitlines()
     assert all(not ln.strip() or ln.startswith("#") for ln in lines)

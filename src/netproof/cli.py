@@ -120,10 +120,13 @@ def _twin_now(args: argparse.Namespace) -> dict:
     return ContainerLab(args.topology).fingerprint()     # reads files only; no Docker
 
 
-def _attested(path: str, repo: str) -> bool:
-    """Evidence provenance: was this file produced and attested by a workflow in `repo`?"""
+def _attested(path: str, repo: str, ref: str) -> bool:
+    """Evidence provenance: was this exact file attested by a workflow of `repo` running on
+    `ref`? Runs on pull-request refs are refused: a PR controls its own workflow file."""
     try:
-        proc = subprocess.run(["gh", "attestation", "verify", path, "--repo", repo],
+        proc = subprocess.run(["gh", "attestation", "verify", path,
+                               "--deny-self-hosted-runners", "--repo", repo,
+                               "--source-ref", ref],
                               capture_output=True, text=True, timeout=120)
     except (OSError, subprocess.TimeoutExpired):
         return False
@@ -135,9 +138,9 @@ def cmd_approve(args: argparse.Namespace) -> int:
 
     report = json.loads(Path(args.evidence).read_text(encoding="utf-8"))
     if args.provenance_repo:
-        if not _attested(args.evidence, args.provenance_repo):
-            print(f"REFUSED: no valid attestation from {args.provenance_repo} for this "
-                  "evidence file", file=sys.stderr)
+        if not _attested(args.evidence, args.provenance_repo, args.provenance_ref):
+            print(f"REFUSED: no valid attestation from {args.provenance_repo} on "
+                  f"{args.provenance_ref} for this evidence file", file=sys.stderr)
             return 4
     elif not args.allow_unattested:
         print("REFUSED: give --provenance-repo OWNER/REPO (evidence attested by CI), or "
@@ -238,6 +241,8 @@ def main(argv: list[str] | None = None) -> int:
     a.add_argument("--identity", required=True, help="your principal in the approvers file")
     a.add_argument("--key", required=True, help="your SSH private key (or agent-held key)")
     a.add_argument("--provenance-repo", help="require a GitHub attestation from OWNER/REPO")
+    a.add_argument("--provenance-ref", default="refs/heads/main",
+                   help="git ref the attesting workflow must have run on")
     a.add_argument("--allow-unattested", action="store_true")
     a.add_argument("--ttl-hours", type=float, default=24)
     a.add_argument("--out", default="approvals")
