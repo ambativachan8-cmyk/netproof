@@ -13,7 +13,8 @@ from netproof.checks import evaluate_control_plane, evaluate_pings
 from netproof.model import CheckResult, decide
 
 ROOT = Path(__file__).resolve().parents[2]
-FILES = sorted((ROOT / "docs" / "evidence").glob("*/*.json"))
+FILES = sorted(p for p in (ROOT / "docs" / "evidence").rglob("*.json")
+               if p.name != "repair-outcome.json")   # verify reports only
 LIVE_GATES = {"bgp-session", "bgp-export", "ospf", "path", "reachability"}
 
 
@@ -36,3 +37,4 @@ def test_recorded_verdict_is_reproducible(path, intent):
 
 def test_evidence_present():
     assert len(FILES) >= 6
+    assert any("-ai-r" in p.name for p in FILES), "AI proposal evidence missing"

@@ -9,7 +9,7 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 |---|---|---|
 | Reproducible live twin (5 FRR routers, 2 hosts) | done | `lab/`, CI twin job |
 | Valid change passes, invalid blocked, connectivity-preserving intent violation caught | done | [CI run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743), `docs/evidence/ci-run-47346495743/` (01 PASS, 02-06 BLOCK; 03 is the all-pings-green path violation) |
-| Real AI proposal or repair verified, AI can't override the verdict | see "AI repair" below | `ai-repair.yml` runs, `test_model_cannot_override_verdict` |
+| Real AI proposal or repair verified, AI can't override the verdict | done (proposals verified and blocked; no AI fix has passed yet) | `ai-repair.yml` runs, `test_model_cannot_override_verdict` |
 | Programmatic and MCP interface | done | `netproof` CLI, `netproof mcp`; MCP stdio integration test passed in the CI run above |
 | Tests and CI with real outputs, failures and limitations | done | unit tests (offline replay of real evidence included), 13/13 integration tests in CI |
 | Docs (architecture, setup, demo, attribution, security, roadmap) | done | `README.md`, `SECURITY.md`, `docs/decisions.md`, `docs/walkthrough.md` |
@@ -17,7 +17,20 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 
 ## AI repair
 
-<!-- AI-STATE -->
+Provider: Ollama v0.40.20 inside the runner, CPU only, no key, no cost (decision D9). Change 05.
+
+- Run 47350001785, `qwen2.5-coder:7b`: replies were not in the required format (a list instead
+  of a string). Rejected before verification, no-verified-fix. The loop then started feeding back
+  the rejection reason.
+- Run 47352274049, `qwen2.5-coder:7b`: 3 well-formed proposals, each verified live, each
+  BLOCK (the same implicit-deny bug). no-verified-fix.
+- Run 47355534339, `qwen2.5-coder:14b`: the job was terminated (exit 143) during the repair step,
+  with no evidence produced. Probably memory limits on the free runner (unconfirmed).
+- GitHub Models: returned 200 text/plain "OK" for every request on 2026-12-04 (run 47348712283).
+
+Met: a real AI proposal was independently verified, and the AI couldn't override the verdict.
+Not yet shown: an AI-proposed fix that passes. Options: a stronger free model that fits the
+runner, or a hosted model with a key the owner provides as an Actions secret.
 
 ## Verification commands
 

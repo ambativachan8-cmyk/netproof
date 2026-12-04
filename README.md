@@ -38,7 +38,25 @@ The verdicts match the hand-reasoned expectations in [`changes/expected.yaml`](c
 (6/6). The same run passed 13/13 integration tests on fresh twins, including the MCP stdio
 end-to-end test.
 
-<!-- AI-RESULTS -->
+## AI in the loop: real runs
+
+An open-weights model (`qwen2.5-coder:7b`, served by Ollama on the CI runner's CPU) was asked
+to repair change 05. Every reply is untrusted input. The model's proposals went through the
+same gate as human changes:
+
+| Run | What the model did | What the twin decided |
+|---|---|---|
+| [47350001785](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47350001785) | Returned config as a JSON list, three identical times | Rejected before verification; original BLOCK stands (**no-verified-fix**) |
+| [47352274049](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47352274049) | Three well-formed proposals, each repeating the missing final `permit` | **BLOCK** ×3: r1 lost its default route and both Internet pings failed (**no-verified-fix**) |
+
+So far no model has produced a verified fix. The point is that NetProof caught every wrong AI
+proposal on live routers, with evidence, and offered nothing for approval. A 14B model was
+also tried (run [47355534339](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47355534339)).
+The job was terminated (exit 143) before it produced evidence, probably because of memory
+limits on the free runner. That cause is unconfirmed. GitHub Models, the first provider
+choice, returned a plain `OK` stub instead of completions (see [D9](docs/decisions.md)).
+Evidence: [`docs/evidence/ai-repair/`](docs/evidence/ai-repair/). The proposals' verdicts are
+replayed offline by the unit tests too.
 
 ## What the twin looks like
 
@@ -159,8 +177,8 @@ returns INCONCLUSIVE.
 - **FRR only.** The changes are FRR syntax, and multi-vendor support isn't there yet.
 - **About 1 to 2 minutes per verification**, because each change gets a fresh twin so results
   can be attributed to the change. Fine for change review, not for inner-loop editing.
-- **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. See
-  the AI repair evidence for real runs, including failures.
+- **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. The
+  free local 7B model hasn't produced a passing fix yet (see the runs above).
 - **PASS is advice to a human reviewer, not an authorization.** Hash-bound approval and an
   audit log are the next milestone.
 

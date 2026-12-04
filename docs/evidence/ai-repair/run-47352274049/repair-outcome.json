@@ -1,0 +1,73 @@
+{
+  "original": {
+    "evidence_id": "05-inbound-filter-implicit-deny-105ba4df1bf2-20261204T141809Z",
+    "verdict": "BLOCK",
+    "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+    "duration_s": 64.3,
+    "change_sha256": "105ba4df1bf2798f2668753c77df931a99027fb07bba5fe65e435ffdce0ed45a"
+  },
+  "attempts": [
+    {
+      "attempt": 1,
+      "proposal": {
+        "id": "05-inbound-filter-implicit-deny-ai-r1",
+        "title": "Filter our own space and RFC 1918 from provider routes",
+        "author": "ai:qwen2.5-coder:7b",
+        "rationale": "This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. The prefix-list is designed to deny specific ranges and allow everything else, including the default route.",
+        "devices": {
+          "border": "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN permit 10\n match ip address prefix-list FROM-ISP\n"
+        },
+        "sha256": "e3b260950529d2926dce04510ad3e5bfdc86b31cb087a4c212ef4e5f62518ac9"
+      },
+      "raw_model_output": "```json\n{\n  \"title\": \"Filter our own space and RFC 1918 from provider routes\",\n  \"rationale\": \"This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. The prefix-list is designed to deny specific ranges and allow everything else, including the default route.\",\n  \"devices\": {\n    \"border\": \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\\nroute-map ISP-IN permit 10\\n match ip address prefix-list FROM-ISP\"\n  }\n}\n```",
+      "status": "verified",
+      "evidence_id": "05-inbound-filter-implicit-deny-ai-r1-e3b260950529-20261204T142748Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+      "duration_s": 65.1,
+      "change_sha256": "e3b260950529d2926dce04510ad3e5bfdc86b31cb087a4c212ef4e5f62518ac9"
+    },
+    {
+      "attempt": 2,
+      "proposal": {
+        "id": "05-inbound-filter-implicit-deny-ai-r2",
+        "title": "Filter our own space and RFC 1918 from provider routes",
+        "author": "ai:qwen2.5-coder:7b",
+        "rationale": "This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. The prefix-list is designed to deny specific ranges and allow everything else, including the default route.",
+        "devices": {
+          "border": "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN permit 10\n match ip address prefix-list FROM-ISP\n"
+        },
+        "sha256": "ea498971196f039a6ddc8a2386ac8e3828cbe0ff8ddac1518489074eb8756c06"
+      },
+      "raw_model_output": "```json\n{\n  \"title\": \"Filter our own space and RFC 1918 from provider routes\",\n  \"rationale\": \"This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. The prefix-list is designed to deny specific ranges and allow everything else, including the default route.\",\n  \"devices\": {\n    \"border\": \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\\nroute-map ISP-IN permit 10\\n match ip address prefix-list FROM-ISP\"\n  }\n}\n```",
+      "status": "verified",
+      "evidence_id": "05-inbound-filter-implicit-deny-ai-r2-ea498971196f-20261204T143041Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+      "duration_s": 61.2,
+      "change_sha256": "ea498971196f039a6ddc8a2386ac8e3828cbe0ff8ddac1518489074eb8756c06"
+    },
+    {
+      "attempt": 3,
+      "proposal": {
+        "id": "05-inbound-filter-implicit-deny-ai-r3",
+        "title": "Filter our own space and RFC 1918 from provider routes",
+        "author": "ai:qwen2.5-coder:7b",
+        "rationale": "This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. The prefix-list is designed to deny specific ranges and allow everything else, including the default route.",
+        "devices": {
+          "border": "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN permit 10\n match ip address prefix-list FROM-ISP\n"
+        },
+        "sha256": "7b344b2dd72fc1728b2d7743ade98ff01edf3d3da0c73d97708590e4302649f7"
+      },
+      "raw_model_output": "```json\n{\n  \"title\": \"Filter our own space and RFC 1918 from provider routes\",\n  \"rationale\": \"This change filters out our own space and RFC 1918 addresses from provider routes, ensuring that only valid routes are accepted. The prefix-list is designed to deny specific ranges and allow everything else, including the default route.\",\n  \"devices\": {\n    \"border\": \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\\nroute-map ISP-IN permit 10\\n match ip address prefix-list FROM-ISP\"\n  }\n}\n```",
+      "status": "verified",
+      "evidence_id": "05-inbound-filter-implicit-deny-ai-r3-7b344b2dd72f-20261204T143327Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+      "duration_s": 61.5,
+      "change_sha256": "7b344b2dd72fc1728b2d7743ade98ff01edf3d3da0c73d97708590e4302649f7"
+    }
+  ],
+  "model": "qwen2.5-coder:7b",
+  "outcome": "no-verified-fix"
+}
