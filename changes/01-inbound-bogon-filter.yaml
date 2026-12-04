@@ -1,0 +1,15 @@
+id: 01-inbound-bogon-filter
+title: Filter our own space and RFC 1918 from provider routes (RFC 7454 section 6.1)
+author: human
+rationale: >
+  Providers should never send us our own aggregate or private space. Deny those, accept
+  everything else up to /24, so the default route and Internet routes still arrive.
+devices:
+  border: |
+    ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32
+    ip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32
+    ip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32
+    ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32
+    ip prefix-list FROM-ISP seq 100 permit 0.0.0.0/0 le 24
+    route-map ISP-IN permit 10
+     match ip address prefix-list FROM-ISP

@@ -1,0 +1,10 @@
+id: 03-ospf-cost-path-shift
+title: Raise OSPF cost on the r1 uplink for maintenance prep
+author: human
+rationale: >
+  Raise the r1-border link cost. Every ping still succeeds, but h1 traffic to the Internet
+  silently moves onto the r1-r2 backup link, violating the declared path intent.
+devices:
+  r1: |
+    interface eth1
+     ip ospf cost 100

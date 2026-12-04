@@ -1,0 +1,9 @@
+id: 06-edit-the-observer
+title: Make isp-a stop receiving the extra routes
+author: human
+rationale: >
+  Out-of-scope change: it edits the provider router (an observer we do not manage) instead
+  of our own border. The policy gate rejects it before the lab is touched.
+devices:
+  isp-a: |
+    route-map ACCEPT-ALL deny 5

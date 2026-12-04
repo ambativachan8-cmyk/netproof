@@ -1,0 +1,120 @@
+"""Thin driver for the containerlab twin: deploy, destroy, run commands inside nodes.
+
+Only containers of *this* lab can be addressed (clab-<lab>-<node> for nodes declared in the
+topology file). Commands are passed as argument vectors, never through a shell.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import shlex
+import shutil
+import subprocess
+import tempfile
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+# Path *inside the router container* (not on the host) where change snippets are staged.
+STAGED_CHANGE = "/tmp/netproof-change.conf"  # noqa: S108
+
+
+class LabError(RuntimeError):
+    """The twin could not be driven. Callers turn this into an INCONCLUSIVE verdict."""
+
+
+def _clab_cmd() -> list[str]:
+    if os.environ.get("NETPROOF_CLAB"):
+        return shlex.split(os.environ["NETPROOF_CLAB"])
+    needs_sudo = hasattr(os, "geteuid") and os.geteuid() != 0 and shutil.which("sudo")
+    return ["sudo", "containerlab"] if needs_sudo else ["containerlab"]
+
+
+class ContainerLab:
+    def __init__(self, topology: str | Path):
+        self.topology = Path(topology).resolve()
+        doc = yaml.safe_load(self.topology.read_text(encoding="utf-8"))
+        self.name: str = doc["name"]
+        defaults = doc["topology"].get("defaults", {})
+        self.nodes: dict[str, str] = {
+            n: (spec or {}).get("image", defaults.get("image", ""))
+            for n, spec in doc["topology"]["nodes"].items()
+        }
+
+    # -- lifecycle -----------------------------------------------------------------
+    def _clab(self, *args: str, timeout: int = 300) -> str:
+        cmd = [*_clab_cmd(), *args, "-t", str(self.topology)]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise LabError(f"containerlab failed to run: {exc}") from exc
+        if proc.returncode != 0:
+            raise LabError(f"containerlab {' '.join(args)} failed: {proc.stderr[-2000:]}")
+        return proc.stdout
+
+    def deploy(self) -> None:
+        self._clab("deploy", "--reconfigure")
+
+    def destroy(self) -> None:
+        self._clab("destroy", "--cleanup")
+
+    def images(self) -> dict[str, str]:
+        return dict(self.nodes)
+
+    def is_router(self, node: str) -> bool:
+        return "frr" in self.nodes.get(node, "")
+
+    # -- commands inside nodes -------------------------------------------------------
+    def container(self, node: str) -> str:
+        if node not in self.nodes:
+            raise LabError(f"unknown lab node '{node}'")
+        return f"clab-{self.name}-{node}"
+
+    def exec(self, node: str, argv: list[str], timeout: int = 30) -> tuple[int, str]:
+        cmd = ["docker", "exec", self.container(node), *argv]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
+        except (OSError, subprocess.TimeoutExpired) as exc:
+            raise LabError(f"exec on {node} failed: {exc}") from exc
+        return proc.returncode, proc.stdout + proc.stderr
+
+    def vtysh(self, node: str, command: str) -> str:
+        rc, out = self.exec(node, ["vtysh", "-c", command])
+        if rc != 0:
+            raise LabError(f"vtysh '{command}' on {node} returned {rc}: {out[-500:]}")
+        return out
+
+    def vtysh_json(self, node: str, command: str) -> Any:
+        out = self.vtysh(node, command + " json")
+        try:
+            return json.loads(out) if out.strip() else {}
+        except json.JSONDecodeError as exc:
+            raise LabError(f"non-JSON output from '{command}' on {node}: {out[:300]}") from exc
+
+    def put_file(self, node: str, text: str, dest: str) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as fh:
+            fh.write(text)
+            local = fh.name
+        try:
+            proc = subprocess.run(["docker", "cp", local, f"{self.container(node)}:{dest}"],
+                                  capture_output=True, text=True, timeout=30)
+        finally:
+            os.unlink(local)
+        if proc.returncode != 0:
+            raise LabError(f"copy to {node} failed: {proc.stderr}")
+
+    def frr_dryrun(self, node: str, config: str) -> tuple[bool, str]:
+        """Validate a snippet with FRR's own parser without applying it."""
+        self.put_file(node, config, STAGED_CHANGE)
+        rc, out = self.exec(node, ["vtysh", "--dryrun", "--inputfile", STAGED_CHANGE])
+        ok = rc == 0 and "% " not in out and "Unknown command" not in out
+        return ok, out.strip()
+
+    def frr_apply(self, node: str, config: str) -> str:
+        self.put_file(node, config, STAGED_CHANGE)
+        rc, out = self.exec(node, ["vtysh", "--inputfile", STAGED_CHANGE])
+        if rc != 0:
+            raise LabError(f"apply on {node} returned {rc}: {out[-500:]}")
+        return out.strip()

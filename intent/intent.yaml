@@ -1,0 +1,44 @@
+# Network intent: the human-owned definition of "correct" for the NetProof Lite twin.
+# Reviewed like code. The AI never edits this file; every verdict is computed against it.
+version: 1
+local_as: 65001
+
+# Devices a change may touch. ISPs and hosts are observers, never change targets:
+# a change that "fixes" a test by editing the observer is rejected before the lab runs.
+managed_devices: [r1, r2, border]
+
+guardrails:
+  max_devices_per_change: 2
+  max_lines_per_change: 40
+  # eth0 is the out-of-band management interface (the containerlab mgmt network).
+  protected_interfaces: [eth0]
+
+bgp:
+  # Every session listed must be Established.
+  sessions:
+    - {device: border, peer: 100.64.1.1, name: border-isp-a}
+    - {device: border, peer: 100.64.2.1, name: border-isp-b}
+  # Exactly these prefixes must be received from us by each provider: nothing missing
+  # (an outage) and nothing extra (a leak, RFC 7908). Observed on the ISP routers.
+  exports:
+    - {observer: isp-a, peer: 100.64.1.0, prefixes: [203.0.113.0/24]}
+    - {observer: isp-b, peer: 100.64.2.0, prefixes: [203.0.113.0/24]}
+
+ospf:
+  # Number of FULL adjacencies each router must hold.
+  adjacencies:
+    - {device: r1, full_neighbors: 2}
+    - {device: r2, full_neighbors: 2}
+    - {device: border, full_neighbors: 2}
+
+# Data-plane checks: ICMP from a host container.
+reachability:
+  - {name: h1-to-h2, from: h1, to: 203.0.113.70}
+  - {name: h1-to-isp-a-internet, from: h1, to: 198.51.100.1}
+  - {name: h2-to-isp-b-internet, from: h2, to: 192.0.2.1}
+
+# Control-plane path checks: hop-by-hop FIB walk on the real routers.
+# A change can keep every ping green and still move traffic onto the wrong path.
+paths:
+  - {name: h1-internet-uses-direct-uplink, from: r1, to: 198.51.100.1, expect: [r1, border, isp-a]}
+  - {name: h1-to-h2-uses-r1-r2-link, from: r1, to: 203.0.113.70, expect: [r1, r2]}

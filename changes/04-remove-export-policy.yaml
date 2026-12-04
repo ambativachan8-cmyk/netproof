@@ -1,0 +1,11 @@
+id: 04-remove-export-policy
+title: Remove the outbound route-map toward isp-a
+author: human
+rationale: >
+  "The prefix-list is redundant." With RFC 8212 behaviour (FRR default), an eBGP session
+  with no outbound policy advertises nothing, so our aggregate is withdrawn from isp-a.
+devices:
+  border: |
+    router bgp 65001
+     address-family ipv4 unicast
+      no neighbor 100.64.1.1 route-map ISP-OUT out

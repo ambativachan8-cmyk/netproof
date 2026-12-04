@@ -1,0 +1,69 @@
+# NetProof Lite twin: an enterprise edge with two upstream ISPs.
+#
+#            isp-a (AS65010)            isp-b (AS65020)
+#                 | eBGP                     | eBGP
+#                 +-------- border (AS65001) +
+#                          /       \
+#                   OSPF  /         \  OSPF          all OSPF links cost 10
+#                       r1 ---------- r2
+#                       |    backup    |
+#                       h1             h2
+#
+# Synthetic lab only. Every address is private, shared (RFC 6598) or documentation space.
+name: netproof
+
+topology:
+  defaults:
+    kind: linux
+  nodes:
+    r1:
+      image: quay.io/frrouting/frr:10.7.1
+      binds:
+        - configs/r1/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+    r2:
+      image: quay.io/frrouting/frr:10.7.1
+      binds:
+        - configs/r2/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+    border:
+      image: quay.io/frrouting/frr:10.7.1
+      binds:
+        - configs/border/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+    isp-a:
+      image: quay.io/frrouting/frr:10.7.1
+      binds:
+        - configs/isp-a/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+    isp-b:
+      image: quay.io/frrouting/frr:10.7.1
+      binds:
+        - configs/isp-b/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+    h1:
+      image: alpine:3.20
+      cmd: tail -f /dev/null
+      exec:
+        - ip addr add 203.0.113.10/26 dev eth1
+        - ip route replace default via 203.0.113.1 dev eth1
+    h2:
+      image: alpine:3.20
+      cmd: tail -f /dev/null
+      exec:
+        - ip addr add 203.0.113.70/26 dev eth1
+        - ip route replace default via 203.0.113.65 dev eth1
+
+  links:
+    - endpoints: ["r1:eth1", "border:eth1"]
+    - endpoints: ["r2:eth1", "border:eth2"]
+    - endpoints: ["r1:eth2", "r2:eth2"]
+    - endpoints: ["r1:eth3", "h1:eth1"]
+    - endpoints: ["r2:eth3", "h2:eth1"]
+    - endpoints: ["border:eth3", "isp-a:eth1"]
+    - endpoints: ["border:eth4", "isp-b:eth1"]

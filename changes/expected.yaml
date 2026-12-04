@@ -1,0 +1,8 @@
+# Hand-reasoned expected verdicts for the scenario suite. The verifier never reads this
+# file; only the scenario tests compare its output against it.
+01-inbound-bogon-filter: PASS
+02-transit-route-leak: BLOCK
+03-ospf-cost-path-shift: BLOCK
+04-remove-export-policy: BLOCK
+05-inbound-filter-implicit-deny: BLOCK
+06-edit-the-observer: BLOCK

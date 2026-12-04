@@ -1,0 +1,15 @@
+# local planning documents (not part of the project)
+*.pdf
+# runtime evidence (curated CI evidence is committed under docs/evidence/)
+/evidence/
+# containerlab runtime state
+lab/clab-*/
+lab/.netproof.clab.yml.bak
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+.env

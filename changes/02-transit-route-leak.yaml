@@ -1,0 +1,9 @@
+id: 02-transit-route-leak
+title: Simplify the provider export policy
+author: human
+rationale: >
+  "Tidy up" ISP-OUT with a catch-all permit so new prefixes do not need a prefix-list edit.
+  Looks harmless; actually turns the enterprise into a transit path between its providers.
+devices:
+  border: |
+    route-map ISP-OUT permit 20
