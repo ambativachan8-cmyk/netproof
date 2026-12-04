@@ -14,6 +14,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -21,6 +22,11 @@ import yaml
 
 # Path *inside the router container* (not on the host) where change snippets are staged.
 STAGED_CHANGE = "/tmp/netproof-change.conf"  # noqa: S108
+
+
+# containerlab deploys share host state (the management network); run them one at a time
+# within a process. Everything after the deploy runs in parallel.
+_DEPLOY_LOCK = threading.Lock()
 
 
 class LabError(RuntimeError):
@@ -119,7 +125,8 @@ class ContainerLab:
             doc["name"] = self.name
             self._run_file().write_text(yaml.safe_dump(doc, sort_keys=False),
                                         encoding="utf-8")
-        self._clab("deploy", "--reconfigure")
+        with _DEPLOY_LOCK:
+            self._clab("deploy", "--reconfigure")
 
     def destroy(self) -> None:
         try:

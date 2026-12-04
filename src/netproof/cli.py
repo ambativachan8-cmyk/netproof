@@ -11,6 +11,7 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
@@ -45,14 +46,25 @@ def cmd_verify(args: argparse.Namespace) -> int:
     intent = load_intent(args.intent)
     worst = 0
     rows = []
+    changes = []
     for path in args.changes:
         try:
-            change = load_change(path)
+            changes.append(load_change(path))
         except InvalidInput as exc:
             print(f"{path}: invalid change: {exc}", file=sys.stderr)
             return 3
-        report = verify(change, intent, _lab(args), evidence_dir=args.evidence_dir,
-                        keep_lab=args.keep_lab)
+
+    def run(change):
+        # Each verification deploys a lab of its own (D24), so they are independent and
+        # can run side by side. Most of a verification is waiting on protocol timers.
+        return verify(change, intent, _lab(args), evidence_dir=args.evidence_dir,
+                      keep_lab=args.keep_lab)
+
+    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        futures = [pool.submit(run, change) for change in changes]
+    # Reports, audit entries and the summary follow the input order, whatever the timing.
+    for change, future in zip(changes, futures, strict=True):
+        report = future.result()
         _print_report(report)
         if args.keep_lab and report["lab"]:
             name = report["lab"]["name"]
@@ -248,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("verify", help="verify change files in the live twin")
     v.add_argument("changes", nargs="+")
     v.add_argument("--keep-lab", action="store_true")
+    v.add_argument("--jobs", type=int, default=1,
+                   help="verify up to N changes at once, each in its own lab (default 1)")
     v.add_argument("--step-summary", action="store_true", help="append table to GitHub summary")
     v.set_defaults(func=cmd_verify)
 

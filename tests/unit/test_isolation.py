@@ -94,3 +94,27 @@ def test_production_keeps_its_name(monkeypatch):
     prod.deploy(isolate=False)
     assert prod.name == "netproof"
     assert rec.calls[0][rec.calls[0].index("-t") + 1] == str(TOPOLOGY.resolve())
+
+
+def test_parallel_verify_keeps_input_order_and_verdicts(no_sleep, monkeypatch, tmp_path):
+    """`netproof verify --jobs N` runs verifications side by side, each in its own lab.
+    Output, audit entries and the exit code are the same as a sequential run."""
+    from fakes import FakeLab
+
+    from netproof import cli
+    from netproof.audit import AuditLog
+
+    monkeypatch.setattr(cli, "_lab", lambda args: FakeLab())
+    files = [ROOT / "changes" / f for f in (
+        "01-inbound-bogon-filter.yaml", "06-edit-the-observer.yaml", "08-ospf-cost-tune.yaml")]
+    results = {}
+    for jobs in ("1", "3"):
+        audit = tmp_path / jobs / "audit.jsonl"
+        rc = cli.main(["--audit-log", str(audit), "--evidence-dir", str(tmp_path / jobs),
+                       "verify", "--jobs", jobs, *map(str, files)])
+        entries = AuditLog(audit).entries()
+        results[jobs] = (rc, [(e["data"]["evidence_id"][:2], e["data"]["verdict"])
+                              for e in entries])
+        assert not AuditLog(audit).verify_chain()
+    assert results["1"] == results["3"] == (1, [("01", "PASS"), ("06", "BLOCK"),
+                                                ("08", "PASS")])
