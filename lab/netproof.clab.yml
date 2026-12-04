@@ -9,6 +9,11 @@
 #                       |    backup    |
 #                       h1             h2
 #
+# Management plane: containerlab gives every node a kernel default route out of eth0 (the
+# management network, admin distance 0). It beats OSPF/BGP defaults and silently forwards
+# routed traffic onto the management network, so routers delete it at deploy time: the lab
+# equivalent of putting management in its own VRF.
+#
 # Synthetic lab only. Every address is private, shared (RFC 6598) or documentation space.
 name: netproof
 
@@ -22,30 +27,35 @@ topology:
         - configs/r1/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]   # see note above
     r2:
       image: quay.io/frrouting/frr:10.7.1
       binds:
         - configs/r2/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]   # see note above
     border:
       image: quay.io/frrouting/frr:10.7.1
       binds:
         - configs/border/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]   # see note above
     isp-a:
       image: quay.io/frrouting/frr:10.7.1
       binds:
         - configs/isp-a/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]   # see note above
     isp-b:
       image: quay.io/frrouting/frr:10.7.1
       binds:
         - configs/isp-b/frr.conf:/etc/frr/frr.conf
         - configs/daemons:/etc/frr/daemons
         - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]   # see note above
     h1:
       image: alpine:3.20
       cmd: tail -f /dev/null
