@@ -22,6 +22,10 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
   delay or MRAI that hides the failure (15, 16, 17), and concurrent verifications sharing a
   lab (03). The last two groups were reproduced twice (runs 47387067119, 47389163491).
   `docs/evidence/probe-*`.
+- **CI wall-clock (D26)**: whole run 33 m 15 s → 9 m 16 s
+  ([run 47399772449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47399772449)).
+  The verifications are the same, run four at a time in separate labs, with identical
+  verdicts and windows. PRs that change only docs skip the twin.
 - **Second policy-gate bypass (D25)**: a global `bgp route-map delay-timer` nested under
   `router bgp` passed the gate. Fixed, and FRR's behaviour is confirmed live.
 - **Scenarios** ([run 47366323337](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47366323337),

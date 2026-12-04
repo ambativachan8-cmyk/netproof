@@ -260,3 +260,25 @@ FRR takes it.
 The rule for allowlists: an allowed head must not start any global command. The other
 block allowlists were reviewed by hand for this, and no other head was found that starts a
 global command. That review is not exhaustive.
+
+## D26. CI runs independent verifications in parallel, and skips the twin for docs-only PRs
+Profile of run 47391886992 (twin job 33 min): the 18 sequential verifications took 1599 s
+(80%), the live integration tests 326 s (16%), and all installs and image pulls 25 s. A
+verification mostly waits on protocol timers, so caching dependencies couldn't help, and
+running verifications side by side could. D24 made that safe.
+
+`netproof verify --jobs 4` runs four at a time, each in its own lab. The live tests that
+don't score scenario evidence run on a second runner. Pull requests that change only
+`docs/`, `*.md` or `LICENSE` skip the twin. Pushes to main always run it, because that is
+where release verification and attestation happen.
+
+Measured on run 47399772449, same code otherwise:
+- verify step 1599 s → 468 s;
+- whole run 33 m 15 s → 9 m 16 s;
+- the sum of per-change times was unchanged (1595 s → 1601 s);
+- all 18 verdicts and observation windows were identical, and 34/34 tests passed.
+
+Rejected: a matrix job per scenario. It isolates more strongly, but it splits the evidence
+and the audit chain across runners and needs a merge job before attestation. Also
+rejected: reusing evidence across commits. A release must be verified and attested fresh
+on main.
