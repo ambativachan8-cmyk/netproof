@@ -1,14 +1,19 @@
 """Live twin tests: each example change is verified against real FRR routers in containerlab.
 
 Run on Linux with Docker + containerlab: NETPROOF_LAB=containerlab pytest -m lab
+
+Scoring reuses evidence already produced in this checkout for the identical change and
+NetProof version (CI's `netproof verify` step), and verifies live otherwise.
 """
 
+import json
 import os
 from pathlib import Path
 
 import pytest
 import yaml
 
+from netproof import __version__
 from netproof.lab import ContainerLab
 from netproof.model import load_change, load_intent
 from netproof.verify import verify
@@ -20,10 +25,15 @@ EVIDENCE = Path(os.environ.get("NETPROOF_EVIDENCE_DIR", ROOT / "evidence"))
 
 
 def _run(change_id):
-    lab = ContainerLab(ROOT / "lab" / "netproof.clab.yml")
+    change = load_change(ROOT / "changes" / f"{change_id}.yaml")
     intent = load_intent(ROOT / "intent" / "intent.yaml")
-    return verify(load_change(ROOT / "changes" / f"{change_id}.yaml"), intent, lab,
-                  evidence_dir=EVIDENCE)
+    for path in sorted(EVIDENCE.glob(f"{change.id}-{change.sha256[:12]}-*.json"), reverse=True):
+        report = json.loads(path.read_text(encoding="utf-8"))
+        if (report["change"]["sha256"] == change.sha256 and report["intent_sha256"] ==
+                intent.sha256 and report["netproof_version"] == __version__):
+            return report
+    lab = ContainerLab(ROOT / "lab" / "netproof.clab.yml")
+    return verify(change, intent, lab, evidence_dir=EVIDENCE)
 
 
 def _by_status(report, status):
@@ -85,6 +95,39 @@ def test_new_export_map_without_match_leaks_to_isp_b(reports):
     assert _by_status(r, "fail") == {("bgp-export", "exports-to-isp-b")}
     export = next(x for x in r["results"] if x["name"] == "exports-to-isp-b")
     assert "198.51.100.0/24" in export["witness"]["unexpected"]     # isp-a's prefix, via us
+
+
+def test_near_miss_cost_change_passes(reports):
+    r = reports.get("08-ospf-cost-tune") or _run("08-ospf-cost-tune")
+    assert r["verdict"] == "PASS"          # same statement as 03, harmless value
+
+
+def test_one_sided_auth_is_caught_after_the_dead_interval(reports):
+    """v0.2.0 returned PASS here (probe run 47383775415): it stopped observing before the
+    40 s OSPF dead interval expired."""
+    r = reports.get("11-ospf-auth-one-side") or _run("11-ospf-auth-one-side")
+    assert r["observation_window_s"] >= 40
+    assert {("ospf", "ospf-full-r1"), ("ospf", "ospf-full-border")} <= _by_status(r, "fail")
+    assert {n for g, n in _by_status(r, "pass") if g == "reachability"} == {
+        "h1-to-h2", "h1-to-isp-a-internet", "h2-to-isp-b-internet"}
+
+
+def test_max_prefix_overflow_drops_the_session(reports):
+    r = reports.get("12-max-prefix-too-low") or _run("12-max-prefix-too-low")
+    assert ("bgp-session", "border-isp-a") in _by_status(r, "fail")
+
+
+def test_passive_uplink_moves_traffic_with_pings_green(reports):
+    r = reports.get("13-passive-on-uplink") or _run("13-passive-on-uplink")
+    assert ("path", "h1-internet-uses-direct-uplink") in _by_status(r, "fail")
+    assert not {n for g, n in _by_status(r, "fail") if g == "reachability"}
+
+
+def test_deaggregate_is_an_extra_prefix_at_both_isps(reports):
+    r = reports.get("14-deaggregate-export") or _run("14-deaggregate-export")
+    for isp in ("isp-a", "isp-b"):
+        export = next(x for x in r["results"] if x["name"] == f"exports-to-{isp}")
+        assert "203.0.113.0/25" in export["witness"]["unexpected"]
 
 
 def test_frr_indentation_is_not_a_boundary():

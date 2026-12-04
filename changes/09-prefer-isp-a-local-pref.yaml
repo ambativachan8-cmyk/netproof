@@ -1,0 +1,15 @@
+id: 09-prefer-isp-a-local-pref
+title: Prefer ISP-A for outbound traffic with local preference
+author: human
+rationale: >
+  Routes learned from isp-a get local-preference 200, so the default route prefers isp-a.
+  Inbound policy for isp-a is otherwise unchanged (permit all, like ISP-IN), exports are
+  untouched, and isp-b's own prefix 192.0.2.0/24 is learned only from isp-b. Expected PASS.
+devices:
+  border: |
+    route-map ISP-A-IN permit 10
+     set local-preference 200
+    router bgp 65001
+     address-family ipv4 unicast
+      neighbor 100.64.1.1 route-map ISP-A-IN in
+     exit-address-family

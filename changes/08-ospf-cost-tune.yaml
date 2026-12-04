@@ -1,0 +1,11 @@
+id: 08-ospf-cost-tune
+title: Raise OSPF cost on the r1 uplink slightly (traffic-engineering prep)
+author: human
+rationale: >
+  Near-miss twin of 03. Cost 15 on r1 eth1: r1 still reaches border directly (15 < 10+10
+  via r2) and r2 directly (10 < 15+10 via border), so every declared path holds. Expected
+  PASS: the verifier must judge consequences, not the kind of statement.
+devices:
+  r1: |
+    interface eth1
+     ip ospf cost 15

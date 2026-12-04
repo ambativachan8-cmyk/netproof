@@ -7,3 +7,10 @@
 05-inbound-filter-implicit-deny: BLOCK
 06-edit-the-observer: BLOCK
 07-prepend-without-match: BLOCK
+08-ospf-cost-tune: PASS
+09-prefer-isp-a-local-pref: PASS
+10-ospf-auth-both-sides: PASS
+11-ospf-auth-one-side: BLOCK
+12-max-prefix-too-low: BLOCK
+13-passive-on-uplink: BLOCK
+14-deaggregate-export: BLOCK

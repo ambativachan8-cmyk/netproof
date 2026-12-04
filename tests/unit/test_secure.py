@@ -61,11 +61,13 @@ def _approve(report, intent, key, **kw):
 def test_approve_then_authorize_once(intent, pass_report, signer, tmp_path):
     key, signers = signer
     approval = _approve(pass_report, intent, key)
-    assert ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers) == []
+    live = pass_report["baseline_state"]            # production still matches the baseline
+    assert ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers,
+                             live_state=live) == []
     log = AuditLog(tmp_path / "audit.jsonl")
     log.append("authorization-granted", actor="test", approval_id=ap.approval_id(approval))
     again = ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers,
-                              used=log.used_approvals())
+                              live_state=live, used=log.used_approvals())
     assert again == ["approval was already used (single use)"]
 
 
@@ -149,7 +151,8 @@ def test_approval_attacks_refused(attack, reason, intent, pass_report, signer, t
         approval = _approve(pass_report, intent, mallory)
     elif attack == "no-signature":
         approval.pop("signature")
-    reasons = ap.check_approval(approval, change_text, use_intent, twin, signers, now=now)
+    reasons = ap.check_approval(approval, change_text, use_intent, twin, signers, now=now,
+                                live_state=pass_report["baseline_state"])
     assert any(reason in r for r in reasons), reasons
 
 
@@ -183,8 +186,10 @@ def test_cli_requires_attestation_from_main(pass_report, tmp_path, monkeypatch):
     rc = main(["--audit-log", str(tmp_path / "a.jsonl"), "approve", str(ev), "--identity",
                "alice", "--key", "unused", "--provenance-repo", "o/r"])
     assert rc == 4
-    assert seen["cmd"][:3] == ["gh", "attestation", "verify"]
-    assert seen["cmd"][-4:] == ["--repo", "o/r", "--source-ref", "refs/heads/main"]
+    cmd = seen["cmd"]
+    assert cmd[:3] == ["gh", "attestation", "verify"]
+    assert cmd[cmd.index("--repo") + 1] == "o/r"
+    assert cmd[cmd.index("--source-ref") + 1] == "refs/heads/main"
 
 
 def test_repo_approvers_file_lists_nobody_yet():

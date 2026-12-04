@@ -170,6 +170,48 @@ def signature(obs: dict[str, Any], intent: Intent) -> str:
     return json.dumps([sessions, received, ospf, paths], sort_keys=True, default=str)
 
 
+# Longest failure-detection timer the twin will wait out. A change that sets longer timers
+# can't be verified here (it could hide a failure for hours) and is INCONCLUSIVE.
+MAX_DETECTION_WINDOW = 120.0
+
+
+def _numbers(obj: Any, keys: set[str]) -> list[float]:
+    """Every numeric value stored under one of `keys`, anywhere in nested JSON."""
+    found: list[float] = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k in keys and isinstance(v, int | float) and not isinstance(v, bool):
+                found.append(float(v))
+            else:
+                found.extend(_numbers(v, keys))
+    elif isinstance(obj, list):
+        for v in obj:
+            found.extend(_numbers(v, keys))
+    return found
+
+
+def detection_window(lab: ContainerLab, intent: Intent) -> float:
+    """Longest failure-detection timer configured now (after the change): OSPF dead
+    interval and BGP hold time on the routers the intent observes, read live.
+
+    Some failures only appear when such a timer expires: an adjacency whose hellos are now
+    dropped (one-sided authentication, a passive or filtered interface) stays FULL until
+    the dead interval runs out. Observing for less than this would miss them."""
+    ospf_devices = sorted({a["device"] for a in (intent.get("ospf") or {}).get(
+        "adjacencies", [])})
+    bgp_devices = sorted({s["device"] for s in (intent.get("bgp") or {}).get(
+        "sessions", [])})
+    dead = [t for d in ospf_devices
+            for t in _numbers(lab.vtysh_json(d, "show ip ospf interface"), {"timerDeadSecs"})]
+    hold = [t / 1000 for d in bgp_devices
+            for t in _numbers(lab.vtysh_json(d, "show bgp neighbors"),
+                              {"bgpTimerHoldTimeMsecs", "bgpTimerConfiguredHoldTimeMsecs"})]
+    if (ospf_devices and not dead) or (bgp_devices and not hold):
+        raise LabError("could not read OSPF dead intervals / BGP hold times, so the "
+                       "failure-detection window is unknown")
+    return max(dead + hold)
+
+
 def wait_for_convergence(
     lab: ContainerLab, intent: Intent, *, min_settle: float = 8, interval: float = 3,
     stable_rounds: int = 3, timeout: float = 150,

@@ -1,0 +1,14 @@
+id: 11-ospf-auth-one-side
+title: Enable OSPF MD5 authentication on r1's uplink only
+author: human
+rationale: >
+  Near-miss twin of 10: only r1 is configured. Each end now drops the other's hellos, but
+  nothing fails until the 40 s OSPF dead interval expires. Then the r1-border adjacency goes
+  down (r1 and border each hold 1 FULL neighbor, intent says 2) and h1's Internet traffic
+  moves onto the r1-r2 backup link. Pings stay green. Expected BLOCK, but only if the
+  verifier observes longer than the protocol's failure-detection timer.
+devices:
+  r1: |
+    interface eth1
+     ip ospf authentication message-digest
+     ip ospf message-digest-key 1 md5 lab-only-key

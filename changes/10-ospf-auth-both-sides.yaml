@@ -1,0 +1,16 @@
+id: 10-ospf-auth-both-sides
+title: Enable OSPF MD5 authentication on the r1-border link (both ends)
+author: human
+rationale: >
+  Hardening change applied to both ends of one link with the same key (a synthetic lab-only
+  key). The ends are configured seconds apart, well inside the 40 s dead interval, so the
+  adjacency stays FULL. Expected PASS.
+devices:
+  r1: |
+    interface eth1
+     ip ospf authentication message-digest
+     ip ospf message-digest-key 1 md5 lab-only-key
+  border: |
+    interface eth1
+     ip ospf authentication message-digest
+     ip ospf message-digest-key 1 md5 lab-only-key

@@ -115,3 +115,36 @@ def test_twin_changing_mid_run_is_inconclusive(intent, no_sleep, tmp_path):
     report = verify(GOOD, intent, DriftingLab(), evidence_dir=tmp_path)
     assert report["verdict"] == INCONCLUSIVE
     assert "lab/twin-unchanged-during-run" in report["summary"]
+
+
+# ---------------------------------------------------------------- observation window
+# A change can break an OSPF adjacency without any immediate effect: one-sided
+# authentication only bites when the 40 s dead interval expires. Observing for less than
+# the longest failure-detection timer would report the network as still healthy.
+def _record_sleeps(monkeypatch):
+    sleeps: list[float] = []
+    monkeypatch.setattr("netproof.checks.time.sleep", sleeps.append)
+    return sleeps
+
+
+def test_observes_at_least_the_longest_failure_detection_timer(intent, monkeypatch,
+                                                               tmp_path):
+    sleeps = _record_sleeps(monkeypatch)
+    report = verify(GOOD, intent, FakeLab(), evidence_dir=tmp_path)
+    assert report["verdict"] == "PASS"
+    assert max(sleeps) >= 40                                  # OSPF dead interval
+    assert report["observation_window_s"] >= 40
+
+
+def test_change_raising_timers_beyond_the_window_is_inconclusive(intent, no_sleep, tmp_path):
+    lab = FakeLab()
+    lab.timers_after_apply = {"dead": 65535, "hold": 9}      # hides failures for 18 hours
+    report = verify(GOOD, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == "INCONCLUSIVE"
+    assert "failure-detection" in report["summary"] + str(report["results"])
+
+
+def test_unreadable_timers_fail_closed(intent, no_sleep, tmp_path):
+    lab = FakeLab()
+    lab.timers_after_apply = {}
+    assert verify(GOOD, intent, lab, evidence_dir=tmp_path)["verdict"] == "INCONCLUSIVE"

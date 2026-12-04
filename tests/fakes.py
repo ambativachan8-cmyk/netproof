@@ -1,7 +1,7 @@
 """Test doubles. SYNTHETIC: hand-written FRR-shaped JSON, not router output.
 
-Real router output captured from the CI twin lives in tests/fixtures/captured/ and is used
-by test_captured.py. These fakes exist to exercise pipeline control flow cheaply.
+Real router output from CI runs is replayed from the committed evidence files by
+tests/unit/test_replay_evidence.py. These fakes exist to exercise control flow cheaply.
 """
 
 from __future__ import annotations
@@ -78,6 +78,12 @@ def variant(name: str) -> dict[str, Any]:
     return s
 
 
+def _boot_configs() -> dict[str, str]:
+    """The repo's router configs stand in for what `show running-config` returns."""
+    return {n: (ROOT / "lab" / "configs" / n / "frr.conf").read_text(encoding="utf-8")
+            for n in ("r1", "r2", "border", "isp-a", "isp-b")}
+
+
 class FakeLab:
     """Implements the ContainerLab surface used by verify(). State flips on frr_apply."""
 
@@ -91,6 +97,9 @@ class FakeLab:
         self._after = after
         self._dryrun_ok = dryrun_ok
         self.calls: list[str] = []
+        self.configs = _boot_configs()
+        self.timers = {"dead": 40, "hold": 9}             # FRR default dead / lab BGP hold
+        self.timers_after_apply: dict[str, int] | None = None
 
     def images(self) -> dict[str, str]:
         return dict(self.nodes)
@@ -106,6 +115,11 @@ class FakeLab:
     def deploy(self) -> None:
         self.calls.append("deploy")
         self.state = variant(self._baseline)
+        self.configs = _boot_configs()
+
+    def running_config(self, node: str) -> str:
+        from netproof.lab import normalize_running_config
+        return normalize_running_config(self.configs[node])
 
     def destroy(self) -> None:
         self.calls.append("destroy")
@@ -117,6 +131,9 @@ class FakeLab:
     def frr_apply(self, node: str, config: str) -> str:
         self.calls.append(f"apply:{node}")
         self.state = variant(self._after)
+        self.configs[node] += config
+        if self.timers_after_apply is not None:
+            self.timers = self.timers_after_apply
         return ""
 
     def exec(self, node: str, argv: list[str], timeout: int = 30) -> tuple[int, str]:
@@ -138,6 +155,15 @@ class FakeLab:
         if command.startswith("show bgp ipv4 unicast neighbors"):
             peer = command.split()[5]
             return copy.deepcopy(s["bgp_received"][(node, peer)])
+        if command == "show ip ospf interface":
+            if "dead" not in self.timers:
+                return {}
+            return {"interfaces": {"eth1": {"timerDeadSecs": self.timers["dead"]},
+                                   "eth2": {"timerDeadSecs": 40}}}
+        if command == "show bgp neighbors":
+            if "hold" not in self.timers:
+                return {}
+            return {"100.64.1.1": {"bgpTimerHoldTimeMsecs": self.timers["hold"] * 1000}}
         if command == "show ip ospf neighbor":
             return copy.deepcopy(s["ospf"][node])
         if command.startswith("show ip route "):

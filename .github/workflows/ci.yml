@@ -39,7 +39,7 @@ jobs:
   twin:
     name: live FRR twin (containerlab)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 60
     needs: unit
     permissions:
       contents: read
@@ -76,10 +76,10 @@ jobs:
         # the next step; anything else (a crash, invalid input) fails the job
         run: |
           rc=0
-          netproof verify changes/0*.yaml --step-summary || rc=$?
+          netproof verify changes/[0-9]*.yaml --step-summary || rc=$?
           if [ "$rc" -gt 2 ]; then echo "::error::netproof verify failed (exit $rc)"; exit "$rc"; fi
           netproof audit-verify
-      - name: Scenario assertions + MCP stdio end-to-end
+      - name: Scenario assertions (scores the evidence above), live-state authorization, MCP stdio
         run: pytest -m lab -v tests/integration
       - name: Attest evidence provenance
         if: github.event_name != 'pull_request' && hashFiles('evidence/*.json') != ''
@@ -95,4 +95,4 @@ jobs:
           retention-days: 30
       - name: Tear down any leftover lab
         if: always()
-        run: sudo containerlab destroy -t lab/netproof.clab.yml --cleanup || true
+        run: sudo containerlab destroy --all --cleanup || true

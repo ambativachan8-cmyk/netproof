@@ -1,0 +1,16 @@
+id: 14-deaggregate-export
+title: Announce 203.0.113.0/25 for inbound traffic engineering
+author: human
+rationale: >
+  A more-specific /25 next to the /24, a common inbound traffic-engineering move. Intent
+  says each provider receives exactly 203.0.113.0/24, so both ISPs now receive an extra
+  prefix. Internal forwarding is unaffected (the OSPF /26 routes are more specific than the
+  /25 blackhole). Expected BLOCK on exports, with every ping green.
+devices:
+  border: |
+    ip route 203.0.113.0/25 blackhole
+    ip prefix-list PUBLIC seq 20 permit 203.0.113.0/25
+    router bgp 65001
+     address-family ipv4 unicast
+      network 203.0.113.0/25
+     exit-address-family

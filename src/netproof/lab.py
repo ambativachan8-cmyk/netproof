@@ -26,6 +26,31 @@ class LabError(RuntimeError):
     """The twin could not be driven. Callers turn this into an INCONCLUSIVE verdict."""
 
 
+# Lines in `show running-config` output that carry no configuration.
+_RUNNING_CONFIG_NOISE = {"Building configuration...", "Current configuration:", "!"}
+
+
+def normalize_running_config(raw: str) -> str:
+    """Canonical form of FRR's `show running-config`: comment separators, banners, blank
+    lines and trailing spaces removed; order and indentation kept (they carry meaning)."""
+    lines = [ln.rstrip() for ln in raw.splitlines()]
+    return "".join(f"{ln}\n" for ln in lines if ln.strip() and ln.strip() not in
+                   _RUNNING_CONFIG_NOISE)
+
+
+def state_digest(devices: dict[str, str]) -> str:
+    return hashlib.sha256(json.dumps(devices, sort_keys=True).encode()).hexdigest()
+
+
+def live_state(lab: Any, devices: list[str]) -> dict[str, Any]:
+    """Read-only snapshot of what is actually running: a sha256 per device of its normalized
+    running config. Only hashes are kept: real running configs carry secrets (BGP
+    passwords, SNMP communities), and a hash is enough to prove "unchanged"."""
+    per_device = {d: hashlib.sha256(lab.running_config(d).encode()).hexdigest()
+                  for d in sorted(devices)}
+    return {"devices": per_device, "sha256": state_digest(per_device)}
+
+
 def _clab_cmd() -> list[str]:
     if os.environ.get("NETPROOF_CLAB"):
         return shlex.split(os.environ["NETPROOF_CLAB"])
@@ -112,6 +137,13 @@ class ContainerLab:
             return json.loads(out) if out.strip() else {}
         except json.JSONDecodeError as exc:
             raise LabError(f"non-JSON output from '{command}' on {node}: {out[:300]}") from exc
+
+    def running_config(self, node: str) -> str:
+        """Normalized running config (read-only)."""
+        text = normalize_running_config(self.vtysh(node, "show running-config"))
+        if "hostname" not in text:
+            raise LabError(f"running config of {node} looks incomplete")
+        return text
 
     def put_file(self, node: str, text: str, dest: str) -> None:
         with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as fh:

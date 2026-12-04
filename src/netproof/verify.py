@@ -15,13 +15,15 @@ from typing import Any
 
 from . import __version__
 from .checks import (
+    MAX_DETECTION_WINDOW,
     baseline_healthy,
     collect_pings,
+    detection_window,
     evaluate_control_plane,
     evaluate_pings,
     wait_for_convergence,
 )
-from .lab import ContainerLab, LabError
+from .lab import ContainerLab, LabError, live_state
 from .model import INCONCLUSIVE, PASS, Change, CheckResult, Intent, decide
 from .policy import check_policy
 
@@ -79,6 +81,8 @@ def verify(change: Change, intent: Intent, lab: ContainerLab | None, *,
         "observation": observation,
         "lab": {"topology": str(lab.topology.name), "images": lab.images()} if lab else None,
         "twin": twin,
+        "baseline_state": observation.pop("baseline_state", None),
+        "observation_window_s": observation.pop("window_s", None),
         "started_at": started.isoformat(timespec="seconds"),
         "duration_s": round(time.monotonic() - t0, 1),
         "authority": "verdict computed by deterministic checks only; human approval required "
@@ -112,6 +116,9 @@ def _run_in_lab(change: Change, intent: Intent, lab: ContainerLab, results: list
                               "baseline violates intent before the change, so results "
                               "could not be attributed to it"))
         return
+    # What the verdict is conditional on: the running config the change was tested against.
+    # Authorization later requires production to still match it (drift / replay guard).
+    observation["baseline_state"] = live_state(lab, intent.managed_devices)
 
     syntax_ok = True
     for device, config in change.devices.items():
@@ -130,7 +137,17 @@ def _run_in_lab(change: Change, intent: Intent, lab: ContainerLab, results: list
         lab.exec(device, ["vtysh", "-c", "clear bgp * soft"])
     stages.append("apply")
 
-    obs = wait_for_convergence(lab, intent)
+    # Observe for longer than the slowest failure detector, or timer-driven failures are
+    # missed (v0.2.0 observed ~20 s; FRR's default OSPF dead interval is 40 s).
+    window = detection_window(lab, intent)
+    observation["window_s"] = window
+    if window > MAX_DETECTION_WINDOW:
+        results.append(_error("lab", "failure-detection-window",
+                              f"failure-detection timers are now {window:.0f} s, longer than "
+                              f"the twin observes ({MAX_DETECTION_WINDOW:.0f} s), so "
+                              "failures could stay hidden"))
+        return
+    obs = wait_for_convergence(lab, intent, min_settle=window + 5)
     if obs is None:
         results.append(_error("lab", "post-change-convergence",
                               "control plane did not stabilise after the change"))

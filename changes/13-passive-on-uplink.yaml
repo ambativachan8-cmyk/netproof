@@ -1,0 +1,12 @@
+id: 13-passive-on-uplink
+title: Make r1's LAN interface passive in OSPF (typo hits the uplink)
+author: human
+rationale: >
+  The operator meant the LAN interface (already passive) and typed eth1, the uplink. A
+  passive interface sends no hellos, so the r1-border adjacency is lost and r1 reaches
+  border via r2. Every ping still succeeds. Expected BLOCK on OSPF adjacency counts and on
+  the declared path.
+devices:
+  r1: |
+    interface eth1
+     ip ospf passive
