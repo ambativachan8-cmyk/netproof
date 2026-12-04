@@ -20,11 +20,13 @@ anything to a real network.
 ## Results from real CI runs
 
 Every push verifies each example change on a fresh twin in GitHub Actions. The raw evidence
-of two runs is committed: [run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743)
-(v0.1.0, changes 01-06) and [run 47366323337](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47366323337)
-(changes 01-07, with twin fingerprints and Sigstore-attested evidence). A unit test replays
-every committed evidence file offline and must reproduce its verdict from the raw router
-output.
+of three runs is committed: [run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743)
+(v0.1.0, changes 01-06), [run 47366323337](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47366323337)
+(changes 01-07, with twin fingerprints and Sigstore-attested evidence) and
+[run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992)
+(v0.3, all 18 changes: **18/18 match the hand-reasoned verdicts, 34/34 live integration
+tests passed**). A unit test replays every committed evidence file offline and must
+reproduce its verdict from the raw router output.
 
 | Change | Verdict | What the routers showed |
 |---|---|---|
@@ -37,7 +39,7 @@ output.
 | 07 prepend towards isp-b with a new route-map that has no `match` (unseen, new in v0.2) | **BLOCK** | isp-b received isp-a's `198.51.100.0/24` via `65001 65001 65001 65010`: the prepend worked and leaked |
 
 The verdicts match the hand-reasoned expectations in [`changes/expected.yaml`](changes/expected.yaml)
-(7/7). Run 47366323337 also passed 16/16 integration tests on fresh twins, including MCP over
+(7/7 in that run). Changes 08-18 and their results are in [Assurance (v0.3)](#assurance-v03-attacking-our-own-pass). Run 47366323337 also passed 16/16 integration tests on fresh twins, including MCP over
 stdio and a test showing that FRR executes a top-level statement hidden inside an interface
 block (see [Security](#secure-v02-evidence-bound-human-authorization)).
 
@@ -98,6 +100,34 @@ indented `no router bgp 65001`, slipped past the allowlist. 9 of 10 adversarial 
 through. The gate now allowlists sub-commands per block, and a live test confirms the FRR
 behaviour. Details and limits are in [SECURITY.md](SECURITY.md).
 
+## Assurance (v0.3): attacking our own PASS
+
+Green tests didn't mean correct verdicts. For v0.3 the verifier itself was attacked with
+changes designed to be unsafe but look safe. Each attack was run on real FRR against the
+unchanged code, then fixed, then re-run.
+
+| Found on real FRR (unchanged verifier) | Verdict then | Fix | Verdict now |
+|---|---|---|---|
+| One-sided OSPF auth (11), passive uplink (13): the adjacency only drops after the 40 s dead interval | PASS ([47383775415](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47383775415), [47384123119](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47384123119)) | observe at least the longest failure-detection timer, read live (D18) | BLOCK |
+| The change also sets a 90 s SPF delay (15): r1 moves traffic onto the backup link only after observation ended | PASS, twice | the window also covers convergence-delay timers: SPF/LSA throttle, MRAI, conditional advertisement (D23) | BLOCK |
+| A 600 s SPF delay (16), or a 600 s MRAI that holds back a transit leak (17) | PASS, twice | timers over 120 s can't be waited out | INCONCLUSIVE |
+| Two verifications at once on one host: the second redeployed the first one's lab | PASS for 03, twice | run-unique lab per verification (D24) | BLOCK |
+| `bgp route-map delay-timer` indented under `router bgp` passed the policy gate; FRR runs it globally | allowed | allowlist the word after `bgp` (D25) | refused |
+| `authorize` never looked at production; truncating the audit log re-enabled a used approval | authorized | compare-and-swap on production's running-config hashes; `O_EXCL` single use (D19, D20) | refused |
+
+Timer probes: [47387067119](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47387067119) and
+[47389163491](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47389163491)
+([evidence](docs/evidence/probe-v0.3-delay-timers-concurrency/)). Fixed run:
+[47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992)
+([evidence](docs/evidence/ci-run-47391886992/)).
+
+The corpus now has 18 changes: 4 safe, 12 unsafe that must BLOCK, and 2 unsafe ones that
+can't be observed in time and must be INCONCLUSIVE. It includes near-miss pairs that
+differ in one value or one side, so a verifier that blocked everything would fail:
+03/08 (OSPF cost 100 vs 15), 10/11 (authentication on both ends vs one end), 15/16
+(SPF delay 90 s vs 600 s) and 18/17 (MRAI 90 s vs 600 s). Every expected verdict was
+reasoned out by hand before its run.
+
 ## What the twin looks like
 
 ```
@@ -129,13 +159,15 @@ change.yaml (human or AI)
 policy gate ----------- out-of-scope device, forbidden statement, blast radius ---> BLOCK
    |                    (runs before anything is deployed)
    v
-deploy a fresh twin -> wait until converged AND the baseline meets intent ---- no -> INCONCLUSIVE
+deploy a fresh twin (run-unique lab name) -> wait until converged AND the baseline meets intent ---- no -> INCONCLUSIVE
    |
    v
 FRR's own parser (vtysh --dryrun) ------------------------- rejects syntax ---> BLOCK
    |
    v
-apply via vtysh, 'clear bgp * soft', wait until the control plane is stable -- no -> INCONCLUSIVE
+apply via vtysh, 'clear bgp * soft', read the protocol timers live (dead/hold,
+SPF/LSA throttle, MRAI); over 120 s ---------------------------------------- INCONCLUSIVE
+wait that long, then until the control plane is stable --------------------- no -> INCONCLUSIVE
    |
    v
 observe on the routers: BGP sessions, prefixes each ISP actually received,
@@ -237,13 +269,21 @@ twin, `verify_change` returns INCONCLUSIVE.
 - **A small twin is a model of production.** It catches logic errors in routing policy and IGP
   design. It cannot reveal hardware, optics, scale, timer or vendor-specific behaviour.
 - **FRR only.** The changes are FRR syntax, and multi-vendor support isn't there yet.
-- **About 1 to 2 minutes per verification**, because each change gets a fresh twin so results
-  can be attributed to the change. Fine for change review, not for inner-loop editing.
+- **About 1.5 to 2.5 minutes per verification**, because each change gets a fresh twin and
+  is observed at least as long as its slowest protocol timer (40 s with FRR defaults).
+  Fine for change review, not for inner-loop editing.
+- **Timers are an enumerated list.** The observation window covers the timers listed above.
+  A delay mechanism that isn't read, and that the policy gate allows, could still hide a
+  consequence. Timers over 120 s give INCONCLUSIVE.
+- **End state, not the rollout.** A PASS covers the network after the whole change is
+  applied, seconds apart. The intermediate states of a slow device-by-device rollout
+  aren't verified.
 - **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. The
   free local 7B model hasn't produced a passing fix yet (see the runs above).
-- **Authorization is bound to the repository's declared baseline, not live production.**
-  Before deploying, a real pipeline must also confirm that production still matches the
-  baseline (drift detection is on the roadmap).
+- **Authorization compares configuration, not dynamic state.** `authorize --live-topology`
+  refuses if production's running config differs from the verified baseline. A link that
+  is down in production but up in the twin isn't detected. Here "production" is a second
+  synthetic lab.
 - **Approver keys are only as safe as where they live.** An agent running as the same OS
   user can use an unprotected key file. Use an SSH agent with confirmation, or a hardware key.
 - **The audit log is tamper-evident, not tamper-proof.** Anchor its head hash elsewhere.
@@ -261,9 +301,10 @@ access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 |---|---|
 | **Lite** (v0.1.0) | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI |
 | **Secure** (v0.2.0) | Signed evidence-bound approvals, twin fingerprints and stale-state checks, attested evidence, hash-chained audit log, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning |
+| **Assurance** (v0.3.0) | Live-state-bound authorization, atomic single use, observation window covering failure-detection and convergence-delay timers, per-run lab isolation, second policy-gate bypass fix, 18-scenario corpus with near-miss pairs |
 | **Bench** | Scenario corpus with hand-labelled ground truth, repeated LLM runs with and without the gate, published raw results |
 | **Fabric** | EVPN-VXLAN spine-leaf twin with tenant isolation and failover checks, where FRR and Batfish support it |
-| Later | Drift check against production before authorize, Batfish exhaustive pre-gate, NetBox as source of intent, multi-vendor (Nokia SR Linux) |
+| Later | Operational-state drift check, Batfish exhaustive pre-gate, NetBox as source of intent, multi-vendor (Nokia SR Linux) |
 
 ## Attribution
 

@@ -9,9 +9,21 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 |---|---|---|
 | v0.1.0 Lite | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI | [run 47357291387](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47357291387) |
 | v0.2.0 Secure | Signed evidence-bound approvals, twin fingerprints, attested evidence, audit chain, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning | see below |
+| v0.3.0 Assurance (PR #2) | Live-state-bound authorization, O_EXCL single use, observation window over failure-detection and convergence-delay timers, run-unique labs, second policy-gate bypass fix, 18 scenarios | [run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992) |
 
 ## Verified results
 
+- **v0.3 scenarios** ([run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992),
+  `docs/evidence/ci-run-47391886992/`): 18/18 verdicts match hand-reasoned expectations
+  (4 PASS, 12 BLOCK, 2 INCONCLUSIVE). 34/34 live integration tests passed, including
+  concurrent verifications, live-state authorization and MCP stdio.
+- **False PASS found and fixed in v0.3**, each reproduced on real FRR against the unchanged
+  verifier: timer-driven adjacency loss (11, 13: runs 47383775415, 47384123119), an SPF
+  delay or MRAI that hides the failure (15, 16, 17), and concurrent verifications sharing a
+  lab (03). The last two groups were reproduced twice (runs 47387067119, 47389163491).
+  `docs/evidence/probe-*`.
+- **Second policy-gate bypass (D25)**: a global `bgp route-map delay-timer` nested under
+  `router bgp` passed the gate. Fixed, and FRR's behaviour is confirmed live.
 - **Scenarios** ([run 47366323337](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47366323337),
   `docs/evidence/ci-run-47366323337/`): 01 PASS; 02-07 BLOCK, 7/7 matching hand-reasoned
   expectations. 16/16 integration tests passed, including MCP stdio and
@@ -29,7 +41,7 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
   runs. Its proposals were verified live and blocked. A 14B run was terminated (exit 143)
   before producing evidence. GitHub Models returned a stub "OK" on 2026-12-04.
   `docs/evidence/ai-repair/`.
-- **Unit tests**: 104. These include 21 approval and audit attack tests
+- **Unit tests**: 172 at v0.3 (104 at v0.2.0). These include 21 approval and audit attack tests
   (`test_secure.py`), 19 forbidden-statement and policy-bypass cases, and offline replay of
   all 19 committed evidence files.
 
@@ -48,10 +60,12 @@ number (trusted, attested). `ai-repair.yml` is manual.
 
 ## Known limitations
 
-The twin only tests routes that exist in it. FRR only. 1 to 2 minutes per verification.
-Authorization is bound to the declared baseline, not live production (no drift check). An
-approver key on a host an agent can read is not protected. The audit log is tamper-evident,
-not tamper-proof.
+The twin only tests routes that exist in it. FRR only. 1.5 to 2.5 minutes per
+verification. The timer list is an enumeration (D23), and timers over 120 s give
+INCONCLUSIVE. The live-state check compares configuration, not dynamic state, and
+"production" is a synthetic lab. Only the end state is verified, not the intermediate states
+of a slow rollout. An approver key on a host an agent can read is not protected. The audit
+log is tamper-evident, not tamper-proof. The single-use ledger is per host.
 
 ## Career
 
@@ -61,8 +75,7 @@ unchanged.
 
 ## Next milestone (proposed)
 
-1. Drift check: compare a read-only snapshot of production against the twin baseline before
-   `authorize` (still lab-only here: a second twin plays "production").
-2. Bench: a scenario corpus with hand-labelled ground truth, and repeated agent runs with and
-   without the gate.
+1. Operational-state drift: compare interface, adjacency and session state in production
+   with the twin before `authorize`, not only the configuration.
+2. Bench: repeated agent runs with and without the gate, on the 18-scenario corpus.
 3. Batfish exhaustive pre-gate for routes that don't exist in the twin.
