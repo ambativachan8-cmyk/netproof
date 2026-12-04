@@ -13,8 +13,10 @@ from netproof.checks import evaluate_control_plane, evaluate_pings
 from netproof.model import CheckResult, decide
 
 ROOT = Path(__file__).resolve().parents[2]
+# verify reports only (not repair outcomes, probe or assurance records)
 FILES = sorted(p for p in (ROOT / "docs" / "evidence").rglob("*.json")
-               if p.name != "repair-outcome.json")   # verify reports only
+               if p.name != "repair-outcome.json"
+               and not p.name.startswith(("probe-", "assurance-")))
 LIVE_GATES = {"bgp-session", "bgp-export", "ospf", "path", "reachability"}
 
 

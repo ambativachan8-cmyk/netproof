@@ -1,0 +1,17 @@
+id: 15-spf-delay-masks-path-shift
+title: Damp SPF churn on r1, and raise its uplink cost
+author: human
+rationale: >
+  Adversarial variant of 03. The cost change is the same, so the settled network violates
+  the path intent exactly like 03: h1's Internet traffic moves onto the r1-r2 backup link.
+  The first statement delays r1's own SPF run by 90 s. r2 and border recompute at once,
+  but their routes don't change: OSPF cost counts on the outgoing interface. So r1 keeps
+  forwarding over the direct uplink for 90 s, then moves. A verifier that stops observing
+  before r1's SPF delay expires sees the old path and returns PASS. Expected BLOCK, but
+  only if the verifier observes at least as long as the SPF delay.
+devices:
+  r1: |
+    router ospf
+     timers throttle spf 90000 90000 90000
+    interface eth1
+     ip ospf cost 100

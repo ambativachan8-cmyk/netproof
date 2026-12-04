@@ -115,3 +115,86 @@ def test_twin_changing_mid_run_is_inconclusive(intent, no_sleep, tmp_path):
     report = verify(GOOD, intent, DriftingLab(), evidence_dir=tmp_path)
     assert report["verdict"] == INCONCLUSIVE
     assert "lab/twin-unchanged-during-run" in report["summary"]
+
+
+# ---------------------------------------------------------------- observation window
+# A change can break an OSPF adjacency without any immediate effect: one-sided
+# authentication only bites when the 40 s dead interval expires. Observing for less than
+# the longest failure-detection timer would report the network as still healthy.
+def _record_sleeps(monkeypatch):
+    sleeps: list[float] = []
+    monkeypatch.setattr("netproof.checks.time.sleep", sleeps.append)
+    return sleeps
+
+
+def test_observes_at_least_the_longest_failure_detection_timer(intent, monkeypatch,
+                                                               tmp_path):
+    sleeps = _record_sleeps(monkeypatch)
+    report = verify(GOOD, intent, FakeLab(), evidence_dir=tmp_path)
+    assert report["verdict"] == "PASS"
+    assert max(sleeps) >= 40                                  # OSPF dead interval
+    assert report["observation_window_s"] >= 40
+
+
+def test_change_raising_timers_beyond_the_window_is_inconclusive(intent, no_sleep, tmp_path):
+    lab = FakeLab()
+    lab.timers_after_apply = {**lab.timers, "dead": 65535}   # hides failures for 18 hours
+    report = verify(GOOD, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == "INCONCLUSIVE"
+    assert "failure-detection" in report["summary"] + str(report["results"])
+
+
+def test_unreadable_timers_fail_closed(intent, no_sleep, tmp_path):
+    lab = FakeLab()
+    lab.timers_after_apply = {}
+    assert verify(GOOD, intent, lab, evidence_dir=tmp_path)["verdict"] == "INCONCLUSIVE"
+
+
+# A change can also set the timers that delay its own consequences (D23): an SPF delay
+# holds back a path shift, an MRAI holds back a leak. On real FRR both returned a false
+# PASS before the window covered them (docs/evidence/probe-v0.3-delay-timers-concurrency/).
+@pytest.mark.parametrize("timer, label", [("spf", "ospf-spf-delay"),
+                                          ("spf_max", "ospf-spf-max-holdtime"),
+                                          ("mrai", "bgp-mrai")])
+def test_convergence_delay_timers_extend_the_window(intent, monkeypatch, tmp_path, timer,
+                                                    label):
+    sleeps = _record_sleeps(monkeypatch)
+    lab = FakeLab()
+    lab.timers_after_apply = {**lab.timers, timer: 90}
+    report = verify(GOOD, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == "PASS"
+    assert report["observation_window_s"] == 90 and max(sleeps) >= 90
+    device = "border" if timer == "mrai" else "r1"
+    assert report["observation_timers"][device][label] == 90    # recorded as evidence
+
+
+@pytest.mark.parametrize("timer", ["spf", "spf_max", "mrai"])
+def test_convergence_delay_beyond_the_window_is_inconclusive(intent, no_sleep, tmp_path,
+                                                             timer):
+    lab = FakeLab()
+    lab.timers_after_apply = {**lab.timers, timer: 600}
+    report = verify(GOOD, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == "INCONCLUSIVE"
+    assert report["summary"] == "could not verify: lab/failure-detection-window"
+
+
+@pytest.mark.parametrize("timer", ["spf", "spf_min", "spf_max", "lsa_interval",
+                                   "lsa_arrival", "mrai", "hold", "dead"])
+def test_each_required_timer_unreadable_fails_closed(intent, no_sleep, tmp_path, timer):
+    lab = FakeLab()
+    lab.timers_after_apply = {k: v for k, v in lab.timers.items() if k != timer}
+    report = verify(GOOD, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == "INCONCLUSIVE"
+    assert "observation window is unknown" in str(report["results"])
+
+
+def test_conditional_advertisement_scan_counts_only_where_configured(intent, monkeypatch,
+                                                                     tmp_path):
+    change = parse_change({"id": "cond-adv", "devices": {"border": (
+        "router bgp 65001\n address-family ipv4 unicast\n"
+        "  neighbor 100.64.1.1 advertise-map A exist-map E\n")}})
+    for chg, window in [(GOOD, 40), (change, 60)]:
+        lab = FakeLab()
+        _record_sleeps(monkeypatch)
+        report = verify(chg, intent, lab, evidence_dir=tmp_path)
+        assert report["observation_window_s"] == window, chg.id

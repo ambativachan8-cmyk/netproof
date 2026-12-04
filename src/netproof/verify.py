@@ -15,13 +15,15 @@ from typing import Any
 
 from . import __version__
 from .checks import (
+    MAX_DETECTION_WINDOW,
     baseline_healthy,
     collect_pings,
+    detection_window,
     evaluate_control_plane,
     evaluate_pings,
     wait_for_convergence,
 )
-from .lab import ContainerLab, LabError
+from .lab import ContainerLab, LabError, live_state
 from .model import INCONCLUSIVE, PASS, Change, CheckResult, Intent, decide
 from .policy import check_policy
 
@@ -77,8 +79,12 @@ def verify(change: Change, intent: Intent, lab: ContainerLab | None, *,
         "results": [r.to_dict() for r in results],
         "baseline_results": [r.to_dict() for r in baseline],
         "observation": observation,
-        "lab": {"topology": str(lab.topology.name), "images": lab.images()} if lab else None,
+        "lab": {"topology": str(lab.topology.name), "name": lab.name,
+                "images": lab.images()} if lab else None,
         "twin": twin,
+        "baseline_state": observation.pop("baseline_state", None),
+        "observation_window_s": observation.pop("window_s", None),
+        "observation_timers": observation.pop("timers", None),
         "started_at": started.isoformat(timespec="seconds"),
         "duration_s": round(time.monotonic() - t0, 1),
         "authority": "verdict computed by deterministic checks only; human approval required "
@@ -112,6 +118,9 @@ def _run_in_lab(change: Change, intent: Intent, lab: ContainerLab, results: list
                               "baseline violates intent before the change, so results "
                               "could not be attributed to it"))
         return
+    # What the verdict is conditional on: the running config the change was tested against.
+    # Authorization later requires production to still match it (drift / replay guard).
+    observation["baseline_state"] = live_state(lab, intent.managed_devices)
 
     syntax_ok = True
     for device, config in change.devices.items():
@@ -130,7 +139,20 @@ def _run_in_lab(change: Change, intent: Intent, lab: ContainerLab, results: list
         lab.exec(device, ["vtysh", "-c", "clear bgp * soft"])
     stages.append("apply")
 
-    obs = wait_for_convergence(lab, intent)
+    # Observe for longer than the slowest failure detector and the longest convergence
+    # delay, or timer-driven failures are missed (v0.2.0 observed ~20 s, less than FRR's
+    # 40 s OSPF dead interval; v0.3 before D23 ignored SPF delay and MRAI).
+    window, timers = detection_window(lab, intent)
+    observation["window_s"] = window
+    observation["timers"] = timers
+    if window > MAX_DETECTION_WINDOW:
+        results.append(_error("lab", "failure-detection-window",
+                              f"failure-detection or convergence-delay timers are now "
+                              f"{window:.0f} s, longer than the twin observes "
+                              f"({MAX_DETECTION_WINDOW:.0f} s), so failures could stay hidden",
+                              ))
+        return
+    obs = wait_for_convergence(lab, intent, min_settle=window + 5)
     if obs is None:
         results.append(_error("lab", "post-change-convergence",
                               "control plane did not stabilise after the change"))

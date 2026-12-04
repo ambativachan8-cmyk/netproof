@@ -1,0 +1,42 @@
+{
+  "what": "authorize against a second (synthetic) lab playing production; throwaway demo-approver key; exit 0 = authorized, 4 = refused",
+  "evidence_id": "01-inbound-bogon-filter-f33686490ffc-20261204T182126Z",
+  "verified_baseline_state": {
+    "devices": {
+      "border": "cee53a59b53ceb724a20d1c6d3d1cc04678b60379d477fb261cdf653cbe24a31",
+      "r1": "2e863ebeca2b9a2215e37cf47ce305ddd1a86eba41afee99ce2843d25458ca08",
+      "r2": "659a44ab27541376608048769d16be4959ee9ebcea50b9c68d9f6cab7cc9cb89"
+    },
+    "sha256": "de53477d50f047273d2a9004fda9130d37cfb9783996b68564b6ca59907fd830"
+  },
+  "production_state_at_start": {
+    "devices": {
+      "border": "cee53a59b53ceb724a20d1c6d3d1cc04678b60379d477fb261cdf653cbe24a31",
+      "r1": "2e863ebeca2b9a2215e37cf47ce305ddd1a86eba41afee99ce2843d25458ca08",
+      "r2": "659a44ab27541376608048769d16be4959ee9ebcea50b9c68d9f6cab7cc9cb89"
+    },
+    "sha256": "de53477d50f047273d2a9004fda9130d37cfb9783996b68564b6ca59907fd830"
+  },
+  "steps": [
+    {
+      "step": "out-of-band edit on r1 (drift)",
+      "exit_code": 4,
+      "live_state_sha256": "44456377b8480ab12a9ea2f26b2e4df412a026c5dec02ef43157e4d07c825436"
+    },
+    {
+      "step": "drift reverted",
+      "exit_code": 0,
+      "live_state_sha256": "de53477d50f047273d2a9004fda9130d37cfb9783996b68564b6ca59907fd830"
+    },
+    {
+      "step": "same approval again",
+      "exit_code": 4,
+      "live_state_sha256": "de53477d50f047273d2a9004fda9130d37cfb9783996b68564b6ca59907fd830"
+    },
+    {
+      "step": "replay after deploy, with ledger and audit log wiped",
+      "exit_code": 4,
+      "live_state_sha256": "b738a9df71211262616c978aa9f6fdd6fbaeeeb8975a0165689ed2a9676bd49a"
+    }
+  ]
+}

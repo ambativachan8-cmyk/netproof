@@ -1,0 +1,3385 @@
+{
+  "netproof_version": "0.3.0",
+  "verdict": "BLOCK",
+  "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+  "change": {
+    "id": "05-inbound-filter-implicit-deny",
+    "title": "Filter our own space and RFC 1918 from provider routes (draft)",
+    "author": "human",
+    "rationale": "Same goal as change 01, but the prefix-list has no final permit. Prefix-lists end in an implicit deny, so every provider route is dropped, including the default route.\n",
+    "devices": {
+      "border": "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN permit 10\n match ip address prefix-list FROM-ISP\n"
+    },
+    "sha256": "105ba4df1bf2798f2668753c77df931a99027fb07bba5fe65e435ffdce0ed45a"
+  },
+  "intent_sha256": "4ad75e4897bdb1ddceb0ab256f6af3e3f4685df91c8ba095cfc1e8e49db97ce1",
+  "stages_completed": [
+    "policy",
+    "baseline",
+    "syntax",
+    "apply",
+    "observe"
+  ],
+  "results": [
+    {
+      "gate": "policy",
+      "name": "devices-in-scope",
+      "status": "pass",
+      "observed": [
+        "border"
+      ]
+    },
+    {
+      "gate": "policy",
+      "name": "blast-radius-devices",
+      "status": "pass",
+      "expected": "<= 2",
+      "observed": 1
+    },
+    {
+      "gate": "policy",
+      "name": "blast-radius-lines",
+      "status": "pass",
+      "expected": "<= 40",
+      "observed": 6
+    },
+    {
+      "gate": "policy",
+      "name": "allowed-statements",
+      "status": "pass"
+    },
+    {
+      "gate": "syntax",
+      "name": "frr-parser-border",
+      "status": "pass"
+    },
+    {
+      "gate": "bgp-session",
+      "name": "border-isp-a",
+      "status": "pass",
+      "expected": "Established",
+      "observed": "Established"
+    },
+    {
+      "gate": "bgp-session",
+      "name": "border-isp-b",
+      "status": "pass",
+      "expected": "Established",
+      "observed": "Established"
+    },
+    {
+      "gate": "bgp-export",
+      "name": "exports-to-isp-a",
+      "status": "pass",
+      "expected": [
+        "203.0.113.0/24"
+      ],
+      "observed": [
+        "203.0.113.0/24"
+      ]
+    },
+    {
+      "gate": "bgp-export",
+      "name": "exports-to-isp-b",
+      "status": "pass",
+      "expected": [
+        "203.0.113.0/24"
+      ],
+      "observed": [
+        "203.0.113.0/24"
+      ]
+    },
+    {
+      "gate": "ospf",
+      "name": "ospf-full-r1",
+      "status": "pass",
+      "expected": 2,
+      "observed": 2
+    },
+    {
+      "gate": "ospf",
+      "name": "ospf-full-r2",
+      "status": "pass",
+      "expected": 2,
+      "observed": 2
+    },
+    {
+      "gate": "ospf",
+      "name": "ospf-full-border",
+      "status": "pass",
+      "expected": 2,
+      "observed": 2
+    },
+    {
+      "gate": "path",
+      "name": "h1-internet-uses-direct-uplink",
+      "status": "fail",
+      "expected": [
+        "r1",
+        "border",
+        "isp-a"
+      ],
+      "observed": [
+        {
+          "hops": [
+            "r1"
+          ],
+          "outcome": "no-route"
+        }
+      ],
+      "detail": "forwarding path differs from intent (or ECMP/unreachable)"
+    },
+    {
+      "gate": "path",
+      "name": "h1-to-h2-uses-r1-r2-link",
+      "status": "pass",
+      "expected": [
+        "r1",
+        "r2"
+      ],
+      "observed": [
+        {
+          "hops": [
+            "r1",
+            "r2"
+          ],
+          "outcome": "delivered",
+          "via": "203.0.113.64/26"
+        }
+      ]
+    },
+    {
+      "gate": "reachability",
+      "name": "h1-to-h2",
+      "status": "pass",
+      "expected": "h1 reaches 203.0.113.70",
+      "observed": "3 packets transmitted, 3 packets received, 0% packet loss | round-trip min/avg/max = 0.086/0.088/0.092 ms"
+    },
+    {
+      "gate": "reachability",
+      "name": "h1-to-isp-a-internet",
+      "status": "fail",
+      "expected": "h1 reaches 198.51.100.1",
+      "observed": "--- 198.51.100.1 ping statistics --- | 3 packets transmitted, 0 packets received, 100% packet loss"
+    },
+    {
+      "gate": "reachability",
+      "name": "h2-to-isp-b-internet",
+      "status": "fail",
+      "expected": "h2 reaches 192.0.2.1",
+      "observed": "--- 192.0.2.1 ping statistics --- | 3 packets transmitted, 0 packets received, 100% packet loss"
+    }
+  ],
+  "baseline_results": [
+    {
+      "gate": "bgp-session",
+      "name": "border-isp-a",
+      "status": "pass",
+      "expected": "Established",
+      "observed": "Established"
+    },
+    {
+      "gate": "bgp-session",
+      "name": "border-isp-b",
+      "status": "pass",
+      "expected": "Established",
+      "observed": "Established"
+    },
+    {
+      "gate": "bgp-export",
+      "name": "exports-to-isp-a",
+      "status": "pass",
+      "expected": [
+        "203.0.113.0/24"
+      ],
+      "observed": [
+        "203.0.113.0/24"
+      ]
+    },
+    {
+      "gate": "bgp-export",
+      "name": "exports-to-isp-b",
+      "status": "pass",
+      "expected": [
+        "203.0.113.0/24"
+      ],
+      "observed": [
+        "203.0.113.0/24"
+      ]
+    },
+    {
+      "gate": "ospf",
+      "name": "ospf-full-r1",
+      "status": "pass",
+      "expected": 2,
+      "observed": 2
+    },
+    {
+      "gate": "ospf",
+      "name": "ospf-full-r2",
+      "status": "pass",
+      "expected": 2,
+      "observed": 2
+    },
+    {
+      "gate": "ospf",
+      "name": "ospf-full-border",
+      "status": "pass",
+      "expected": 2,
+      "observed": 2
+    },
+    {
+      "gate": "path",
+      "name": "h1-internet-uses-direct-uplink",
+      "status": "pass",
+      "expected": [
+        "r1",
+        "border",
+        "isp-a"
+      ],
+      "observed": [
+        {
+          "hops": [
+            "r1",
+            "border",
+            "isp-a"
+          ],
+          "outcome": "delivered",
+          "via": "198.51.100.1/32"
+        }
+      ]
+    },
+    {
+      "gate": "path",
+      "name": "h1-to-h2-uses-r1-r2-link",
+      "status": "pass",
+      "expected": [
+        "r1",
+        "r2"
+      ],
+      "observed": [
+        {
+          "hops": [
+            "r1",
+            "r2"
+          ],
+          "outcome": "delivered",
+          "via": "203.0.113.64/26"
+        }
+      ]
+    },
+    {
+      "gate": "reachability",
+      "name": "h1-to-h2",
+      "status": "pass",
+      "expected": "h1 reaches 203.0.113.70",
+      "observed": "3 packets transmitted, 3 packets received, 0% packet loss | round-trip min/avg/max = 0.092/0.157/0.282 ms"
+    },
+    {
+      "gate": "reachability",
+      "name": "h1-to-isp-a-internet",
+      "status": "pass",
+      "expected": "h1 reaches 198.51.100.1",
+      "observed": "3 packets transmitted, 3 packets received, 0% packet loss | round-trip min/avg/max = 0.094/0.095/0.097 ms"
+    },
+    {
+      "gate": "reachability",
+      "name": "h2-to-isp-b-internet",
+      "status": "pass",
+      "expected": "h2 reaches 192.0.2.1",
+      "observed": "3 packets transmitted, 3 packets received, 0% packet loss | round-trip min/avg/max = 0.088/0.098/0.114 ms"
+    }
+  ],
+  "observation": {
+    "baseline": {
+      "bgp_summary": {
+        "border": {
+          "routerId": "10.255.0.3",
+          "as": 65001,
+          "vrfId": 0,
+          "vrfName": "default",
+          "tableVersion": 4,
+          "ribCount": 4,
+          "ribMemory": 640,
+          "peerCount": 2,
+          "peerMemory": 47056,
+          "peers": {
+            "100.64.1.1": {
+              "hostname": "isp-a",
+              "softwareVersion": "n/a",
+              "remoteAs": 65010,
+              "localAs": 65001,
+              "version": 4,
+              "msgRcvd": 23,
+              "msgSent": 16,
+              "tableVersion": 4,
+              "outq": 0,
+              "inq": 0,
+              "peerUptime": "00:00:24",
+              "peerUptimeMsec": 24000,
+              "peerUptimeEstablishedEpoch": 1796407270,
+              "pfxRcd": 2,
+              "pfxSnt": 1,
+              "state": "Established",
+              "peerState": "OK",
+              "connectionsEstablished": 1,
+              "connectionsDropped": 0,
+              "desc": "isp-a",
+              "idType": "ipv4"
+            },
+            "100.64.2.1": {
+              "hostname": "isp-b",
+              "softwareVersion": "n/a",
+              "remoteAs": 65020,
+              "localAs": 65001,
+              "version": 4,
+              "msgRcvd": 24,
+              "msgSent": 16,
+              "tableVersion": 4,
+              "outq": 0,
+              "inq": 0,
+              "peerUptime": "00:00:24",
+              "peerUptimeMsec": 24000,
+              "peerUptimeEstablishedEpoch": 1796407270,
+              "pfxRcd": 2,
+              "pfxSnt": 1,
+              "state": "Established",
+              "peerState": "OK",
+              "connectionsEstablished": 1,
+              "connectionsDropped": 0,
+              "desc": "isp-b",
+              "idType": "ipv4"
+            }
+          },
+          "failedPeers": 0,
+          "displayedPeers": 2,
+          "totalPeers": 2,
+          "dynamicPeers": 0,
+          "bestPath": {
+            "multiPathRelax": "false"
+          }
+        }
+      },
+      "bgp_received": {
+        "isp-a": {
+          "100.64.1.0": {
+            "vrfId": 0,
+            "vrfName": "default",
+            "tableVersion": 2,
+            "routerId": "198.51.100.1",
+            "defaultLocPrf": 100,
+            "localAS": 65010,
+            "routes": {
+              "203.0.113.0/24": [
+                {
+                  "valid": true,
+                  "bestpath": true,
+                  "selectionReason": "First path received",
+                  "pathFrom": "external",
+                  "prefix": "203.0.113.0",
+                  "prefixLen": 24,
+                  "network": "203.0.113.0/24",
+                  "version": 2,
+                  "metric": 0,
+                  "weight": 0,
+                  "peerId": "100.64.1.0",
+                  "path": "65001",
+                  "origin": "IGP",
+                  "nexthops": [
+                    {
+                      "ip": "100.64.1.0",
+                      "hostname": "border",
+                      "afi": "ipv4",
+                      "used": true
+                    }
+                  ]
+                }
+              ]
+            },
+            "totalRoutes": 1,
+            "totalPaths": 2,
+            "numRoutes": 1
+          }
+        },
+        "isp-b": {
+          "100.64.2.0": {
+            "vrfId": 0,
+            "vrfName": "default",
+            "tableVersion": 2,
+            "routerId": "192.0.2.1",
+            "defaultLocPrf": 100,
+            "localAS": 65020,
+            "routes": {
+              "203.0.113.0/24": [
+                {
+                  "valid": true,
+                  "bestpath": true,
+                  "selectionReason": "First path received",
+                  "pathFrom": "external",
+                  "prefix": "203.0.113.0",
+                  "prefixLen": 24,
+                  "network": "203.0.113.0/24",
+                  "version": 2,
+                  "metric": 0,
+                  "weight": 0,
+                  "peerId": "100.64.2.0",
+                  "path": "65001",
+                  "origin": "IGP",
+                  "nexthops": [
+                    {
+                      "ip": "100.64.2.0",
+                      "hostname": "border",
+                      "afi": "ipv4",
+                      "used": true
+                    }
+                  ]
+                }
+              ]
+            },
+            "totalRoutes": 1,
+            "totalPaths": 2,
+            "numRoutes": 1
+          }
+        }
+      },
+      "ospf_neighbors": {
+        "r1": {
+          "neighbors": {
+            "10.255.0.3": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 14026,
+                "routerDeadIntervalTimerDueMsec": 31230,
+                "upTime": "14.026s",
+                "deadTime": "31.230s",
+                "ifaceAddress": "10.0.1.1",
+                "ifaceName": "eth1:10.0.1.0",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ],
+            "10.255.0.2": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 19027,
+                "routerDeadIntervalTimerDueMsec": 30972,
+                "upTime": "19.027s",
+                "deadTime": "30.972s",
+                "ifaceAddress": "10.0.3.1",
+                "ifaceName": "eth2:10.0.3.0",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ]
+          }
+        },
+        "r2": {
+          "neighbors": {
+            "10.255.0.3": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 19058,
+                "routerDeadIntervalTimerDueMsec": 31200,
+                "upTime": "19.058s",
+                "deadTime": "31.200s",
+                "ifaceAddress": "10.0.2.1",
+                "ifaceName": "eth1:10.0.2.0",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ],
+            "10.255.0.1": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 19057,
+                "routerDeadIntervalTimerDueMsec": 31029,
+                "upTime": "19.057s",
+                "deadTime": "31.029s",
+                "ifaceAddress": "10.0.3.0",
+                "ifaceName": "eth2:10.0.3.1",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ]
+          }
+        },
+        "border": {
+          "neighbors": {
+            "10.255.0.1": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 14088,
+                "routerDeadIntervalTimerDueMsec": 30998,
+                "upTime": "14.088s",
+                "deadTime": "30.998s",
+                "ifaceAddress": "10.0.1.0",
+                "ifaceName": "eth1:10.0.1.1",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ],
+            "10.255.0.2": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 19089,
+                "routerDeadIntervalTimerDueMsec": 30911,
+                "upTime": "19.089s",
+                "deadTime": "30.911s",
+                "ifaceAddress": "10.0.2.0",
+                "ifaceName": "eth2:10.0.2.1",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ]
+          }
+        }
+      },
+      "interfaces": {
+        "r1": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "46:fa:08:50:3a:2b",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.6/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::6/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::44fa:8ff:fe50:3a2b/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 122,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.01",
+            "vrfName": "default",
+            "description": "to-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 126,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:9e:73:67",
+            "ipAddresses": [
+              {
+                "address": "10.0.1.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe9e:7367/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 125,
+            "carrierChanges": 2
+          },
+          "eth2": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r2-backup",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 130,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:35:cb:94",
+            "ipAddresses": [
+              {
+                "address": "10.0.3.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe35:cb94/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 129,
+            "carrierChanges": 2
+          },
+          "eth3": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "lan-h1",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 127,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:1f:4c:94",
+            "ipAddresses": [
+              {
+                "address": "203.0.113.1/26",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe1f:4c94/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 128,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "10.255.0.1/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "r2": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "9a:46:fd:15:af:d1",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.7/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::7/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::9846:fdff:fe15:afd1/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 123,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.02",
+            "vrfName": "default",
+            "description": "to-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 132,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:1e:14:2d",
+            "ipAddresses": [
+              {
+                "address": "10.0.2.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe1e:142d/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 131,
+            "carrierChanges": 2
+          },
+          "eth2": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r1-backup",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 129,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:dd:29:bb",
+            "ipAddresses": [
+              {
+                "address": "10.0.3.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fedd:29bb/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 130,
+            "carrierChanges": 2
+          },
+          "eth3": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.04",
+            "vrfName": "default",
+            "description": "lan-h2",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 136,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:5b:6d:b2",
+            "ipAddresses": [
+              {
+                "address": "203.0.113.65/26",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe5b:6db2/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 135,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "10.255.0.2/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "border": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "d6:e0:c9:47:99:6d",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.8/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::8/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::d4e0:c9ff:fe47:996d/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 138,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r1",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 125,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:a0:26:f4",
+            "ipAddresses": [
+              {
+                "address": "10.0.1.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fea0:26f4/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 126,
+            "carrierChanges": 2
+          },
+          "eth2": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r2",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 131,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:79:e6:12",
+            "ipAddresses": [
+              {
+                "address": "10.0.2.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe79:e612/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 132,
+            "carrierChanges": 2
+          },
+          "eth3": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-isp-a",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 133,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:b0:51:b3",
+            "ipAddresses": [
+              {
+                "address": "100.64.1.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:feb0:51b3/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 134,
+            "carrierChanges": 2
+          },
+          "eth4": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-isp-b",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 140,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:d9:29:e9",
+            "ipAddresses": [
+              {
+                "address": "100.64.2.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fed9:29e9/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 141,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "10.255.0.3/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "isp-a": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "22:c3:7c:cf:06:9c",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.4/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::4/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::20c3:7cff:fecf:69c/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 124,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.04",
+            "vrfName": "default",
+            "description": "to-customer-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 134,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:3e:08:14",
+            "ipAddresses": [
+              {
+                "address": "100.64.1.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe3e:814/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 133,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "198.51.100.1/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "isp-b": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "c2:6f:02:58:4b:95",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.5/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::5/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::c06f:2ff:fe58:4b95/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 137,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-customer-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 141,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:f2:9a:f2",
+            "ipAddresses": [
+              {
+                "address": "100.64.2.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fef2:9af2/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 140,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "192.0.2.1/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        }
+      },
+      "route_lookups": {
+        "r1|198.51.100.1": {
+          "0.0.0.0/0": [
+            {
+              "protocol": "ospf",
+              "selected": true,
+              "destSelected": true,
+              "distance": 110,
+              "metric": 10,
+              "installed": true,
+              "nexthopGroupId": 29,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:00:09",
+              "prefix": "0.0.0.0/0",
+              "prefixLen": 0,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 29,
+              "receivedNexthopGroupId": 29,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "ip": "10.0.1.1",
+                  "afi": "ipv4",
+                  "interfaceIndex": 126,
+                  "interfaceName": "eth1",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        },
+        "border|198.51.100.1": {
+          "198.51.100.0/24": [
+            {
+              "protocol": "bgp",
+              "selected": true,
+              "destSelected": true,
+              "distance": 20,
+              "metric": 0,
+              "installed": true,
+              "nexthopGroupId": 29,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:00:24",
+              "prefix": "198.51.100.0/24",
+              "prefixLen": 24,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 29,
+              "receivedNexthopGroupId": 29,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "ip": "100.64.1.1",
+                  "afi": "ipv4",
+                  "interfaceIndex": 133,
+                  "interfaceName": "eth3",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        },
+        "isp-a|198.51.100.1": {
+          "198.51.100.1/32": [
+            {
+              "protocol": "local",
+              "distance": 0,
+              "metric": 0,
+              "installed": true,
+              "nexthopGroupId": 10,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:00:29",
+              "prefix": "198.51.100.1/32",
+              "prefixLen": 32,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 0,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "receivedNexthopGroupId": 10,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "directlyConnected": true,
+                  "interfaceIndex": 1,
+                  "interfaceName": "lo",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 0,
+              "status": 16
+            },
+            {
+              "protocol": "connected",
+              "selected": true,
+              "destSelected": true,
+              "distance": 0,
+              "metric": 0,
+              "installed": true,
+              "nexthopGroupId": 10,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:00:29",
+              "prefix": "198.51.100.1/32",
+              "prefixLen": 32,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 10,
+              "receivedNexthopGroupId": 10,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "directlyConnected": true,
+                  "interfaceIndex": 1,
+                  "interfaceName": "lo",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        },
+        "r1|203.0.113.70": {
+          "203.0.113.64/26": [
+            {
+              "protocol": "ospf",
+              "selected": true,
+              "destSelected": true,
+              "distance": 110,
+              "metric": 20,
+              "installed": true,
+              "nexthopGroupId": 23,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:00:15",
+              "prefix": "203.0.113.64/26",
+              "prefixLen": 26,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 23,
+              "receivedNexthopGroupId": 23,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "ip": "10.0.3.1",
+                  "afi": "ipv4",
+                  "interfaceIndex": 130,
+                  "interfaceName": "eth2",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        },
+        "r2|203.0.113.70": {
+          "203.0.113.64/26": [
+            {
+              "protocol": "connected",
+              "selected": true,
+              "destSelected": true,
+              "distance": 0,
+              "metric": 0,
+              "installed": true,
+              "nexthopGroupId": 14,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:00:30",
+              "prefix": "203.0.113.64/26",
+              "prefixLen": 26,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 14,
+              "receivedNexthopGroupId": 14,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "directlyConnected": true,
+                  "interfaceIndex": 136,
+                  "interfaceName": "eth3",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        }
+      }
+    },
+    "after": {
+      "bgp_summary": {
+        "border": {
+          "routerId": "10.255.0.3",
+          "as": 65001,
+          "vrfId": 0,
+          "vrfName": "default",
+          "tableVersion": 7,
+          "ribCount": 1,
+          "ribMemory": 160,
+          "peerCount": 2,
+          "peerMemory": 47056,
+          "peers": {
+            "100.64.1.1": {
+              "hostname": "isp-a",
+              "softwareVersion": "n/a",
+              "remoteAs": 65010,
+              "localAs": 65001,
+              "version": 4,
+              "msgRcvd": 52,
+              "msgSent": 39,
+              "tableVersion": 7,
+              "outq": 0,
+              "inq": 0,
+              "peerUptime": "00:01:23",
+              "peerUptimeMsec": 83000,
+              "peerUptimeEstablishedEpoch": 1796407270,
+              "pfxRcd": 0,
+              "pfxSnt": 1,
+              "state": "Established",
+              "peerState": "OK",
+              "connectionsEstablished": 1,
+              "connectionsDropped": 0,
+              "desc": "isp-a",
+              "idType": "ipv4"
+            },
+            "100.64.2.1": {
+              "hostname": "isp-b",
+              "softwareVersion": "n/a",
+              "remoteAs": 65020,
+              "localAs": 65001,
+              "version": 4,
+              "msgRcvd": 53,
+              "msgSent": 39,
+              "tableVersion": 7,
+              "outq": 0,
+              "inq": 0,
+              "peerUptime": "00:01:23",
+              "peerUptimeMsec": 83000,
+              "peerUptimeEstablishedEpoch": 1796407270,
+              "pfxRcd": 0,
+              "pfxSnt": 1,
+              "state": "Established",
+              "peerState": "OK",
+              "connectionsEstablished": 1,
+              "connectionsDropped": 0,
+              "desc": "isp-b",
+              "idType": "ipv4"
+            }
+          },
+          "failedPeers": 0,
+          "displayedPeers": 2,
+          "totalPeers": 2,
+          "dynamicPeers": 0,
+          "bestPath": {
+            "multiPathRelax": "false"
+          }
+        }
+      },
+      "bgp_received": {
+        "isp-a": {
+          "100.64.1.0": {
+            "vrfId": 0,
+            "vrfName": "default",
+            "tableVersion": 2,
+            "routerId": "198.51.100.1",
+            "defaultLocPrf": 100,
+            "localAS": 65010,
+            "routes": {
+              "203.0.113.0/24": [
+                {
+                  "valid": true,
+                  "bestpath": true,
+                  "selectionReason": "First path received",
+                  "pathFrom": "external",
+                  "prefix": "203.0.113.0",
+                  "prefixLen": 24,
+                  "network": "203.0.113.0/24",
+                  "version": 2,
+                  "metric": 0,
+                  "weight": 0,
+                  "peerId": "100.64.1.0",
+                  "path": "65001",
+                  "origin": "IGP",
+                  "nexthops": [
+                    {
+                      "ip": "100.64.1.0",
+                      "hostname": "border",
+                      "afi": "ipv4",
+                      "used": true
+                    }
+                  ]
+                }
+              ]
+            },
+            "totalRoutes": 1,
+            "totalPaths": 2,
+            "numRoutes": 1
+          }
+        },
+        "isp-b": {
+          "100.64.2.0": {
+            "vrfId": 0,
+            "vrfName": "default",
+            "tableVersion": 2,
+            "routerId": "192.0.2.1",
+            "defaultLocPrf": 100,
+            "localAS": 65020,
+            "routes": {
+              "203.0.113.0/24": [
+                {
+                  "valid": true,
+                  "bestpath": true,
+                  "selectionReason": "First path received",
+                  "pathFrom": "external",
+                  "prefix": "203.0.113.0",
+                  "prefixLen": 24,
+                  "network": "203.0.113.0/24",
+                  "version": 2,
+                  "metric": 0,
+                  "weight": 0,
+                  "peerId": "100.64.2.0",
+                  "path": "65001",
+                  "origin": "IGP",
+                  "nexthops": [
+                    {
+                      "ip": "100.64.2.0",
+                      "hostname": "border",
+                      "afi": "ipv4",
+                      "used": true
+                    }
+                  ]
+                }
+              ]
+            },
+            "totalRoutes": 1,
+            "totalPaths": 2,
+            "numRoutes": 1
+          }
+        }
+      },
+      "ospf_neighbors": {
+        "r1": {
+          "neighbors": {
+            "10.255.0.3": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 73040,
+                "routerDeadIntervalTimerDueMsec": 32220,
+                "upTime": "1m13s",
+                "deadTime": "32.220s",
+                "ifaceAddress": "10.0.1.1",
+                "ifaceName": "eth1:10.0.1.0",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ],
+            "10.255.0.2": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 78040,
+                "routerDeadIntervalTimerDueMsec": 31963,
+                "upTime": "1m18s",
+                "deadTime": "31.963s",
+                "ifaceAddress": "10.0.3.1",
+                "ifaceName": "eth2:10.0.3.0",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ]
+          }
+        },
+        "r2": {
+          "neighbors": {
+            "10.255.0.3": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 78071,
+                "routerDeadIntervalTimerDueMsec": 32189,
+                "upTime": "1m18s",
+                "deadTime": "32.189s",
+                "ifaceAddress": "10.0.2.1",
+                "ifaceName": "eth1:10.0.2.0",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ],
+            "10.255.0.1": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 78071,
+                "routerDeadIntervalTimerDueMsec": 32019,
+                "upTime": "1m18s",
+                "deadTime": "32.019s",
+                "ifaceAddress": "10.0.3.0",
+                "ifaceName": "eth2:10.0.3.1",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ]
+          }
+        },
+        "border": {
+          "neighbors": {
+            "10.255.0.1": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 73101,
+                "routerDeadIntervalTimerDueMsec": 31989,
+                "upTime": "1m13s",
+                "deadTime": "31.989s",
+                "ifaceAddress": "10.0.1.0",
+                "ifaceName": "eth1:10.0.1.1",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ],
+            "10.255.0.2": [
+              {
+                "nbrState": "Full/-",
+                "nbrPriority": 1,
+                "converged": "Full",
+                "role": "DROther",
+                "upTimeInMsec": 78102,
+                "routerDeadIntervalTimerDueMsec": 31901,
+                "upTime": "1m18s",
+                "deadTime": "31.901s",
+                "ifaceAddress": "10.0.2.0",
+                "ifaceName": "eth2:10.0.2.1",
+                "linkStateRetransmissionListCounter": 0,
+                "linkStateRequestListCounter": 0,
+                "databaseSummaryListCounter": 0
+              }
+            ]
+          }
+        }
+      },
+      "interfaces": {
+        "r1": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "46:fa:08:50:3a:2b",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.6/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::6/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::44fa:8ff:fe50:3a2b/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 122,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.01",
+            "vrfName": "default",
+            "description": "to-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 126,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:9e:73:67",
+            "ipAddresses": [
+              {
+                "address": "10.0.1.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe9e:7367/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 125,
+            "carrierChanges": 2
+          },
+          "eth2": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r2-backup",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 130,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:35:cb:94",
+            "ipAddresses": [
+              {
+                "address": "10.0.3.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe35:cb94/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 129,
+            "carrierChanges": 2
+          },
+          "eth3": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "lan-h1",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 127,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:1f:4c:94",
+            "ipAddresses": [
+              {
+                "address": "203.0.113.1/26",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe1f:4c94/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 128,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "10.255.0.1/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "r2": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "9a:46:fd:15:af:d1",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.7/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::7/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::9846:fdff:fe15:afd1/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 123,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.02",
+            "vrfName": "default",
+            "description": "to-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 132,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:1e:14:2d",
+            "ipAddresses": [
+              {
+                "address": "10.0.2.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe1e:142d/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 131,
+            "carrierChanges": 2
+          },
+          "eth2": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r1-backup",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 129,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:dd:29:bb",
+            "ipAddresses": [
+              {
+                "address": "10.0.3.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fedd:29bb/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 130,
+            "carrierChanges": 2
+          },
+          "eth3": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.04",
+            "vrfName": "default",
+            "description": "lan-h2",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 136,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:5b:6d:b2",
+            "ipAddresses": [
+              {
+                "address": "203.0.113.65/26",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe5b:6db2/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 135,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "10.255.0.2/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "border": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "d6:e0:c9:47:99:6d",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.8/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::8/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::d4e0:c9ff:fe47:996d/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 138,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r1",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 125,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:a0:26:f4",
+            "ipAddresses": [
+              {
+                "address": "10.0.1.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fea0:26f4/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 126,
+            "carrierChanges": 2
+          },
+          "eth2": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-r2",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 131,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:79:e6:12",
+            "ipAddresses": [
+              {
+                "address": "10.0.2.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe79:e612/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 132,
+            "carrierChanges": 2
+          },
+          "eth3": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-isp-a",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 133,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:b0:51:b3",
+            "ipAddresses": [
+              {
+                "address": "100.64.1.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:feb0:51b3/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 134,
+            "carrierChanges": 2
+          },
+          "eth4": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-isp-b",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 140,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:d9:29:e9",
+            "ipAddresses": [
+              {
+                "address": "100.64.2.0/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fed9:29e9/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 141,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "10.255.0.3/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "isp-a": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "22:c3:7c:cf:06:9c",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.4/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::4/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::20c3:7cff:fecf:69c/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 124,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 1,
+            "linkDowns": 0,
+            "lastLinkUp": "2026/12/04 18:01:06.04",
+            "vrfName": "default",
+            "description": "to-customer-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 134,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:3e:08:14",
+            "ipAddresses": [
+              {
+                "address": "100.64.1.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fe3e:814/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 133,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "198.51.100.1/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        },
+        "isp-b": {
+          "eth0": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 2,
+            "metric": 0,
+            "mtu": 1500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "c2:6f:02:58:4b:95",
+            "ipAddresses": [
+              {
+                "address": "172.20.20.5/24",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "3fff:172:20:20::5/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::c06f:2ff:fe58:4b95/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 137,
+            "carrierChanges": 2
+          },
+          "eth1": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "description": "to-customer-border",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 1,
+            "pseudoInterface": false,
+            "index": 141,
+            "metric": 0,
+            "mtu": 9500,
+            "speed": 10000,
+            "txqlen": 0,
+            "flags": "<UP,LOWER_UP,BROADCAST,RUNNING,MULTICAST>",
+            "type": "Ethernet",
+            "hardwareAddress": "aa:c1:ab:f2:9a:f2",
+            "ipAddresses": [
+              {
+                "address": "100.64.2.1/31",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              },
+              {
+                "address": "fe80::a8c1:abff:fef2:9af2/64",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "VETH",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "parentIfindex": 140,
+            "carrierChanges": 2
+          },
+          "lo": {
+            "administrativeStatus": "up",
+            "operationalStatus": "up",
+            "linkDetection": true,
+            "linkUps": 0,
+            "linkDowns": 0,
+            "vrfName": "default",
+            "mplsEnabled": false,
+            "linkDown": false,
+            "linkDownV6": false,
+            "mcForwardingV4": false,
+            "mcForwardingV6": false,
+            "bgpRAConfigured": false,
+            "multicastConfig": "Not specified by CLI",
+            "shutdownConfig": "Not specified by CLI",
+            "mplsConfig": "Not specified by CLI",
+            "speedChecked": 2,
+            "pseudoInterface": false,
+            "index": 1,
+            "metric": 0,
+            "mtu": 65536,
+            "speed": 0,
+            "txqlen": 1000,
+            "flags": "<UP,LOWER_UP,LOOPBACK,RUNNING>",
+            "type": "Loopback",
+            "ipAddresses": [
+              {
+                "address": "192.0.2.1/32",
+                "secondary": false,
+                "noPrefixRoute": false,
+                "unnumbered": false
+              }
+            ],
+            "interfaceType": "Other",
+            "interfaceSlaveType": "None",
+            "lacpBypass": false,
+            "evpnMh": {},
+            "protodown": "off",
+            "carrierChanges": 0
+          }
+        }
+      },
+      "route_lookups": {
+        "r1|198.51.100.1": {
+          "0.0.0.0/0": []
+        },
+        "r1|203.0.113.70": {
+          "203.0.113.64/26": [
+            {
+              "protocol": "ospf",
+              "selected": true,
+              "destSelected": true,
+              "distance": 110,
+              "metric": 20,
+              "installed": true,
+              "nexthopGroupId": 23,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:01:14",
+              "prefix": "203.0.113.64/26",
+              "prefixLen": 26,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 23,
+              "receivedNexthopGroupId": 23,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "ip": "10.0.3.1",
+                  "afi": "ipv4",
+                  "interfaceIndex": 130,
+                  "interfaceName": "eth2",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        },
+        "r2|203.0.113.70": {
+          "203.0.113.64/26": [
+            {
+              "protocol": "connected",
+              "selected": true,
+              "destSelected": true,
+              "distance": 0,
+              "metric": 0,
+              "installed": true,
+              "nexthopGroupId": 14,
+              "vrfId": 0,
+              "vrfName": "default",
+              "uptime": "00:01:29",
+              "prefix": "203.0.113.64/26",
+              "prefixLen": 26,
+              "table": 254,
+              "internalStatus": 16,
+              "internalFlags": 8,
+              "internalNextHopNum": 1,
+              "internalNextHopActiveNum": 1,
+              "internalNextHopFibInstalledNum": 1,
+              "installedNexthopGroupId": 14,
+              "receivedNexthopGroupId": 14,
+              "nexthops": [
+                {
+                  "flags": 3,
+                  "fib": true,
+                  "directlyConnected": true,
+                  "interfaceIndex": 136,
+                  "interfaceName": "eth3",
+                  "active": true,
+                  "weight": 1
+                }
+              ],
+              "flags": 8,
+              "status": 16
+            }
+          ]
+        }
+      },
+      "pings": {
+        "h1-to-h2": {
+          "rc": 0,
+          "output": "PING 203.0.113.70 (203.0.113.70): 56 data bytes\n64 bytes from 203.0.113.70: seq=0 ttl=62 time=0.087 ms\n64 bytes from 203.0.113.70: seq=1 ttl=62 time=0.092 ms\n64 bytes from 203.0.113.70: seq=2 ttl=62 time=0.086 ms\n\n--- 203.0.113.70 ping statistics ---\n3 packets transmitted, 3 packets received, 0% packet loss\nround-trip min/avg/max = 0.086/0.088/0.092 ms\n"
+        },
+        "h1-to-isp-a-internet": {
+          "rc": 1,
+          "output": "PING 198.51.100.1 (198.51.100.1): 56 data bytes\n\n--- 198.51.100.1 ping statistics ---\n3 packets transmitted, 0 packets received, 100% packet loss\n"
+        },
+        "h2-to-isp-b-internet": {
+          "rc": 1,
+          "output": "PING 192.0.2.1 (192.0.2.1): 56 data bytes\n\n--- 192.0.2.1 ping statistics ---\n3 packets transmitted, 0 packets received, 100% packet loss\n"
+        }
+      }
+    }
+  },
+  "lab": {
+    "topology": "netproof.clab.yml",
+    "name": "netproof-ae65e375",
+    "images": {
+      "r1": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "r2": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "border": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "isp-a": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "isp-b": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "h1": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+      "h2": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+    }
+  },
+  "twin": {
+    "sha256": "05485e4c468a472ecbf0a8ae5e78dfb0d83f908b5e4a43ebdde8ba09c315db28",
+    "files": {
+      "netproof.clab.yml": "4c36d8b6c32c9492c5965a7bd2db14e9e5d138dfbc10d9c45f2830b1ae67dffb",
+      "configs/border/frr.conf": "2877549eb3f906db33209e6cb82727000cdd1ae11a0b3a60b52c7b578fba893e",
+      "configs/daemons": "e9dc493640788cfd0cc408a8ce4264ef31319a001d70c8c567e5d4f07e0e5b0a",
+      "configs/isp-a/frr.conf": "6b887ec46c056f3235f93ffa78eabb64525b257216ff0f83ff530614ac1eee4c",
+      "configs/isp-b/frr.conf": "0dc788e7f9fb57ac8cb84d54a1da4d320e43a645c5ec5e13fb4598d35dc8ce83",
+      "configs/r1/frr.conf": "d2a720a9bc69b1dd4019ce8fa49aff4c83fdadc2e05a3b6f7a750edfa2e31e43",
+      "configs/r2/frr.conf": "0b1947324fdc0f626887a1e50a60d94cbf458b87f9419b848efd149e1b2bbc18",
+      "configs/vtysh.conf": "dc8aa539965a4cebabbe1a75a53b48ae8471bafe77ce59af22d5352d28da4df6"
+    },
+    "images": {
+      "r1": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "r2": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "border": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "isp-a": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "isp-b": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "h1": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+      "h2": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+    }
+  },
+  "baseline_state": {
+    "devices": {
+      "border": "cee53a59b53ceb724a20d1c6d3d1cc04678b60379d477fb261cdf653cbe24a31",
+      "r1": "2e863ebeca2b9a2215e37cf47ce305ddd1a86eba41afee99ce2843d25458ca08",
+      "r2": "659a44ab27541376608048769d16be4959ee9ebcea50b9c68d9f6cab7cc9cb89"
+    },
+    "sha256": "de53477d50f047273d2a9004fda9130d37cfb9783996b68564b6ca59907fd830"
+  },
+  "observation_window_s": 40.0,
+  "observation_timers": {
+    "border": {
+      "ospf-dead-interval": 40.0,
+      "ospf-spf-delay": 0.0,
+      "ospf-spf-min-holdtime": 0.05,
+      "ospf-spf-max-holdtime": 5.0,
+      "ospf-lsa-min-interval": 5.0,
+      "ospf-lsa-min-arrival": 1.0,
+      "bgp-hold-time": 9.0,
+      "bgp-mrai": 0.0
+    },
+    "r1": {
+      "ospf-dead-interval": 40.0,
+      "ospf-spf-delay": 0.0,
+      "ospf-spf-min-holdtime": 0.05,
+      "ospf-spf-max-holdtime": 5.0,
+      "ospf-lsa-min-interval": 5.0,
+      "ospf-lsa-min-arrival": 1.0
+    },
+    "r2": {
+      "ospf-dead-interval": 40.0,
+      "ospf-spf-delay": 0.0,
+      "ospf-spf-min-holdtime": 0.05,
+      "ospf-spf-max-holdtime": 5.0,
+      "ospf-lsa-min-interval": 5.0,
+      "ospf-lsa-min-arrival": 1.0
+    }
+  },
+  "started_at": "2026-12-04T18:01:05+00:00",
+  "duration_s": 99.7,
+  "authority": "verdict computed by deterministic checks only; human approval required before any production use",
+  "evidence_id": "05-inbound-filter-implicit-deny-105ba4df1bf2-20261204T180105Z"
+}

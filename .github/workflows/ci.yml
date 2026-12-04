@@ -36,51 +36,65 @@ jobs:
       - run: ruff check src tests
       - run: pytest -q
 
+  changes:
+    # Change-aware CI: a pull request that touches only documentation (docs/, *.md, LICENSE)
+    # skips the live twin. Pushes to main and manual runs always run it (release
+    # verification and attestation). Evidence under docs/ is still replayed by the unit job.
+    name: what changed
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      lab: ${{ steps.diff.outputs.lab }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: diff
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ "$EVENT" != "pull_request" ]; then echo "lab=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          git diff --name-only "$(git merge-base "$BASE" "$HEAD")" "$HEAD" > changed.txt
+          cat changed.txt
+          # anything outside docs/, top-level *.md and LICENSE (or an empty list) needs the twin
+          if [ ! -s changed.txt ] || grep -qvE '^(docs/.*|[^/]*\.md|LICENSE)$' changed.txt; then
+            echo "lab=true" | tee -a "$GITHUB_OUTPUT"
+          else
+            echo "lab=false" | tee -a "$GITHUB_OUTPUT"
+          fi
+
   twin:
     name: live FRR twin (containerlab)
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
-    needs: unit
+    timeout-minutes: 60
+    needs: [unit, changes]
+    if: needs.changes.outputs.lab == 'true'
     permissions:
       contents: read
       id-token: write      # Sigstore signing of the evidence attestation (not on PRs)
       attestations: write
     env:
       NETPROOF_LAB: containerlab
-      CLAB_VERSION: 0.83.0
-      CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
-        with:
-          python-version: "3.12"
-      - name: Install containerlab (pinned release, checksum verified)
-        run: |
-          deb="containerlab_${CLAB_VERSION}_linux_amd64.deb"
-          curl -fsSLo "$deb" "https://github.com/srl-labs/containerlab/releases/download/v${CLAB_VERSION}/${deb}"
-          echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
-          sudo dpkg -i "$deb"
-          containerlab version
-      - name: Install NetProof (hash-locked)
-        run: |
-          pip install --require-hashes --no-deps -r requirements-ci.txt
-          pip install --no-deps --no-build-isolation -e .
-      - name: Pull lab images (digests from the topology)
-        run: |
-          python -c "from netproof.lab import ContainerLab as L; print(*sorted(set(L('lab/netproof.clab.yml').nodes.values())), sep='\n')" \
-            | xargs -n1 docker pull
+      - uses: ./.github/actions/twin-setup
       - name: Verify every example change in the live twin
+        # Each verification runs in its own lab (D24), 4 at a time: most of a verification
+        # is waiting on protocol timers, so they overlap. Timers and checks are unchanged.
         # exit 1 (BLOCK) and 2 (INCONCLUSIVE) are expected verdicts here and are asserted by
         # the next step; anything else (a crash, invalid input) fails the job
         run: |
           rc=0
-          netproof verify changes/0*.yaml --step-summary || rc=$?
+          netproof verify changes/[0-9]*.yaml --jobs 4 --step-summary || rc=$?
           if [ "$rc" -gt 2 ]; then echo "::error::netproof verify failed (exit $rc)"; exit "$rc"; fi
           netproof audit-verify
-      - name: Scenario assertions + MCP stdio end-to-end
-        run: pytest -m lab -v tests/integration
+      - name: Scenario assertions (scores the evidence above)
+        run: pytest -m lab -v tests/integration/test_lab_scenarios.py
       - name: Attest evidence provenance
         if: github.event_name != 'pull_request' && hashFiles('evidence/*.json') != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -95,4 +109,41 @@ jobs:
           retention-days: 30
       - name: Tear down any leftover lab
         if: always()
-        run: sudo containerlab destroy -t lab/netproof.clab.yml --cleanup || true
+        run: sudo containerlab destroy --all --cleanup || true
+
+  twin-integration:
+    # Live tests that don't score the scenario evidence. They run on a second runner, at
+    # the same time as the twin job.
+    name: live FRR twin (authorization, concurrency, MCP)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    needs: [unit, changes]
+    if: needs.changes.outputs.lab == 'true'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      NETPROOF_LAB: containerlab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/twin-setup
+      - name: Live-state authorization, concurrent verifications, MCP stdio
+        run: pytest -m lab -v tests/integration --ignore=tests/integration/test_lab_scenarios.py
+      - name: Attest evidence provenance
+        if: github.event_name != 'pull_request' && hashFiles('evidence/*.json') != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: evidence/*
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: twin-integration-evidence
+          path: evidence/
+          retention-days: 30
+      - name: Tear down any leftover lab
+        if: always()
+        run: sudo containerlab destroy --all --cleanup || true

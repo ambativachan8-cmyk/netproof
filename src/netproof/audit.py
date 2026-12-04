@@ -4,13 +4,16 @@ Every entry carries the hash of the previous one, so editing, deleting or reorde
 entries breaks the chain and `verify_chain` reports where. That makes it tamper-evident,
 not tamper-proof: someone who can rewrite the whole file can rebuild a consistent chain.
 Publish the head hash somewhere you don't control alone (a CI artifact, a ticket) to anchor
-it. Single writer assumed.
+it. Single writer assumed. Truncating the tail leaves a valid chain, so single use of an
+approval is NOT enforced by this log but by `consume` (and the live-state binding).
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
+import re
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -83,3 +86,28 @@ class AuditLog:
     def used_approvals(self) -> set[str]:
         return {e["data"].get("approval_id") for e in self.entries()
                 if e.get("event") == "authorization-granted"}
+
+
+_ID_RE = re.compile(r"^[A-Za-z0-9]{1,64}$")
+
+
+def consume(ledger: str | Path, approval_id: str) -> bool:
+    """Atomically mark an approval as used. True for exactly one caller, ever.
+
+    Creating a file with O_CREAT|O_EXCL is a test-and-set that the kernel makes atomic, so
+    two concurrent `authorize` calls can't both succeed (reading the audit log first and
+    writing later could). It also survives the audit log being truncated or deleted. It is
+    per host: several deployment hosts need a shared ledger with the same semantics (for
+    example a database unique key), and the live-state binding covers replays after apply.
+    """
+    if not _ID_RE.match(approval_id):
+        raise ValueError("invalid approval id")
+    path = Path(ledger)
+    path.mkdir(parents=True, exist_ok=True)
+    try:
+        fd = os.open(path / approval_id, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+    except FileExistsError:
+        return False
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(datetime.now(UTC).isoformat(timespec="seconds") + "\n")
+    return True

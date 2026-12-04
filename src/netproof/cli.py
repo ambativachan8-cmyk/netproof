@@ -11,11 +11,12 @@ import json
 import os
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from datetime import timedelta
 from pathlib import Path
 
-from .audit import AuditError, AuditLog
-from .lab import ContainerLab, LabError
+from .audit import AuditError, AuditLog, consume
+from .lab import ContainerLab, LabError, live_state
 from .model import BLOCK, INCONCLUSIVE, PASS, InvalidInput, load_change, load_intent
 from .policy import check_policy
 from .verify import verify
@@ -45,15 +46,30 @@ def cmd_verify(args: argparse.Namespace) -> int:
     intent = load_intent(args.intent)
     worst = 0
     rows = []
+    changes = []
     for path in args.changes:
         try:
-            change = load_change(path)
+            changes.append(load_change(path))
         except InvalidInput as exc:
             print(f"{path}: invalid change: {exc}", file=sys.stderr)
             return 3
-        report = verify(change, intent, _lab(args), evidence_dir=args.evidence_dir,
-                        keep_lab=args.keep_lab)
+
+    def run(change):
+        # Each verification deploys a lab of its own (D24), so they are independent and
+        # can run side by side. Most of a verification is waiting on protocol timers.
+        return verify(change, intent, _lab(args), evidence_dir=args.evidence_dir,
+                      keep_lab=args.keep_lab)
+
+    with ThreadPoolExecutor(max_workers=max(1, args.jobs)) as pool:
+        futures = [pool.submit(run, change) for change in changes]
+    # Reports, audit entries and the summary follow the input order, whatever the timing.
+    for change, future in zip(changes, futures, strict=True):
+        report = future.result()
         _print_report(report)
+        if args.keep_lab and report["lab"]:
+            name = report["lab"]["name"]
+            print(f"   lab kept running as {name}: containerlab destroy -t "
+                  f"{Path(args.topology).parent / f'.{name}.clab.yml'} --cleanup")
         _audit(args, "verified", evidence_id=report["evidence_id"],
                change_sha256=change.sha256, verdict=report["verdict"], author=change.author)
         rows.append((change.id, report["verdict"], report["summary"]))
@@ -120,17 +136,32 @@ def _twin_now(args: argparse.Namespace) -> dict:
     return ContainerLab(args.topology).fingerprint()     # reads files only; no Docker
 
 
+# The only workflows whose attested evidence counts: the ones that run NetProof's verifier.
+VERIFIER_WORKFLOWS = ("ci.yml", "proposal.yml")
+
+
 def _attested(path: str, repo: str, ref: str) -> bool:
-    """Evidence provenance: was this exact file attested by a workflow of `repo` running on
-    `ref`? Runs on pull-request refs are refused: a PR controls its own workflow file."""
-    try:
-        proc = subprocess.run(["gh", "attestation", "verify", path,
-                               "--deny-self-hosted-runners", "--repo", repo,
-                               "--source-ref", ref],
-                              capture_output=True, text=True, timeout=120)
-    except (OSError, subprocess.TimeoutExpired):
-        return False
-    return proc.returncode == 0
+    """Evidence provenance: was this exact file attested by one of the verifier workflows of
+    `repo`, running on `ref`, on a GitHub-hosted runner? Runs on pull-request refs are
+    refused (a PR controls its own workflow file), and so is evidence signed by any other
+    workflow, even one on main."""
+    for workflow in VERIFIER_WORKFLOWS:
+        try:
+            proc = subprocess.run(
+                ["gh", "attestation", "verify", path, "--deny-self-hosted-runners",
+                 "--repo", repo, "--source-ref", ref, "--signer-workflow",
+                 f"github.com/{repo}/.github/workflows/{workflow}"],
+                capture_output=True, text=True, timeout=120)
+        except (OSError, subprocess.TimeoutExpired):
+            return False
+        if proc.returncode == 0:
+            return True
+    return False
+
+
+def _live_state(args: argparse.Namespace, intent) -> dict:
+    """Read-only snapshot of production's running config (here: a synthetic lab)."""
+    return live_state(ContainerLab(args.live_topology), intent.managed_devices)
 
 
 def cmd_approve(args: argparse.Namespace) -> int:
@@ -176,17 +207,27 @@ def cmd_authorize(args: argparse.Namespace) -> int:
     if log.verify_chain():
         print("REFUSED: audit log failed verification", file=sys.stderr)
         return 5
+    if not args.live_topology:
+        print("REFUSED: give --live-topology: authorization compares production's running "
+              "config with the verified baseline", file=sys.stderr)
+        return 4
+    intent = load_intent(args.intent)
     try:
         twin = _twin_now(args)
+        live = _live_state(args, intent)
     except LabError as exc:
-        print(f"REFUSED: {exc}", file=sys.stderr)
+        print(f"REFUSED (fail closed): {exc}", file=sys.stderr)
         return 4
     reasons = check_approval(approval, Path(args.change).read_text(encoding="utf-8"),
-                             load_intent(args.intent), twin, args.approvers,
+                             intent, twin, args.approvers, live_state=live,
                              used=log.used_approvals())
+    aid = approval_id(approval)
+    # Atomic test-and-set, after every other check passed: exactly one caller wins.
+    if not reasons and not consume(Path(args.audit_log).parent / "consumed", aid):
+        reasons = ["approval was already used (single use)"]
     event = "authorization-refused" if reasons else "authorization-granted"
-    _audit(args, event, approval_id=approval_id(approval),
-           change_sha256=approval.get("change_sha256"), reasons=reasons)
+    _audit(args, event, approval_id=aid, change_sha256=approval.get("change_sha256"),
+           live_state_sha256=live["sha256"], reasons=reasons)
     if reasons:
         print("NOT AUTHORIZED:\n  " + "\n  ".join(reasons))
         return 4
@@ -219,6 +260,8 @@ def main(argv: list[str] | None = None) -> int:
     v = sub.add_parser("verify", help="verify change files in the live twin")
     v.add_argument("changes", nargs="+")
     v.add_argument("--keep-lab", action="store_true")
+    v.add_argument("--jobs", type=int, default=1,
+                   help="verify up to N changes at once, each in its own lab (default 1)")
     v.add_argument("--step-summary", action="store_true", help="append table to GitHub summary")
     v.set_defaults(func=cmd_verify)
 
@@ -252,6 +295,8 @@ def main(argv: list[str] | None = None) -> int:
     z.add_argument("change")
     z.add_argument("approval")
     z.add_argument("--approvers", default="intent/approvers")
+    z.add_argument("--live-topology", help="topology of the (synthetic) production network "
+                   "whose running config must still match the verified baseline")
     z.set_defaults(func=cmd_authorize)
 
     sub.add_parser("audit-verify", help="verify the audit log hash chain").set_defaults(

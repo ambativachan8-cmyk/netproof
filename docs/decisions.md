@@ -118,7 +118,8 @@ topology, every bound router config and the images, which are now pinned by dige
 checked at the start and end of a run (a change mid-run means INCONCLUSIVE), when approving,
 and when authorizing. Evidence older than 24 h can't be approved, and approvals expire after
 24 h. Not covered: drift between the declared baseline and live production. That needs a
-production read, which is outside a lab-only project.
+production read, which is outside a lab-only project. (Superseded by D19: the production read is done
+against a second synthetic lab.)
 
 ## D16. Evidence provenance from Sigstore attestations, only from main
 Evidence files are plain JSON, so anyone can edit one. CI attests them with
@@ -136,3 +137,148 @@ PR's files as data and attests the evidence. This also answers whether NetProof 
 strong model: it doesn't. An external agent (here Claude in Claude Code) proposed the repair
 for change 07, and NetProof verified it like any other change (PASS, run 47369711802). The
 in-repo repair loop stays as a measured, optional component.
+
+## D18. Observe for at least the longest failure-detection timer
+v0.2.0 observed for about 20 s after a change. That is less than FRR's default 40 s OSPF dead
+interval, and on real FRR it returned PASS for one-sided OSPF authentication and a passive
+uplink (probe runs 47383775415 and 47384123119). Both keep the neighbor FULL until the dead
+interval expires.
+
+A fixed longer sleep would be wrong for any network with other timers. The verifier
+therefore reads the OSPF dead intervals and BGP hold times live from the routers the intent
+observes, after the change (a change can raise them), and observes at least that long.
+Unreadable timers are INCONCLUSIVE, and so are timers over 120 s: a change could set an
+18-hour dead interval to hide a failure.
+
+Cost: about 40 s more per verification with default timers. That is the honest price of
+soundness. Production networks that run BFD or fast hellos get a shorter window
+automatically.
+
+## D19. Authorization is a compare-and-swap on live state
+A verdict is conditional on the state it was tested against. Evidence now records a sha256
+of each managed router's normalized running config, taken from the twin's baseline before
+the change. The approval signs those hashes. `authorize --live-topology` reads production's
+running config (read-only, `show running-config`) and requires an exact match.
+
+This one check does two jobs:
+- **Drift.** An out-of-band edit is refused, with the device named.
+- **Replay.** Once the change is deployed, production no longer matches the approved
+  baseline, so replaying the approval fails even if every local record is deleted. Like an
+  ETag or a compare-and-swap, the approval is valid only for the exact state it was
+  verified against.
+
+Only hashes are stored, because real running configs carry secrets (BGP passwords, SNMP
+communities). Here "production" is a second synthetic lab.
+
+Limitation: the comparison covers configuration, not dynamic state, such as a link down in
+production. Operational-state checks are the next step.
+
+## D20. Single use is an O_EXCL test-and-set, not an audit-log lookup
+v0.2.0 checked "already used" by reading the audit log and appended to it later.
+Truncating the last line re-enabled the approval (reproduced locally), and two concurrent
+calls could both pass the check. Consumption now creates a marker file with
+`O_CREAT|O_EXCL`, which is atomic in the kernel, after every other check has passed. Exactly
+one caller wins (tested with 16 threads).
+
+The ledger is per host. Several deployment hosts would need a shared store with a unique
+key. D19 still blocks replay after deploy.
+
+## D21. Approvable evidence must be signed by a verifier workflow
+`approve --provenance-repo` accepted an attestation from any workflow on main. It now
+requires `--signer-workflow` to be `ci.yml` or `proposal.yml`. This was checked against
+real attestations: each evidence file verifies only against the workflow that produced it.
+
+(An earlier version of that check seemed to accept every workflow. The bug was in my shell
+test: `$(...)` inside the echo reset `$?`.)
+
+## D22. The benchmark needs safe changes and near-miss pairs, not more unsafe ones
+With one safe scenario out of seven, a verifier that blocked everything would have scored
+6/7. Seven scenarios were added: 3 safe and 4 unsafe. Two pairs differ only in a value or a
+single side:
+- 03 and 08: OSPF cost 100 vs 15.
+- 10 and 11: authentication on both ends vs one end.
+
+Every expected verdict is reasoned out by hand before the run. Batfish was considered as a
+static pre-gate and deferred. Batfish reads `frr.conf` only as part of its Cumulus Linux format, as concatenated per-device files (batfish.readthedocs.io/en/latest/formats.html), so its fidelity for plain FRR is unproven here. The
+bug found in this milestone was temporal (timers), which static analysis can't see. The
+live twin remains the source of truth.
+
+## D23. The window must also cover timers that delay a consequence, not only detect one
+D18 waited out failure-detection timers. It didn't cover timers that hold back a route
+change, and a change can set those itself. On real FRR, v0.3 before this fix returned PASS
+for three unsafe changes, twice each (probe runs 47387067119 and 47389163491):
+- **15:** change 03's path shift plus a 90 s SPF delay on r1. r1 kept its old routes until
+  after observation ended.
+- **16:** the same with 600 s.
+- **17:** change 02's transit leak plus a 600 s MRAI towards both providers. The leaked
+  updates were held back.
+
+The window is now the longest of: OSPF dead interval, SPF delay and SPF hold times, LSA
+throttle and minimum arrival, BGP hold time, MRAI, and, where `advertise-map` is
+configured, the conditional-advertisement scan. All are read live after the change, from
+every managed and observed router, and recorded in the evidence. A timer that should be
+there but can't be read is INCONCLUSIVE, and so is a window over 120 s.
+
+The JSON key names come from FRR 10.7.1 output (`probe-timer-keys.json`), not from
+documentation. Near-miss twins check that the fix restores the right verdict rather than
+blocking everything: 15 (SPF 90 s) and 18 (MRAI 90 s) are waited out and BLOCK; 16 and 17
+(600 s) are INCONCLUSIVE.
+
+Rejected: forbidding timer statements in the policy gate. Timer tuning is legitimate
+(fast hellos, SPF damping), and a syntactic rule misses defaults and other ways of setting
+a timer. Reading the effective values covers both.
+
+Limitation: this is an enumeration. A delay mechanism that isn't listed, and that the
+policy gate allows, could still hide a consequence. The policy gate keeps the reachable
+set small: `coalesce-time` is refused, and since D25 so is `bgp route-map delay-timer`.
+
+## D24. Every verification gets a lab of its own
+All verifications deployed the same containerlab name. A second verification on the same
+host (a CLI run next to the MCP server, or two agent sessions) redeployed the first one's
+lab while it was observing. In the probe, the first verification then judged a clean lab
+and returned PASS for change 03, which blocks when verified alone, in both runs.
+
+`ContainerLab.deploy()` now deploys a copy of the topology under a run-unique name
+(`netproof-<8 hex>`), records that name in the evidence, and removes the copy on destroy.
+The twin fingerprint is still taken from the original topology and its bound configs.
+
+Rejected: a host-wide lock. It serializes verifications, so an agent's second call waits
+minutes, and it doesn't stop another tool from redeploying a lab with the same name.
+Separate names isolate the runs and let them proceed in parallel. "Production" for
+`authorize` keeps its name (`deploy(isolate=False)`), because it is read by name.
+
+## D25. A head allowlist must not admit global commands (second D13-class bypass)
+Writing D23, I checked whether `bgp route-map delay-timer` (route-map changes wait up to
+600 s) was refused. At top level it was. Indented under `router bgp 65001`, it passed,
+because the gate allowlisted the head `bgp` inside a BGP block. FRR has global `bgp ...`
+commands as well as router ones, and it retries an unmatched line in the parent block
+(D13). So ` bgp route-map delay-timer 600`, ` bgp no-rib` and similar ran as global
+commands. The gate now also allowlists the word after `bgp` in a BGP block. A live test
+applies the nested delay-timer straight to the twin, without the gate, and confirms that
+FRR takes it.
+
+The rule for allowlists: an allowed head must not start any global command. The other
+block allowlists were reviewed by hand for this, and no other head was found that starts a
+global command. That review is not exhaustive.
+
+## D26. CI runs independent verifications in parallel, and skips the twin for docs-only PRs
+Profile of run 47391886992 (twin job 33 min): the 18 sequential verifications took 1599 s
+(80%), the live integration tests 326 s (16%), and all installs and image pulls 25 s. A
+verification mostly waits on protocol timers, so caching dependencies couldn't help, and
+running verifications side by side could. D24 made that safe.
+
+`netproof verify --jobs 4` runs four at a time, each in its own lab. The live tests that
+don't score scenario evidence run on a second runner. Pull requests that change only
+`docs/`, `*.md` or `LICENSE` skip the twin. Pushes to main always run it, because that is
+where release verification and attestation happen.
+
+Measured on run 47399772449, same code otherwise:
+- verify step 1599 s → 468 s;
+- whole run 33 m 15 s → 9 m 16 s;
+- the sum of per-change times was unchanged (1595 s → 1601 s);
+- all 18 verdicts and observation windows were identical, and 34/34 tests passed.
+
+Rejected: a matrix job per scenario. It isolates more strongly, but it splits the evidence
+and the audit chain across runners and needs a merge job before attestation. Also
+rejected: reusing evidence across commits. A release must be verified and attested fresh
+on main.

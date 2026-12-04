@@ -23,36 +23,67 @@ a human can turn a verified change into an authorized one.
   no code path from model text to a verdict (`tests/unit/test_ai_and_mcp.py`).
 - Fail closed: no evidence, a lab error, an unhealthy baseline, non-convergence, or a twin
   definition that changes during the run gives INCONCLUSIVE, never PASS.
+- **The twin is observed for longer than any timer that can hide a consequence.** After the
+  change, the verifier reads live the timers that detect a failure (OSPF dead interval, BGP
+  hold time) and the timers that delay a route change (SPF and LSA throttles, BGP MRAI,
+  and the conditional-advertisement scan where configured). Observation lasts at least as
+  long as the longest one, and the readings are kept in the evidence. Timers that are
+  unreadable, or above 120 s, give INCONCLUSIVE. v0.2.0 observed for only about 20 s and
+  returned a false PASS for two adjacency-breaking changes
+  (`docs/evidence/probe-v0.2.0-observation-window/`). v0.3 before D23 ignored the delay
+  timers and returned a false PASS for a path shift held back by an SPF delay and a leak
+  held back by an MRAI (`docs/evidence/probe-v0.3-delay-timers-concurrency/`).
+- **Each verification has a lab of its own** (a run-unique containerlab name). Before
+  that, a second verification on the same host redeployed the first one's lab mid-run, and
+  the first one returned PASS for a change that blocks (same evidence directory).
 - **Indentation is not a boundary in FRR**: a line that doesn't match the current block is
   retried in the parent block. The policy gate therefore allowlists sub-commands per block
   and tracks block nesting. The v0.1.0 gate only denylisted indented lines and let 9 of 10
   adversarial snippets through (`tests/unit/test_policy_and_model.py`). The fallback is
-  demonstrated on real FRR by `test_frr_indentation_is_not_a_boundary`.
+  demonstrated on real FRR by `test_frr_indentation_is_not_a_boundary`. A second bypass
+  of the same kind was found in v0.3 (D25): the allowed head `bgp` inside a BGP block also
+  starts global commands, such as `bgp route-map delay-timer`. The word after `bgp` is now
+  allowlisted too.
 - Changes to devices outside `managed_devices` (the ISP routers, which act as observers) are
   rejected before the lab is touched.
 - No apply path exists. Neither the MCP server nor the CLI can push configuration to anything
   except the disposable twin. The MCP server has no approve, authorize or apply tool (tested).
-- Only containers named `clab-netproof-<node>` for nodes declared in the topology can be
+- Only containers named `clab-netproof-<run>-<node>` for nodes declared in the topology can be
   addressed. Commands are argument vectors, never shell strings.
 - Evidence lookups by id are validated against a strict pattern, so path traversal is
   rejected.
 
-## Authorization (evidence-bound, human, single use)
+## Authorization (evidence-bound, human, single use, live-state bound)
 
-1. `netproof verify` produces evidence bound to the change sha256, the intent sha256 and a
-   **twin fingerprint**: the topology, every bound router config, and images pinned by
-   digest.
+1. `netproof verify` produces evidence bound to the change sha256, the intent sha256, a
+   **twin fingerprint** (the topology, every bound router config, and images pinned by
+   digest) and the **live baseline state**: a sha256 of each managed router's normalized
+   running config before the change. Only hashes are stored, never configs, which carry
+   secrets in real networks.
 2. A human runs `netproof approve EVIDENCE --identity ID --key KEY --provenance-repo
    OWNER/REPO`. It refuses unless the evidence re-evaluates to PASS from its raw
    observations, the twin and intent haven't changed since, the evidence is under 24 h old,
    and (with `--provenance-repo`) `gh attestation verify` confirms that a workflow on
-   `refs/heads/main` produced the file, on a GitHub-hosted runner.
+   `refs/heads/main` produced the file, on a GitHub-hosted runner, and that the signing
+   workflow is one of the verifier workflows (`ci.yml`, `proposal.yml`).
    The approval is signed with the approver's SSH key (`ssh-keygen -Y sign`, namespace
    `netproof-approval`) and expires after 24 h by default.
-3. The deployment side runs `netproof authorize CHANGE APPROVAL`. It refuses if the
-   signature is invalid or the signer isn't in `intent/approvers` under the named identity,
-   or if the change text differs by one byte, the intent or twin changed (stale), the approval
-   expired, it was already used, or the audit log fails verification.
+3. The deployment side runs `netproof authorize CHANGE APPROVAL --live-topology PROD`. It
+   reads production's running config (read-only) and refuses if:
+   - production differs from the approved baseline, naming the device. This is drift, or
+     the change was already deployed: a compare-and-swap, so a replay fails even if every
+     local record is deleted;
+   - the signature is invalid, or the signer isn't in `intent/approvers` under the named
+     identity;
+   - the change text differs by one byte;
+   - the intent or the twin changed (stale);
+   - the approval expired;
+   - the audit log fails verification;
+   - production can't be read (fail closed).
+
+   Single use is enforced by an atomic `O_CREAT|O_EXCL` marker, taken only after every
+   other check passes, so concurrent calls can't both succeed. v0.2.0 kept this in the
+   audit log, where truncating the last line re-enabled an approval.
 
 Every verification (CLI and MCP), AI repair, approval and authorization is appended to a
 hash-chained audit log (`netproof audit-verify`).
@@ -60,10 +91,21 @@ hash-chained audit log (`netproof audit-verify`).
 **What this does not protect against.** An agent running as the same OS user as the
 approver can use an unprotected key file. Keep approver keys in an SSH agent with
 confirmation or on a hardware key (`ed25519-sk`). The audit chain is tamper-evident, not
-tamper-proof: anchor its head hash somewhere you don't control alone. NetProof compares
-against the repository's declared baseline, not the live production config. A real
-deployment must also check that production still matches that baseline (drift detection is
-on the roadmap).
+tamper-proof: anchor its head hash somewhere you don't control alone. In CI, the log is
+included in the attested evidence, which anchors its head in the Rekor transparency log.
+
+Further limits:
+- **Configuration only.** The live-state check compares configuration, not dynamic state:
+  a link that is down in production but up in the twin isn't detected.
+- **One host.** The single-use ledger is per host. Several deployment hosts need a shared
+  store with the same test-and-set semantics.
+- **Synthetic production.** Here "production" is a second synthetic lab. The
+  `show running-config` read is what a real deployment would run over SSH.
+- **End state, not the rollout.** A verdict covers the network after every device in the
+  change was configured, seconds apart. A slow device-by-device rollout passes through
+  intermediate states that weren't verified (for example authentication on one end only).
+- **Timer coverage is an enumeration** (D23). A delay mechanism that isn't read, and that
+  the policy gate allows, could still hide a consequence past the observation window.
 
 ## Lab isolation
 

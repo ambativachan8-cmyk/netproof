@@ -63,6 +63,11 @@ def test_forbidden_statements_rejected(intent, snippet):
     "router bgp 65001\n address-family ipv4 unicast\n  show running-config\n",
     "interface eth1\r interface eth0\n shutdown\n",            # CR: line-split mismatch
     "interface eth1\n\tip ospf cost 5\n",                      # tab indentation
+    # D25: global `bgp ...` commands nested under router bgp (refused at top level)
+    "router bgp 65001\n bgp route-map delay-timer 600\n",      # hides route-map edits
+    "router bgp 65001\n bgp no-rib\n",
+    "router bgp 65001\n no bgp send-extra-data zebra\n",
+    "router bgp 65001\n bgp\n",
 ])
 def test_indentation_and_line_split_bypasses_rejected(intent, snippet):
     assert "allowed-statements" in _failed(check_policy(_change({"border": snippet}), intent))
@@ -75,6 +80,7 @@ def test_indentation_and_line_split_bypasses_rejected(intent, snippet):
     " set as-path prepend 65001 65001\n",
     "interface eth1\n no ip ospf cost\n",
     "router ospf\n passive-interface eth3\n",
+    "router bgp 65001\n bgp bestpath as-path multipath-relax\n no bgp ebgp-requires-policy\n",
 ])
 def test_legitimate_blocks_allowed(intent, snippet):
     assert _failed(check_policy(_change({"border": snippet}), intent)) == set()

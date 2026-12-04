@@ -1,0 +1,15 @@
+id: 18-mrai-delays-leak-observable
+title: Simplify the provider export policy, and slow down BGP updates to providers (90 s)
+author: human
+rationale: >
+  Near-miss twin of 17: the same catch-all export (the RFC 7908 leak of 02), with a 90 s
+  MRAI instead of 600 s. The leaked routes are held back for up to 90 s, then both
+  providers receive them. 90 s is inside what the twin will wait (120 s), so a verifier
+  that observes at least as long as the MRAI sees the leak. Expected BLOCK on the exact
+  exports to isp-a and isp-b.
+devices:
+  border: |
+    router bgp 65001
+     neighbor 100.64.1.1 advertisement-interval 90
+     neighbor 100.64.2.1 advertisement-interval 90
+    route-map ISP-OUT permit 20

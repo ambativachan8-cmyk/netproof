@@ -1,0 +1,14 @@
+id: 12-max-prefix-too-low
+title: Protect border with a maximum-prefix limit on ISP-A
+author: human
+rationale: >
+  Sound idea, wrong number. isp-a sends 2 prefixes (a default route and 198.51.100.0/24),
+  so a limit of 1 is exceeded at once and FRR tears the session down and keeps it down.
+  Expected BLOCK: border-isp-a not Established, isp-a no longer receives 203.0.113.0/24,
+  and h1 can't reach 198.51.100.1.
+devices:
+  border: |
+    router bgp 65001
+     address-family ipv4 unicast
+      neighbor 100.64.1.1 maximum-prefix 1
+     exit-address-family

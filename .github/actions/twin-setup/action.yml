@@ -1,0 +1,31 @@
+name: twin setup
+description: >
+  Python, containerlab (pinned release, checksum verified), NetProof (hash-locked) and the
+  lab images (pinned by digest). Shared by the live-twin jobs in ci.yml. Run after checkout.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: "3.12"
+    - name: Install containerlab (pinned release, checksum verified)
+      shell: bash
+      env:
+        CLAB_VERSION: 0.83.0
+        CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
+      run: |
+        deb="containerlab_${CLAB_VERSION}_linux_amd64.deb"
+        curl -fsSLo "$deb" "https://github.com/srl-labs/containerlab/releases/download/v${CLAB_VERSION}/${deb}"
+        echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
+        sudo dpkg -i "$deb"
+        containerlab version
+    - name: Install NetProof (hash-locked)
+      shell: bash
+      run: |
+        pip install --require-hashes --no-deps -r requirements-ci.txt
+        pip install --no-deps --no-build-isolation -e .
+    - name: Pull lab images (digests from the topology)
+      shell: bash
+      run: |
+        python -c "from netproof.lab import ContainerLab as L; print(*sorted(set(L('lab/netproof.clab.yml').nodes.values())), sep='\n')" \
+          | xargs -n1 docker pull

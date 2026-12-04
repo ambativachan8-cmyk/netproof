@@ -110,4 +110,4 @@ jobs:
             ollama.log
           retention-days: 30
       - if: always()
-        run: sudo containerlab destroy -t lab/netproof.clab.yml --cleanup || true
+        run: sudo containerlab destroy --all --cleanup || true   # verifications use run-unique lab names

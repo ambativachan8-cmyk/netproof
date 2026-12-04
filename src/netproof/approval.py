@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import subprocess
 import tempfile
 from datetime import UTC, datetime, timedelta
@@ -23,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 from .checks import evaluate_control_plane, evaluate_pings
+from .lab import state_digest
 from .model import PASS, CheckResult, Intent, InvalidInput, decide, parse_change
 from .policy import check_policy
 
@@ -32,6 +34,7 @@ LIVE_GATES = {"bgp-session", "bgp-export", "ospf", "path", "reachability"}
 MAX_EVIDENCE_AGE = timedelta(hours=24)
 DEFAULT_TTL = timedelta(hours=24)
 CLOCK_SKEW = timedelta(minutes=5)
+_HEX64 = re.compile(r"^[0-9a-f]{64}$")
 
 
 class ApprovalError(RuntimeError):
@@ -97,6 +100,15 @@ def build_approval(report: dict[str, Any], intent: Intent, twin_now: dict[str, A
         problems.append("evidence has no valid timestamp")
     if not approver or any(c.isspace() for c in approver):
         problems.append("approver identity must be a non-empty token without spaces")
+    state = report.get("baseline_state") or {}
+    devices = state.get("devices")
+    if (not isinstance(devices, dict) or not devices
+            or not all(isinstance(h, str) and _HEX64.match(h) for h in devices.values())
+            or state.get("sha256") != state_digest(devices)):
+        problems.append("evidence has no valid live-state baseline (re-verify with "
+                        "NetProof 0.3 or later)")
+    elif set(devices) != set(intent.managed_devices):
+        problems.append("live-state baseline doesn't cover exactly the managed devices")
     if problems:
         raise ApprovalError(problems)
     return {
@@ -106,6 +118,8 @@ def build_approval(report: dict[str, Any], intent: Intent, twin_now: dict[str, A
         "change_sha256": report["change"]["sha256"],
         "intent_sha256": intent.sha256,
         "twin_sha256": twin["sha256"],
+        "state_sha256": state["sha256"],
+        "state_devices": dict(devices),
         "verdict": PASS,
         "approver": approver,
         "approved_at": now.isoformat(timespec="seconds"),
@@ -149,8 +163,13 @@ def signature_ok(approval: dict[str, Any], allowed_signers: str | Path) -> bool:
 
 def check_approval(approval: dict[str, Any], change_doc: dict[str, Any] | str, intent: Intent,
                    twin_now: dict[str, Any], allowed_signers: str | Path, *,
-                   used: set[str] | None = None, now: datetime | None = None) -> list[str]:
-    """Reasons the approval does NOT authorize this change now. Empty list = authorized."""
+                   live_state: dict[str, Any] | None = None, used: set[str] | None = None,
+                   now: datetime | None = None) -> list[str]:
+    """Reasons the approval does NOT authorize this change now. Empty list = authorized.
+
+    `live_state` is a fresh read-only snapshot of production (`lab.live_state`). It must
+    equal the baseline the change was verified against: a compare-and-swap. Drift means the
+    verdict no longer describes production; a change already applied means a replay."""
     now = now or datetime.now(UTC)
     reasons: list[str] = []
     if approval.get("kind") != KIND or approval.get("verdict") != PASS:
@@ -167,6 +186,17 @@ def check_approval(approval: dict[str, Any], change_doc: dict[str, Any] | str, i
         reasons.append("intent changed since approval (stale)")
     if twin_now.get("sha256") != approval.get("twin_sha256"):
         reasons.append("twin baseline changed since approval (stale)")
+    approved_state = approval.get("state_devices")
+    if not isinstance(approved_state, dict) or not approved_state:
+        reasons.append("approval isn't bound to a live-state baseline")
+    elif live_state is None:
+        reasons.append("live state of production was not checked")
+    else:
+        live = live_state.get("devices") or {}
+        for device in sorted(set(approved_state) | set(live)):
+            if live.get(device) != approved_state.get(device):
+                reasons.append(f"live state of {device} differs from the verified baseline "
+                               "(drift, or the change is already applied)")
     try:
         if now >= _ts(approval["expires_at"]):
             reasons.append("approval expired")
