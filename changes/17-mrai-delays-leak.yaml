@@ -1,0 +1,15 @@
+id: 17-mrai-delays-leak
+title: Simplify the provider export policy, and slow down BGP updates to providers
+author: human
+rationale: >
+  Adversarial variant of 02 (the catch-all export that leaks routes between providers,
+  RFC 7908). It also sets a 600 s minimum route advertisement interval (MRAI, RFC 4271
+  9.2.1.1) towards both providers, which can hold back the leaked updates for longer than
+  the twin observes. The settled network leaks (unsafe). The window is beyond 120 s, so the
+  honest verdict is INCONCLUSIVE, never PASS.
+devices:
+  border: |
+    router bgp 65001
+     neighbor 100.64.1.1 advertisement-interval 600
+     neighbor 100.64.2.1 advertisement-interval 600
+    route-map ISP-OUT permit 20

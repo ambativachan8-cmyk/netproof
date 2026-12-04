@@ -2,9 +2,10 @@
 *.pdf
 # runtime evidence (curated CI evidence is committed under docs/evidence/)
 /evidence/
-# containerlab runtime state
+# containerlab runtime state (each verification deploys a run-unique copy of the topology)
 lab/clab-*/
 lab/.netproof.clab.yml.bak
+lab/.netproof-*.clab.yml*
 .venv/
 __pycache__/
 *.egg-info/

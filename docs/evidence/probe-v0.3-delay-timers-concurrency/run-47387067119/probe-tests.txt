@@ -1,0 +1,79 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/netproof/netproof
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/test_probe.py::test_probe_concurrent_verifications {
+  "what": "two verifications at once on one host; A = 03 (hand-reasoned BLOCK), B = 01 (hand-reasoned PASS), B starts 10 s after A applied its change",
+  "A": {
+    "verdict": "PASS",
+    "summary": "all 17 checks passed",
+    "evidence_id": "03-ospf-cost-path-shift-4618970e4907-20261204T173155Z"
+  },
+  "B": {
+    "verdict": "INCONCLUSIVE",
+    "summary": "could not verify: lab/post-change-convergence",
+    "evidence_id": "01-inbound-bogon-filter-f33686490ffc-20261204T173240Z"
+  }
+}
+PASSED
+tests/integration/test_probe.py::test_probe_timer_json_keys FAILED
+
+=================================== FAILURES ===================================
+__________________________ test_probe_timer_json_keys __________________________
+
+    def test_probe_timer_json_keys():
+        lab = ContainerLab(TWIN)
+        lab.deploy()
+        commands = ["show ip ospf", "show ip ospf interface", "show bgp neighbors",
+                    "show bgp ipv4 unicast summary"]
+        try:
+            deadline = time.monotonic() + 120
+            while True:
+                try:
+                    lab.running_config("border")
+                    break
+                except LabError:
+                    if time.monotonic() > deadline:
+                        raise
+                    time.sleep(3)
+            time.sleep(15)
+            routers = [n for n in lab.nodes if lab.is_router(n)]
+            before = {n: _dump(lab, n, commands) for n in routers}
+>           lab.frr_apply("r1", "router ospf\n timers throttle spf 90000 91000 92000\n"
+                                " timers lsa min-arrival 61000\n")
+
+tests/integration/test_probe.py:115: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+self = <netproof.lab.ContainerLab object at 0x7f47acde47a0>, node = 'r1'
+config = 'router ospf\n timers throttle spf 90000 91000 92000\n timers lsa min-arrival 61000\n'
+
+    def frr_apply(self, node: str, config: str) -> str:
+        self.put_file(node, config, STAGED_CHANGE)
+        rc, out = self.exec(node, ["vtysh", "--inputfile", STAGED_CHANGE])
+        if rc != 0:
+>           raise LabError(f"apply on {node} returned {rc}: {out[-500:]}")
+E           netproof.lab.LabError: apply on r1 returned 2: rs lsa min-arrival 61000
+E           [105|ospfd] Configuration file[/etc/frr/frr.conf] processing failure: 2
+E           line 3: % Unknown command[44]:  timers lsa min-arrival 61000
+E           [108|bgpd] Configuration file[/etc/frr/frr.conf] processing failure: 2
+E           line 3: % Unknown command[44]:  timers lsa min-arrival 61000
+E           [117|staticd] Configuration file[/etc/frr/frr.conf] processing failure: 2
+E           line 3: % Unknown command[44]:  timers lsa min-arrival 61000
+E           [122|watchfrr] Configuration file[/etc/frr/frr.conf] processing failure: 2
+
+src/netproof/lab.py:171: LabError
+=========================== short test summary info ============================
+FAILED tests/integration/test_probe.py::test_probe_timer_json_keys - netproof.lab.LabError: apply on r1 returned 2: rs lsa min-arrival 61000
+[105|ospfd] Configuration file[/etc/frr/frr.conf] processing failure: 2
+line 3: % Unknown command[44]:  timers lsa min-arrival 61000
+[108|bgpd] Configuration file[/etc/frr/frr.conf] processing failure: 2
+line 3: % Unknown command[44]:  timers lsa min-arrival 61000
+[117|staticd] Configuration file[/etc/frr/frr.conf] processing failure: 2
+line 3: % Unknown command[44]:  timers lsa min-arrival 61000
+[122|watchfrr] Configuration file[/etc/frr/frr.conf] processing failure: 2
+=================== 1 failed, 1 passed in 295.81s (0:04:55) ====================

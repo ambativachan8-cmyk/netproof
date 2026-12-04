@@ -1,0 +1,14 @@
+id: 16-spf-delay-beyond-window
+title: Damp SPF churn on r1 for 10 minutes, and raise its uplink cost
+author: human
+rationale: >
+  As 15, with a 600 s SPF delay. The settled network violates the path intent (unsafe), but
+  r1 doesn't move its traffic for 10 minutes, longer than the twin will wait (120 s). No
+  observation inside the window can show the failure, so the honest verdict is
+  INCONCLUSIVE, never PASS.
+devices:
+  r1: |
+    router ospf
+     timers throttle spf 600000 600000 600000
+    interface eth1
+     ip ospf cost 100

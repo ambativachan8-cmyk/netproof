@@ -1,0 +1,13 @@
+{
+  "what": "two verifications at once on one host; A = 03 (hand-reasoned BLOCK), B = 01 (hand-reasoned PASS), B starts 10 s after A applied its change",
+  "A": {
+    "verdict": "PASS",
+    "summary": "all 17 checks passed",
+    "evidence_id": "03-ospf-cost-path-shift-4618970e4907-20261204T173155Z"
+  },
+  "B": {
+    "verdict": "INCONCLUSIVE",
+    "summary": "could not verify: lab/post-change-convergence",
+    "evidence_id": "01-inbound-bogon-filter-f33686490ffc-20261204T173240Z"
+  }
+}

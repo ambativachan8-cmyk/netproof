@@ -1,0 +1,230 @@
+============================= test session starts ==============================
+platform linux -- Python 3.12.16, pytest-9.2.0, pluggy-1.7.0 -- /opt/hostedtoolcache/Python/3.12.16/x64/bin/python
+cachedir: .pytest_cache
+rootdir: /home/runner/work/netproof/netproof
+configfile: pyproject.toml
+plugins: anyio-4.16.0
+collecting ... collected 2 items
+
+tests/integration/test_probe.py::test_probe_concurrent_verifications {
+  "what": "two verifications at once on one host; A = 03 (hand-reasoned BLOCK), B = 01 (hand-reasoned PASS), B starts 10 s after A applied its change",
+  "A": {
+    "verdict": "PASS",
+    "summary": "all 17 checks passed",
+    "evidence_id": "03-ospf-cost-path-shift-4618970e4907-20261204T174347Z"
+  },
+  "B": {
+    "verdict": "INCONCLUSIVE",
+    "summary": "could not verify: lab/post-change-convergence",
+    "evidence_id": "01-inbound-bogon-filter-f33686490ffc-20261204T174429Z"
+  }
+}
+PASSED
+tests/integration/test_probe.py::test_probe_timer_json_keys {
+ "after_setting_timers": {
+  "r1": {
+   "show ip ospf": {
+    "rc": 0,
+    "keys": {
+     "spfScheduleDelayMsecs": 90000,
+     "holdtimeMinMsecs": 91000,
+     "holdtimeMaxMsecs": 92000,
+     "holdtimeMultplier": 2,
+     "spfLastExecutedMsecs": 5897,
+     "spfLastDurationMsecs": 0,
+     "spfTimerDueInMsecs": 89052,
+     "lsaMinIntervalMsecs": 4000,
+     "lsaMinArrivalMsecs": 1000,
+     "refreshTimerMsecs": 10000,
+     "areas.0.0.0.0.spfExecutedCounter": 6
+    }
+   },
+   "show ip ospf interface": {
+    "rc": 0,
+    "keys": {
+     "interfaces.eth1.ospfEnabled": true,
+     "interfaces.eth1.ospfIfType": "Broadcast",
+     "interfaces.eth1.transmitDelaySecs": 1,
+     "interfaces.eth1.mcastMemberOspfAllRouters": true,
+     "interfaces.eth1.timerMsecs": 10000,
+     "interfaces.eth1.timerDeadSecs": 40,
+     "interfaces.eth1.timerWaitSecs": 40,
+     "interfaces.eth1.timerRetransmitSecs": 5,
+     "interfaces.eth1.timerRetransmitWindowMsecs": 50,
+     "interfaces.eth1.timerHelloInMsecs": 9201,
+     "interfaces.eth1.grHelloDelaySecs": 10,
+     "interfaces.eth2.ospfEnabled": true,
+     "interfaces.eth2.ospfIfType": "Broadcast",
+     "interfaces.eth2.transmitDelaySecs": 1,
+     "interfaces.eth2.mcastMemberOspfAllRouters": true,
+     "interfaces.eth2.timerMsecs": 10000,
+     "interfaces.eth2.timerDeadSecs": 40,
+     "interfaces.eth2.timerWaitSecs": 40,
+     "interfaces.eth2.timerRetransmitSecs": 5,
+     "interfaces.eth2.timerRetransmitWindowMsecs": 50,
+     "interfaces.eth2.timerHelloInMsecs": 9201,
+     "interfaces.eth2.grHelloDelaySecs": 10,
+     "interfaces.eth3.ospfEnabled": true,
+     "interfaces.eth3.ospfIfType": "Broadcast",
+     "interfaces.eth3.transmitDelaySecs": 1,
+     "interfaces.eth3.timerMsecs": 10000,
+     "interfaces.eth3.timerDeadSecs": 40,
+     "interfaces.eth3.timerWaitSecs": 40,
+     "interfaces.eth3.timerRetransmitSecs": 5,
+     "interfaces.eth3.timerRetransmitWindowMsecs": 50,
+     "interfaces.eth3.timerPassiveIface": true,
+     "interfaces.eth3.grHelloDelaySecs": 10,
+     "interfaces.lo.ospfEnabled": true,
+     "interfaces.lo.ospfIfType": "Broadcast",
+     "interfaces.lo.transmitDelaySecs": 1,
+     "interfaces.lo.timerMsecs": 10000,
+     "interfaces.lo.timerDeadSecs": 40,
+     "interfaces.lo.timerWaitSecs": 40,
+     "interfaces.lo.timerRetransmitSecs": 5,
+     "interfaces.lo.timerRetransmitWindowMsecs": 50,
+     "interfaces.lo.timerHelloInMsecs": 0,
+     "interfaces.lo.grHelloDelaySecs": 10
+    }
+   },
+   "show bgp neighbors": {
+    "rc": 0,
+    "keys": {}
+   },
+   "show bgp ipv4 unicast summary": {
+    "rc": 0,
+    "keys": {}
+   }
+  },
+  "border": {
+   "show ip ospf": {
+    "rc": 0,
+    "keys": {
+     "spfScheduleDelayMsecs": 0,
+     "holdtimeMinMsecs": 50,
+     "holdtimeMaxMsecs": 5000,
+     "holdtimeMultplier": 1,
+     "spfLastExecutedMsecs": 1065,
+     "spfLastDurationMsecs": 0,
+     "lsaMinIntervalMsecs": 5000,
+     "lsaMinArrivalMsecs": 1000,
+     "refreshTimerMsecs": 10000,
+     "areas.0.0.0.0.spfExecutedCounter": 7
+    }
+   },
+   "show ip ospf interface": {
+    "rc": 0,
+    "keys": {
+     "interfaces.eth1.ospfEnabled": true,
+     "interfaces.eth1.ospfIfType": "Broadcast",
+     "interfaces.eth1.transmitDelaySecs": 1,
+     "interfaces.eth1.mcastMemberOspfAllRouters": true,
+     "interfaces.eth1.timerMsecs": 10000,
+     "interfaces.eth1.timerDeadSecs": 40,
+     "interfaces.eth1.timerWaitSecs": 40,
+     "interfaces.eth1.timerRetransmitSecs": 5,
+     "interfaces.eth1.timerRetransmitWindowMsecs": 50,
+     "interfaces.eth1.timerHelloInMsecs": 8968,
+     "interfaces.eth1.grHelloDelaySecs": 10,
+     "interfaces.eth2.ospfEnabled": true,
+     "interfaces.eth2.ospfIfType": "Broadcast",
+     "interfaces.eth2.transmitDelaySecs": 1,
+     "interfaces.eth2.mcastMemberOspfAllRouters": true,
+     "interfaces.eth2.timerMsecs": 10000,
+     "interfaces.eth2.timerDeadSecs": 40,
+     "interfaces.eth2.timerWaitSecs": 40,
+     "interfaces.eth2.timerRetransmitSecs": 5,
+     "interfaces.eth2.timerRetransmitWindowMsecs": 50,
+     "interfaces.eth2.timerHelloInMsecs": 8969,
+     "interfaces.eth2.grHelloDelaySecs": 10,
+     "interfaces.lo.ospfEnabled": true,
+     "interfaces.lo.ospfIfType": "Broadcast",
+     "interfaces.lo.transmitDelaySecs": 1,
+     "interfaces.lo.timerMsecs": 10000,
+     "interfaces.lo.timerDeadSecs": 40,
+     "interfaces.lo.timerWaitSecs": 40,
+     "interfaces.lo.timerRetransmitSecs": 5,
+     "interfaces.lo.timerRetransmitWindowMsecs": 50,
+     "interfaces.lo.timerHelloInMsecs": 0,
+     "interfaces.lo.grHelloDelaySecs": 10
+    }
+   },
+   "show bgp neighbors": {
+    "rc": 0,
+    "keys": {
+     "100.64.1.1.bgpTimerUpMsec": 17000,
+     "100.64.1.1.bgpTimerUpString": "00:00:17",
+     "100.64.1.1.bgpTimerUpEstablishedEpoch": 1796406503,
+     "100.64.1.1.bgpTimerLastRead": 2000,
+     "100.64.1.1.bgpTimerLastWrite": 2000,
+     "100.64.1.1.bgpInUpdateElapsedTimeMsecs": 15000,
+     "100.64.1.1.bgpTimerConfiguredHoldTimeMsecs": 9000,
+     "100.64.1.1.bgpTimerConfiguredKeepAliveIntervalMsecs": 3000,
+     "100.64.1.1.bgpTimerHoldTimeMsecs": 9000,
+     "100.64.1.1.bgpTimerKeepAliveIntervalMsecs": 3000,
+     "100.64.1.1.bgpTimerConfiguredConditionalAdvertisementsSec": 60,
+     "100.64.1.1.neighborCapabilities.addPath.ipv4Unicast.rxAdvertisedAndReceived": true,
+     "100.64.1.1.neighborCapabilities.addPath.ipv4Unicast.rxAdvertised": true,
+     "100.64.1.1.neighborCapabilities.pathsLimit.ipv4Unicast.advertisedAndReceived": true,
+     "100.64.1.1.neighborCapabilities.pathsLimit.ipv4Unicast.advertisedPathsLimit": 0,
+     "100.64.1.1.neighborCapabilities.multiprotocolExtensions.ipv4Unicast.advertisedAndReceived": true,
+     "100.64.1.1.neighborCapabilities.hostName.advHostName": "border",
+     "100.64.1.1.neighborCapabilities.hostName.advDomainName": "n/a",
+     "100.64.1.1.neighborCapabilities.linkLocalNextHop.advertised": false,
+     "100.64.1.1.neighborCapabilities.gracefulRestartRemoteTimerSec": 120,
+     "100.64.1.1.gracefulRestartInfo.timers.configuredRestartTimer": 120,
+     "100.64.1.1.gracefulRestartInfo.timers.receivedRestartTimer": 120,
+     "100.64.1.1.gracefulRestartInfo.ipv4Unicast.timers.stalePathTimer": 360,
+     "100.64.1.1.minBtwnAdvertisementRunsTimerMsecs": 600000,
+     "100.64.1.1.bgpUpdateDelayTimerMsecs": 0,
+     "100.64.1.1.bgpUpdateDelayTimerMsecsRemaining": 0,
+     "100.64.1.1.addressFamilyInfo.ipv4Unicast.routeMapForIncomingAdvertisements": "ISP-IN",
+     "100.64.1.1.addressFamilyInfo.ipv4Unicast.routeMapForOutgoingAdvertisements": "ISP-OUT",
+     "100.64.1.1.lastResetTimerMsecs": 21000,
+     "100.64.1.1.connectRetryTimer": 30,
+     "100.64.1.1.estimatedRttInMsecs": 4,
+     "100.64.2.1.bgpTimerUpMsec": 17000,
+     "100.64.2.1.bgpTimerUpString": "00:00:17",
+     "100.64.2.1.bgpTimerUpEstablishedEpoch": 1796406503,
+     "100.64.2.1.bgpTimerLastRead": 2000,
+     "100.64.2.1.bgpTimerLastWrite": 2000,
+     "100.64.2.1.bgpInUpdateElapsedTimeMsecs": 15000,
+     "100.64.2.1.bgpTimerConfiguredHoldTimeMsecs": 9000,
+     "100.64.2.1.bgpTimerConfiguredKeepAliveIntervalMsecs": 3000,
+     "100.64.2.1.bgpTimerHoldTimeMsecs": 9000,
+     "100.64.2.1.bgpTimerKeepAliveIntervalMsecs": 3000,
+     "100.64.2.1.bgpTimerConfiguredConditionalAdvertisementsSec": 60,
+     "100.64.2.1.neighborCapabilities.addPath.ipv4Unicast.rxAdvertisedAndReceived": true,
+     "100.64.2.1.neighborCapabilities.addPath.ipv4Unicast.rxAdvertised": true,
+     "100.64.2.1.neighborCapabilities.pathsLimit.ipv4Unicast.advertisedAndReceived": true,
+     "100.64.2.1.neighborCapabilities.pathsLimit.ipv4Unicast.advertisedPathsLimit": 0,
+     "100.64.2.1.neighborCapabilities.multiprotocolExtensions.ipv4Unicast.advertisedAndReceived": true,
+     "100.64.2.1.neighborCapabilities.hostName.advHostName": "border",
+     "100.64.2.1.neighborCapabilities.hostName.advDomainName": "n/a",
+     "100.64.2.1.neighborCapabilities.linkLocalNextHop.advertised": false,
+     "100.64.2.1.neighborCapabilities.gracefulRestartRemoteTimerSec": 120,
+     "100.64.2.1.gracefulRestartInfo.timers.configuredRestartTimer": 120,
+     "100.64.2.1.gracefulRestartInfo.timers.receivedRestartTimer": 120,
+     "100.64.2.1.gracefulRestartInfo.ipv4Unicast.timers.stalePathTimer": 360,
+     "100.64.2.1.minBtwnAdvertisementRunsTimerMsecs": 0,
+     "100.64.2.1.bgpUpdateDelayTimerMsecs": 0,
+     "100.64.2.1.bgpUpdateDelayTimerMsecsRemaining": 0,
+     "100.64.2.1.addressFamilyInfo.ipv4Unicast.routeMapForIncomingAdvertisements": "ISP-IN",
+     "100.64.2.1.addressFamilyInfo.ipv4Unicast.routeMapForOutgoingAdvertisements": "ISP-OUT",
+     "100.64.2.1.lastResetTimerMsecs": 21000,
+     "100.64.2.1.connectRetryTimer": 30,
+     "100.64.2.1.estimatedRttInMsecs": 4
+    }
+   },
+   "show bgp ipv4 unicast summary": {
+    "rc": 0,
+    "keys": {
+     "peers.100.64.1.1.peerUptimeMsec": 17000,
+     "peers.100.64.2.1.peerUptimeMsec": 17000
+    }
+   }
+  }
+ }
+}
+PASSED
+
+======================== 2 passed in 293.84s (0:04:53) =========================

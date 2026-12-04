@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import secrets
 import shlex
 import shutil
 import subprocess
@@ -62,7 +63,8 @@ class ContainerLab:
     def __init__(self, topology: str | Path):
         self.topology = Path(topology).resolve()
         doc = yaml.safe_load(self.topology.read_text(encoding="utf-8"))
-        self.name: str = doc["name"]
+        self.base_name: str = doc["name"]
+        self.name: str = self.base_name      # set to a run-unique name by deploy()
         defaults = doc["topology"].get("defaults", {})
         self.nodes: dict[str, str] = {
             n: (spec or {}).get("image", defaults.get("image", ""))
@@ -89,8 +91,14 @@ class ContainerLab:
                 "images": dict(self.nodes)}
 
     # -- lifecycle -----------------------------------------------------------------
+    def _run_file(self) -> Path:
+        """Topology file handed to containerlab: the original, or a run-unique copy."""
+        if self.name == self.base_name:
+            return self.topology
+        return self.topology.with_name(f".{self.name}.clab.yml")
+
     def _clab(self, *args: str, timeout: int = 300) -> str:
-        cmd = [*_clab_cmd(), *args, "-t", str(self.topology)]
+        cmd = [*_clab_cmd(), *args, "-t", str(self._run_file())]
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout)
         except (OSError, subprocess.TimeoutExpired) as exc:
@@ -99,11 +107,28 @@ class ContainerLab:
             raise LabError(f"containerlab {' '.join(args)} failed: {proc.stderr[-2000:]}")
         return proc.stdout
 
-    def deploy(self) -> None:
+    def deploy(self, *, isolate: bool = True) -> None:
+        """Deploy the twin. By default under a name of its own (netproof-<random>): two
+        verifications on one host (CLI and MCP server, two agents) must never share
+        containers, or one redeploys or destroys the other's lab while it is observing.
+        The copy differs from the topology file only in its name, and the twin fingerprint
+        is still taken from the original file and its binds."""
+        self.name = f"{self.base_name}-{secrets.token_hex(4)}" if isolate else self.base_name
+        if isolate:
+            doc = yaml.safe_load(self.topology.read_text(encoding="utf-8"))
+            doc["name"] = self.name
+            self._run_file().write_text(yaml.safe_dump(doc, sort_keys=False),
+                                        encoding="utf-8")
         self._clab("deploy", "--reconfigure")
 
     def destroy(self) -> None:
-        self._clab("destroy", "--cleanup")
+        try:
+            self._clab("destroy", "--cleanup")
+        finally:
+            run_file = self._run_file()
+            if run_file != self.topology:
+                for leftover in (run_file, run_file.with_name(run_file.name + ".bak")):
+                    leftover.unlink(missing_ok=True)
 
     def images(self) -> dict[str, str]:
         return dict(self.nodes)

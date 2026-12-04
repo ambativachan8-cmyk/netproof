@@ -97,8 +97,13 @@ class FakeLab:
         self._after = after
         self._dryrun_ok = dryrun_ok
         self.calls: list[str] = []
+        self.name = "netproof-fake"
         self.configs = _boot_configs()
-        self.timers = {"dead": 40, "hold": 9}             # FRR default dead / lab BGP hold
+        # seconds: FRR default OSPF dead interval, lab BGP hold time, FRR default SPF
+        # throttle (initial delay, maximum hold time), lab MRAI towards the providers
+        # (LSA timers and the conditional-advertisement scan: FRR defaults)
+        self.timers = {"dead": 40, "hold": 9, "spf": 0, "spf_min": 0.05, "spf_max": 5,
+                       "lsa_interval": 5, "lsa_arrival": 1, "mrai": 0, "cond_adv": 60}
         self.timers_after_apply: dict[str, int] | None = None
 
     def images(self) -> dict[str, str]:
@@ -160,10 +165,19 @@ class FakeLab:
                 return {}
             return {"interfaces": {"eth1": {"timerDeadSecs": self.timers["dead"]},
                                    "eth2": {"timerDeadSecs": 40}}}
+        if command == "show ip ospf":
+            names = {"spf": "spfScheduleDelayMsecs", "spf_min": "holdtimeMinMsecs",
+                     "spf_max": "holdtimeMaxMsecs", "lsa_interval": "lsaMinIntervalMsecs",
+                     "lsa_arrival": "lsaMinArrivalMsecs"}
+            return {names[k]: v * 1000 for k, v in self.timers.items() if k in names}
         if command == "show bgp neighbors":
-            if "hold" not in self.timers:
-                return {}
-            return {"100.64.1.1": {"bgpTimerHoldTimeMsecs": self.timers["hold"] * 1000}}
+            if node != "border":
+                return {}                                    # no BGP on r1 and r2
+            names = {"hold": "bgpTimerHoldTimeMsecs", "mrai": "minBtwnAdvertisementRunsTimerMsecs"}
+            peer = {names[k]: v * 1000 for k, v in self.timers.items() if k in names}
+            if "cond_adv" in self.timers:
+                peer["bgpTimerConfiguredConditionalAdvertisementsSec"] = self.timers["cond_adv"]
+            return {"100.64.1.1": peer}
         if command == "show ip ospf neighbor":
             return copy.deepcopy(s["ospf"][node])
         if command.startswith("show ip route "):

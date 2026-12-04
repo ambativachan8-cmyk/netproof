@@ -54,6 +54,10 @@ def cmd_verify(args: argparse.Namespace) -> int:
         report = verify(change, intent, _lab(args), evidence_dir=args.evidence_dir,
                         keep_lab=args.keep_lab)
         _print_report(report)
+        if args.keep_lab and report["lab"]:
+            name = report["lab"]["name"]
+            print(f"   lab kept running as {name}: containerlab destroy -t "
+                  f"{Path(args.topology).parent / f'.{name}.clab.yml'} --cleanup")
         _audit(args, "verified", evidence_id=report["evidence_id"],
                change_sha256=change.sha256, verdict=report["verdict"], author=change.author)
         rows.append((change.id, report["verdict"], report["summary"]))

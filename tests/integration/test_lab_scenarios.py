@@ -50,7 +50,13 @@ def test_scenario_verdict(change_id, reports):
     report = _run(change_id)
     reports[change_id] = report
     assert report["verdict"] == EXPECTED[change_id], report["summary"]
-    assert not _by_status(report, "error"), report["summary"]
+    if EXPECTED[change_id] == "INCONCLUSIVE":
+        # Expected only where the verifier can't observe long enough: it must say so,
+        # and must not have reported anything else as broken.
+        errors = _by_status(report, "error")
+        assert errors == {("lab", "failure-detection-window")}, report["summary"]
+    else:
+        assert not _by_status(report, "error"), report["summary"]
 
 
 def test_good_change_observed_everything(reports):
@@ -139,5 +145,9 @@ def test_frr_indentation_is_not_a_boundary():
     try:
         lab.frr_apply("r1", "interface eth1\n ip prefix-list WALKUP seq 5 permit 10.0.0.0/8\n")
         assert "WALKUP" in lab.vtysh("r1", "show ip prefix-list WALKUP")
+        # D25: the same holds for a global `bgp` command under router bgp, which the gate
+        # allowed before (the head `bgp` was allowlisted, the second word wasn't).
+        lab.frr_apply("border", "router bgp 65001\n bgp route-map delay-timer 599\n")
+        assert "bgp route-map delay-timer 599" in lab.vtysh("border", "show running-config")
     finally:
         lab.destroy()

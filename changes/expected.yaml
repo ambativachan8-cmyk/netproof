@@ -14,3 +14,10 @@
 12-max-prefix-too-low: BLOCK
 13-passive-on-uplink: BLOCK
 14-deaggregate-export: BLOCK
+# Adversarial timer scenarios. In each one the settled network violates intent;
+# a timer in the change itself holds the violation back. INCONCLUSIVE where the timer is
+# longer than the twin will wait (120 s): the honest answer is "can't tell", never PASS.
+15-spf-delay-masks-path-shift: BLOCK
+16-spf-delay-beyond-window: INCONCLUSIVE
+17-mrai-delays-leak: INCONCLUSIVE
+18-mrai-delays-leak-observable: BLOCK

@@ -54,7 +54,7 @@ def production():
     doc["name"] = "netproof-prod"
     PROD.write_text(yaml.safe_dump(doc, sort_keys=False), encoding="utf-8")
     prod = ContainerLab(PROD)
-    prod.deploy()
+    prod.deploy(isolate=False)      # "production" keeps its name: authorize reads it by name
     try:
         yield prod
     finally:

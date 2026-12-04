@@ -170,9 +170,33 @@ def signature(obs: dict[str, Any], intent: Intent) -> str:
     return json.dumps([sessions, received, ospf, paths], sort_keys=True, default=str)
 
 
-# Longest failure-detection timer the twin will wait out. A change that sets longer timers
-# can't be verified here (it could hide a failure for hours) and is INCONCLUSIVE.
+# Longest timer the twin will wait out. A change that sets longer timers can't be verified
+# here (it could hide a failure for hours) and is INCONCLUSIVE.
 MAX_DETECTION_WINDOW = 120.0
+
+# Timers that decide how long a consequence of a change can stay invisible, by the names
+# FRR 10.7 uses in its JSON output, with the divisor that turns each into seconds.
+# - failure detection: a neighbor whose hellos or keepalives are now dropped stays up until
+#   the OSPF dead interval or the BGP hold time expires (D18);
+# - convergence delay: a route change waits for the OSPF SPF throttle (initial delay, and
+#   up to the maximum hold time under churn) and, towards a BGP peer, for the minimum
+#   route advertisement interval (MRAI, RFC 4271 9.2.1.1). A change can set these itself,
+#   so they are read after it is applied (D23).
+_TIMERS: list[tuple[str, str, set[str], int]] = [   # (command, label, JSON keys, divisor)
+    ("show ip ospf interface", "ospf-dead-interval", {"timerDeadSecs"}, 1),
+    ("show ip ospf", "ospf-spf-delay", {"spfScheduleDelayMsecs"}, 1000),
+    ("show ip ospf", "ospf-spf-min-holdtime", {"holdtimeMinMsecs"}, 1000),
+    ("show ip ospf", "ospf-spf-max-holdtime", {"holdtimeMaxMsecs"}, 1000),
+    ("show ip ospf", "ospf-lsa-min-interval", {"lsaMinIntervalMsecs"}, 1000),
+    ("show ip ospf", "ospf-lsa-min-arrival", {"lsaMinArrivalMsecs"}, 1000),
+    ("show bgp neighbors", "bgp-hold-time",
+     {"bgpTimerHoldTimeMsecs", "bgpTimerConfiguredHoldTimeMsecs"}, 1000),
+    ("show bgp neighbors", "bgp-mrai", {"minBtwnAdvertisementRunsTimerMsecs"}, 1000),
+]
+# BGP conditional advertisement (advertise-map) is re-evaluated by a scanner, every 60 s by
+# default. It counts only where configured; otherwise every verification would wait 60 s.
+_CONDITIONAL_ADV = ("bgp-conditional-advertisement",
+                    {"bgpTimerConfiguredConditionalAdvertisementsSec"}, 1)
 
 
 def _numbers(obj: Any, keys: set[str]) -> list[float]:
@@ -190,26 +214,39 @@ def _numbers(obj: Any, keys: set[str]) -> list[float]:
     return found
 
 
-def detection_window(lab: ContainerLab, intent: Intent) -> float:
-    """Longest failure-detection timer configured now (after the change): OSPF dead
-    interval and BGP hold time on the routers the intent observes, read live.
+def detection_window(lab: ContainerLab, intent: Intent) -> tuple[float, dict[str, Any]]:
+    """Longest failure-detection or convergence-delay timer configured now (after the
+    change), read live from every router the change may touch or the intent observes.
 
-    Some failures only appear when such a timer expires: an adjacency whose hellos are now
-    dropped (one-sided authentication, a passive or filtered interface) stays FULL until
-    the dead interval runs out. Observing for less than this would miss them."""
-    ospf_devices = sorted({a["device"] for a in (intent.get("ospf") or {}).get(
-        "adjacencies", [])})
-    bgp_devices = sorted({s["device"] for s in (intent.get("bgp") or {}).get(
-        "sessions", [])})
-    dead = [t for d in ospf_devices
-            for t in _numbers(lab.vtysh_json(d, "show ip ospf interface"), {"timerDeadSecs"})]
-    hold = [t / 1000 for d in bgp_devices
-            for t in _numbers(lab.vtysh_json(d, "show bgp neighbors"),
-                              {"bgpTimerHoldTimeMsecs", "bgpTimerConfiguredHoldTimeMsecs"})]
-    if (ospf_devices and not dead) or (bgp_devices and not hold):
-        raise LabError("could not read OSPF dead intervals / BGP hold times, so the "
-                       "failure-detection window is unknown")
-    return max(dead + hold)
+    Returns (seconds, the readings per device). Observing for less than this would miss
+    failures and route changes that the timers hold back: one-sided OSPF authentication
+    (dead interval), an SPF delay that holds a path shift, an MRAI that holds a leak.
+    A timer that must exist but can't be read raises LabError (fail closed)."""
+    ospf_devices = {a["device"] for a in (intent.get("ospf") or {}).get("adjacencies", [])}
+    bgp_devices = {s["device"] for s in (intent.get("bgp") or {}).get("sessions", [])}
+    readings: dict[str, Any] = {}
+    for device in sorted(ospf_devices | bgp_devices | set(intent.managed_devices)):
+        outputs: dict[str, Any] = {}
+        for command, label, keys, divisor in _TIMERS:
+            if command not in outputs:
+                outputs[command] = lab.vtysh_json(device, command)
+            values = _numbers(outputs[command], keys)
+            if values:
+                readings.setdefault(device, {})[label] = max(values) / divisor
+            elif device in (ospf_devices if "ospf" in command else bgp_devices):
+                raise LabError(f"could not read {label} from '{command}' on {device}, so "
+                               "the observation window is unknown")
+        if " advertise-map " in lab.running_config(device):
+            label, keys, divisor = _CONDITIONAL_ADV
+            values = _numbers(outputs["show bgp neighbors"], keys)
+            if not values:
+                raise LabError(f"could not read {label} on {device}, so the observation "
+                               "window is unknown")
+            readings.setdefault(device, {})[label] = max(values) / divisor
+    if not readings:
+        raise LabError("no failure-detection or convergence timers could be read")
+    window = max(v for timers in readings.values() for v in timers.values())
+    return window, readings
 
 
 def wait_for_convergence(

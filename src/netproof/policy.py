@@ -37,6 +37,17 @@ _SUB_ALLOWED: dict[str, set[str]] = {
     "route-map": {"match", "set", "on-match", "call", "continue", "description"},
 }
 _INTERFACE_IP = {"address", "ospf"}           # " ip ..." inside an interface block
+# " bgp ..." inside a router bgp block. FRR also has global `bgp ...` commands
+# (`bgp route-map delay-timer`, `bgp no-rib`, `bgp send-extra-data`, the list commands).
+# An indented one is retried in the parent block and runs as a global command, so the
+# second word is allowlisted too (D25).
+_BGP_ROUTER_SUB = {
+    "router-id", "log-neighbor-changes", "bestpath", "always-compare-med",
+    "deterministic-med", "default", "cluster-id", "ebgp-requires-policy", "network",
+    "graceful-restart", "fast-external-failover", "max-med", "reject-as-sets",
+    "enforce-first-as", "conditional-advertisement", "minimum-holdtime",
+    "suppress-duplicates", "listen", "confederation", "disable-ebgp-connected-route-check",
+}
 _SUB_FORBIDDEN = {
     "password", "enable", "username", "line", "hostname", "log", "service", "write", "copy",
     "debug", "do", "agentx", "frr", "vrf", "end",
@@ -75,6 +86,10 @@ def _check_sub(tokens: list[str], block: str | None) -> tuple[str | None, str | 
         rest = tokens[2:] if tokens[0] == "no" else tokens[1:]
         if not rest or rest[0] not in _INTERFACE_IP:
             return f"'ip {' '.join(rest[:1])}' is not allowed inside an interface block", block
+    if block == "bgp" and head == "bgp":
+        rest = tokens[2:] if tokens[0] == "no" else tokens[1:]
+        if not rest or rest[0] not in _BGP_ROUTER_SUB:
+            return f"'bgp {' '.join(rest[:2])}' is not allowed inside a bgp block", block
     if head == "address-family":
         return None, "bgp-af"
     if head == "exit-address-family":
