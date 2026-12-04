@@ -13,3 +13,6 @@ __pycache__/
 dist/
 build/
 .env
+
+# personal career documents (contain contact details; never committed)
+/career/

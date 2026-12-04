@@ -1,0 +1,46 @@
+name: lab-smoke
+
+# Deploy the twin, dump raw router state, tear down. A fast diagnostic (about 2 minutes) for
+# debugging the lab itself, separate from verification.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CLAB_VERSION: 0.83.0
+      CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install containerlab (pinned release, checksum verified)
+        run: |
+          deb="containerlab_${CLAB_VERSION}_linux_amd64.deb"
+          curl -fsSLo "$deb" "https://github.com/srl-labs/containerlab/releases/download/v${CLAB_VERSION}/${deb}"
+          echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
+          sudo dpkg -i "$deb"
+      - run: docker pull quay.io/frrouting/frr:10.7.1 && docker pull alpine:3.20
+      - run: sudo containerlab deploy -t lab/netproof.clab.yml
+      - name: Dump router state after 45s
+        run: |
+          sleep 45
+          for n in r1 r2 border isp-a isp-b; do
+            echo "=================== $n"
+            docker exec clab-netproof-$n vtysh -c "show bgp ipv4 unicast summary" -c "show ip ospf neighbor" -c "show ip route" || true
+          done
+          docker exec clab-netproof-isp-a vtysh -c "show bgp ipv4 unicast neighbors 100.64.1.0 routes json" || true
+          docker exec clab-netproof-r1 vtysh -c "show ip route 198.51.100.1 json" -c "show interface json" | head -c 3000 || true
+          docker exec clab-netproof-h1 ping -c 2 -W 2 198.51.100.1 || true
+          docker exec clab-netproof-border sh -c 'ls -la /etc/frr; cat /var/log/frr/*.log 2>/dev/null | tail -50' || true
+          docker logs clab-netproof-border 2>&1 | tail -40 || true
+          printf 'route-map ISP-OUT permit 20\n' > /tmp/c.conf && docker cp /tmp/c.conf clab-netproof-border:/tmp/c.conf
+          docker exec clab-netproof-border vtysh --dryrun --inputfile /tmp/c.conf; echo "dryrun rc=$?"
+          printf 'route-map BOGUS permit 20\n bogus command here\n' > /tmp/b.conf && docker cp /tmp/b.conf clab-netproof-border:/tmp/b.conf
+          docker exec clab-netproof-border vtysh --dryrun --inputfile /tmp/b.conf; echo "bad dryrun rc=$?"
+      - if: always()
+        run: sudo containerlab destroy -t lab/netproof.clab.yml --cleanup || true
