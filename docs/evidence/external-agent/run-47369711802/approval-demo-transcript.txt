@@ -1,0 +1,26 @@
+### 1. approve real CI evidence (attestation must come from main)
+approved change 07-prepend-without-match-repair sha256 69733bb962686e71687ccd010251fee35887d20994c9477dc208ec246d616a21
+valid until 2026-12-05T15:55:42+00:00: <tmp>/appr/07-prepend-without-match-repair-69733bb96268-20261204T155337Z.approval.json
+rc=0
+### 2. authorize the exact proposal from PR #1
+AUTHORIZED (single use): change 07-prepend-without-match-repair sha256 69733bb962686e71687ccd010251fee35887d20994c9477dc208ec246d616a21, approved by demo-approver
+rc=0
+### 3. reuse the same approval
+NOT AUTHORIZED:
+  approval was already used (single use)
+rc=4
+### 4. authorize a one-token edit of the change
+NOT AUTHORIZED:
+  change differs from the one that was approved
+  approval was already used (single use)
+rc=4
+### 5. approve forged evidence (BLOCK edited to PASS)
+REFUSED: no valid attestation from ambativachan8-cmyk/netproof on refs/heads/main for this evidence file
+rc=4
+### 5b. same forgery without the provenance check
+REFUSED:
+  re-evaluated verdict is not PASS
+rc=4
+### 6. audit log
+audit log ok: 4 entries, head 6e2b72ba61f8ccff573dd5cc6a93dadf9268d118ce9f214a8b06b0f429a822db
+rc=0

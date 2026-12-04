@@ -7,11 +7,14 @@ Current state, verified results and the next milestone are in `docs/STATE.md`. R
 ## Layout
 - `lab/`: containerlab topology plus FRR configs (5 routers, 2 hosts). Synthetic addressing only.
 - `intent/intent.yaml`: the human-owned definition of correct. The code never writes it.
+  `intent/approvers`: human-owned allowed-signers file (empty). Never add keys on anyone's behalf.
 - `changes/NN-*.yaml`: example changes. `changes/expected.yaml` holds hand-reasoned verdicts
   (the verifier never reads it).
 - `src/netproof/`: `model` (types, verdict rule), `policy` (pre-lab gate), `lab` (containerlab
   driver), `checks` (collect is live, evaluate is pure), `verify` (pipeline), `ai` and `repair`
-  (untrusted proposer), `mcp_server`, `cli`.
+  (untrusted proposer), `approval` (signed, evidence-bound human authorization), `audit`
+  (hash-chained log), `mcp_server`, `cli`.
+- `proposals/`: agent or human proposals arrive here as PRs (`proposal.yml`).
 - `tests/unit` runs anywhere (fakes are SYNTHETIC). `tests/integration` needs the live twin.
 
 ## Commands
@@ -24,7 +27,10 @@ Current state, verified results and the next milestone are in `docs/STATE.md`. R
 
 ## Non-negotiables (enforced by code and tests; keep it that way)
 - Fail closed: PASS needs evidence and zero fails or errors (`model.decide`). Never add a PASS shortcut.
-- No apply path to any real network. The MCP server has no apply tool.
+- No apply path to any real network. The MCP server has no apply, approve or authorize tool.
+- Never sign approvals as a real person. Demos use throwaway keys, labelled as such.
+- Policy gate: sub-commands are allowlisted per block (FRR ignores indentation, see D13).
+- CI: actions pinned to SHAs, deps hash-locked (`requirements-ci.txt`), images pinned by digest.
 - LLM output only ever becomes a `Change` that is re-verified. Never let model text reach a verdict.
 - New scenarios get an `expected.yaml` entry reasoned out by hand, never copied from tool output.
 - Never fabricate results, metrics or adoption. Evidence in `docs/evidence/` comes from real CI runs, with run URLs.

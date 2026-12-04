@@ -89,3 +89,50 @@ verification timed out as INCONCLUSIVE rather than passing, and a raw state dump
 routers now delete that route at deploy time, the lab equivalent of a management VRF. Two
 lessons: check forwarding, not just protocol state, and let fail-closed timeouts surface
 lab faults instead of masking them.
+
+## D13. The policy gate allowlists sub-commands per block (bypass found in v0.1.0)
+The v0.1.0 gate checked top-level statements against an allowlist but indented lines only
+against a denylist, on the assumption that indentation scopes a command. It doesn't in FRR: a
+line that doesn't match the current block is retried in the parent block.
+`test_frr_indentation_is_not_a_boundary` shows it on real FRR. An indented `ip prefix-list`
+inside an interface block creates the prefix-list. So `interface eth1` + `interface eth0` +
+`shutdown`, an indented `no router bgp 65001`, or `exit` into exec mode passed the gate (9 of
+10 adversarial snippets). The gate now tracks block nesting and allowlists the sub-command
+heads valid in each block. Change text must be printable ASCII plus `\n`, so the gate and
+FRR split lines the same way. Lesson: model the parser you are guarding, not the syntax you
+expect.
+
+## D14. Authorization is a signed human act bound to hashes, not a flag
+Rejected: an "approved: true" field, a PR merge as approval, or an approve tool on the MCP
+server. All of those can be produced by the same actor that wrote the change. An approval is
+an SSH signature (`ssh-keygen -Y`, the same mechanism git uses for commit signing; no new
+dependency, and asymmetric, so the verifying side holds no secret) over the change sha256,
+the intent sha256 and the twin fingerprint. Before signing, the verdict is re-derived from the
+raw router observations, so an edited verdict or edited results can't be approved.
+`authorize` is single use (recorded in the audit log) and refuses anything that has moved
+since.
+
+## D15. Stale-state protection = twin fingerprint + intent hash + expiry
+A PASS is only meaningful against the baseline it ran on. The fingerprint hashes the
+topology, every bound router config and the images, which are now pinned by digest. It is
+checked at the start and end of a run (a change mid-run means INCONCLUSIVE), when approving,
+and when authorizing. Evidence older than 24 h can't be approved, and approvals expire after
+24 h. Not covered: drift between the declared baseline and live production. That needs a
+production read, which is outside a lab-only project.
+
+## D16. Evidence provenance from Sigstore attestations, only from main
+Evidence files are plain JSON, so anyone can edit one. CI attests them with
+`actions/attest-build-provenance`, which is free for public repositories and recorded in the
+Rekor transparency log. `approve --provenance-repo` runs `gh attestation verify --source-ref
+refs/heads/main --deny-self-hosted-runners`, so evidence from a PR's own workflow run, which
+the PR could have modified, is never approvable.
+
+## D17. Agent proposals arrive as pull requests; trusted runs are dispatched from main
+`pull_request_target` would run the base branch's verifier automatically, but GitHub
+restricts it on public repositories by default (the first proposal run failed at startup),
+and relaxing that policy is the wrong trade. Instead, PR runs give fast, untrusted feedback,
+and a maintainer dispatches `proposal.yml` on `main` with the PR number. That run treats the
+PR's files as data and attests the evidence. This also answers whether NetProof needs its own
+strong model: it doesn't. An external agent (here Claude in Claude Code) proposed the repair
+for change 07, and NetProof verified it like any other change (PASS, run 47369711802). The
+in-repo repair loop stays as a measured, optional component.

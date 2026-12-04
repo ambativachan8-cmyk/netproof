@@ -17,13 +17,14 @@ An LLM can draft or repair changes, but its output is just another untrusted pro
 through the same gate. There is no path from model text to a verdict, and no tool that applies
 anything to a real network.
 
-## Results from a real CI run
+## Results from real CI runs
 
-Six example changes, each verified on a fresh twin in GitHub Actions
-([run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743),
-commit `415015a`). The raw evidence is committed in
-[`docs/evidence/ci-run-47346495743/`](docs/evidence/ci-run-47346495743/), and a unit test
-replays every file offline and must reproduce the recorded verdict.
+Every push verifies each example change on a fresh twin in GitHub Actions. The raw evidence
+of two runs is committed: [run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743)
+(v0.1.0, changes 01-06) and [run 47366323337](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47366323337)
+(changes 01-07, with twin fingerprints and Sigstore-attested evidence). A unit test replays
+every committed evidence file offline and must reproduce its verdict from the raw router
+output.
 
 | Change | Verdict | What the routers showed |
 |---|---|---|
@@ -33,10 +34,12 @@ replays every file offline and must reproduce the recorded verdict.
 | 04 remove the export policy towards isp-a | **BLOCK** | isp-a received nothing (RFC 8212 default deny); h1 lost its return path |
 | 05 inbound prefix-list without a final permit | **BLOCK** | the implicit deny dropped the default route; both Internet pings failed |
 | 06 edit the ISP's router | **BLOCK** | rejected by the policy gate before any lab was deployed (0.0 s) |
+| 07 prepend towards isp-b with a new route-map that has no `match` (unseen, new in v0.2) | **BLOCK** | isp-b received isp-a's `198.51.100.0/24` via `65001 65001 65001 65010`: the prepend worked and leaked |
 
 The verdicts match the hand-reasoned expectations in [`changes/expected.yaml`](changes/expected.yaml)
-(6/6). The same run passed 13/13 integration tests on fresh twins, including the MCP stdio
-end-to-end test.
+(7/7). Run 47366323337 also passed 16/16 integration tests on fresh twins, including MCP over
+stdio and a test showing that FRR executes a top-level statement hidden inside an interface
+block (see [Security](#secure-v02-evidence-bound-human-authorization)).
 
 ## AI in the loop: real runs
 
@@ -57,6 +60,43 @@ limits on the free runner. That cause is unconfirmed. GitHub Models, the first p
 choice, returned a plain `OK` stub instead of completions (see [D9](docs/decisions.md)).
 Evidence: [`docs/evidence/ai-repair/`](docs/evidence/ai-repair/). The proposals' verdicts are
 replayed offline by the unit tests too.
+
+## An external agent's repair, verified the normal way
+
+NetProof doesn't need its own powerful model: any agent can propose. Claude Opus 5.5
+(working in Claude Code) read the BLOCK evidence of the unseen change 07 and wrote one
+repair: keep the prepend, add `match ip address prefix-list PUBLIC`. It submitted the repair
+as [pull request #1](https://github.com/ambativachan8-cmyk/netproof/pull/1). A maintainer
+then ran `main`'s verifier against the PR, reading the PR's file as data
+([run 47369711802](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47369711802)).
+The result was **PASS, 17/17 checks**, and isp-b received only `203.0.113.0/24` via
+`65001 65001 65001`. This was one attempt by an external agent, not a measure of the
+autonomous loop above. The PR stays open, because merging is a human decision.
+Evidence: [`docs/evidence/external-agent/`](docs/evidence/external-agent/run-47369711802/).
+
+## Secure (v0.2): evidence-bound human authorization
+
+A PASS is evidence. Authorization is a separate, signed, human act, bound to exactly what was
+verified:
+
+```
+verify ----> evidence: change sha256 + intent sha256 + twin fingerprint (configs, image digests)
+               |        attested by CI (Sigstore, Rekor), only from refs/heads/main counts
+               v
+netproof approve   (human, SSH key)   re-derives the verdict from the raw router output,
+               |                      re-checks policy, refuses stale or unattested evidence
+               v
+netproof authorize (deployment gate)  signer in intent/approvers? same change byte for byte?
+                                      intent and twin unchanged? not expired? not used before?
+every step is appended to a hash-chained audit log (netproof audit-verify)
+```
+
+What was found and fixed along the way: **the v0.1.0 policy gate could be bypassed.** It only
+denylisted indented lines, but FRR retries a line that doesn't fit the current block in the
+parent block. So `interface eth1` followed by an indented `interface eth0` / `shutdown`, or an
+indented `no router bgp 65001`, slipped past the allowlist. 9 of 10 adversarial snippets got
+through. The gate now allowlists sub-commands per block, and a live test confirms the FRR
+behaviour. Details and limits are in [SECURITY.md](SECURITY.md).
 
 ## What the twin looks like
 
@@ -102,7 +142,8 @@ observe on the routers: BGP sessions, prefixes each ISP actually received,
 hop-by-hop FIB walk for each intent path, pings between hosts
    |
    v
-verdict + evidence JSON (every check, every raw router observation, change sha256)
+verdict + evidence JSON (every check, every raw router observation, change sha256,
+twin fingerprint) ---> human approval and authorization: see Secure (v0.2) above
 ```
 
 The checks are split into **collect** (talk to FRR) and **evaluate** (pure functions over the
@@ -119,6 +160,7 @@ logic is unit-tested without a lab.
 | 04 | Remove the outbound route-map "because it's redundant" | RFC 8212: no policy means nothing is advertised, so our aggregate is withdrawn | `exports-to-isp-a`: missing prefix |
 | 05 | Same filter as 01, without the final permit | A prefix-list's implicit deny drops every provider route, including the default | reachability + path |
 | 06 | "Fix" the leak by editing the ISP router | Edits the observer instead of our network | policy gate, before the lab is touched |
+| 07 | Prepend towards isp-b with a new route-map | The new map has no `match`, so it permits every route border holds | `exports-to-isp-b`: unexpected `198.51.100.0/24` |
 
 ## Run it
 
@@ -133,10 +175,12 @@ pytest -q && ruff check src tests
 example a GitHub Codespace or any Linux VM; about 1 to 2 minutes per change):
 
 ```bash
-docker pull quay.io/frrouting/frr:10.7.1 && docker pull alpine:3.20
 netproof verify changes/02-transit-route-leak.yaml   # exit 0 PASS, 1 BLOCK, 2 INCONCLUSIVE
 NETPROOF_LAB=containerlab pytest -m lab tests/integration
 ```
+
+Images are pinned by digest in [`lab/netproof.clab.yml`](lab/netproof.clab.yml), and
+containerlab pulls them.
 
 Every push runs both in GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)), and the
 evidence JSON is uploaded as a build artifact.
@@ -151,6 +195,24 @@ netproof repair changes/05-inbound-filter-implicit-deny.yaml
 netproof propose "Stop accepting RFC 1918 prefixes from our providers"
 ```
 
+**Agent proposals as pull requests.** Add `proposals/<id>.yaml` in a PR. The PR run gives
+fast, untrusted feedback. For evidence that can be approved, a maintainer runs
+*Actions → proposal → Run workflow* with the PR number, which runs `main`'s verifier on the
+PR's file as data and attests the evidence ([`proposal.yml`](.github/workflows/proposal.yml)).
+
+**Human authorization:**
+
+```bash
+gh run download RUN -n proposal-evidence -D ev/        # the attested evidence
+netproof approve ev/<evidence>.json --identity alice --key ~/.ssh/id_ed25519 \
+    --provenance-repo ambativachan8-cmyk/netproof      # attestation must come from main
+netproof authorize proposals/<id>.yaml approvals/<evidence>.approval.json   # single use
+netproof audit-verify
+```
+
+Approvers are listed in [`intent/approvers`](intent/approvers) (an `ssh-keygen`
+allowed-signers file, empty by default).
+
 In CI: *Actions → ai-repair → Run workflow* ([`ai-repair.yml`](.github/workflows/ai-repair.yml)).
 It starts a pinned Ollama release inside the runner, so the job needs no API key and costs
 nothing.
@@ -164,8 +226,8 @@ NETPROOF_LAB=containerlab netproof mcp          # stdio
 ```
 
 Tools: `get_intent`, `list_example_changes`, `check_policy_only`, `verify_change`,
-`get_evidence`. There is deliberately no apply tool. Without a live twin, `verify_change`
-returns INCONCLUSIVE.
+`get_evidence`. There is deliberately no apply, approve or authorize tool. Without a live
+twin, `verify_change` returns INCONCLUSIVE.
 
 ## Limitations (read these before trusting a PASS)
 
@@ -179,8 +241,12 @@ returns INCONCLUSIVE.
   can be attributed to the change. Fine for change review, not for inner-loop editing.
 - **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. The
   free local 7B model hasn't produced a passing fix yet (see the runs above).
-- **PASS is advice to a human reviewer, not an authorization.** Hash-bound approval and an
-  audit log are the next milestone.
+- **Authorization is bound to the repository's declared baseline, not live production.**
+  Before deploying, a real pipeline must also confirm that production still matches the
+  baseline (drift detection is on the roadmap).
+- **Approver keys are only as safe as where they live.** An agent running as the same OS
+  user can use an unprotected key file. Use an SSH agent with confirmation, or a hardware key.
+- **The audit log is tamper-evident, not tamper-proof.** Anchor its head hash elsewhere.
 
 ## Design decisions
 
@@ -193,11 +259,11 @@ access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 
 | Milestone | Scope |
 |---|---|
-| **Lite** (this release) | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI |
-| **Secure** | Hash-bound approvals (approve exactly the sha256 that passed), append-only audit log, prompt-injection scenario from a ticket, governance mapping |
+| **Lite** (v0.1.0) | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI |
+| **Secure** (v0.2.0) | Signed evidence-bound approvals, twin fingerprints and stale-state checks, attested evidence, hash-chained audit log, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning |
 | **Bench** | Scenario corpus with hand-labelled ground truth, repeated LLM runs with and without the gate, published raw results |
 | **Fabric** | EVPN-VXLAN spine-leaf twin with tenant isolation and failover checks, where FRR and Batfish support it |
-| Later | Batfish exhaustive pre-gate, NetBox as source of intent, multi-vendor (Nokia SR Linux), drift detection |
+| Later | Drift check against production before authorize, Batfish exhaustive pre-gate, NetBox as source of intent, multi-vendor (Nokia SR Linux) |
 
 ## Attribution
 

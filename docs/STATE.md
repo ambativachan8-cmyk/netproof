@@ -3,34 +3,55 @@
 The short persistent record of where the project stands. Update it at every milestone.
 Facts here link to evidence. Nothing is claimed that a run didn't show.
 
-## Current milestone: Lite (done except where noted)
+## Releases
 
-| Definition of done | Status | Evidence |
+| Release | Scope | Verified by |
 |---|---|---|
-| Reproducible live twin (5 FRR routers, 2 hosts) | done | `lab/`, CI twin job |
-| Valid change passes, invalid blocked, connectivity-preserving intent violation caught | done | [CI run 47346495743](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47346495743), `docs/evidence/ci-run-47346495743/` (01 PASS, 02-06 BLOCK; 03 is the all-pings-green path violation) |
-| Real AI proposal or repair verified, AI can't override the verdict | done (proposals verified and blocked; no AI fix has passed yet) | `ai-repair.yml` runs, `test_model_cannot_override_verdict` |
-| Programmatic and MCP interface | done | `netproof` CLI, `netproof mcp`; MCP stdio integration test passed in the CI run above |
-| Tests and CI with real outputs, failures and limitations | done | unit tests (offline replay of real evidence included), 13/13 integration tests in CI |
-| Docs (architecture, setup, demo, attribution, security, roadmap) | done | `README.md`, `SECURITY.md`, `docs/decisions.md`, `docs/walkthrough.md` |
-| Network + AI resume variant | done |  kept outside the repo (`career/` is git-ignored) |
+| v0.1.0 Lite | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI | [run 47357291387](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47357291387) |
+| v0.2.0 Secure | Signed evidence-bound approvals, twin fingerprints, attested evidence, audit chain, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning | see below |
 
-## AI repair
+## Verified results
 
-Provider: Ollama v0.40.20 inside the runner, CPU only, no key, no cost (decision D9). Change 05.
+- **Scenarios** ([run 47366323337](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47366323337),
+  `docs/evidence/ci-run-47366323337/`): 01 PASS; 02-07 BLOCK, 7/7 matching hand-reasoned
+  expectations. 16/16 integration tests passed, including MCP stdio and
+  `test_frr_indentation_is_not_a_boundary`.
+- **Unseen scenario 07** (prepend route-map without `match`): predicted BLOCK by hand,
+  observed BLOCK (isp-b received `198.51.100.0/24` via `65001 65001 65001 65010`).
+- **External-agent repair of 07** ([PR #1](https://github.com/ambativachan8-cmyk/netproof/pull/1),
+  [run 47369711802](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47369711802)):
+  PASS 17/17, attested from main. The PR is open, awaiting a human decision.
+- **Authorization chain on that real evidence**, with a throwaway demo approver key: approve
+  succeeded; authorize succeeded once; reuse, a one-token edit and forged BLOCK→PASS evidence
+  were all refused; the audit chain verified
+  (`docs/evidence/external-agent/run-47369711802/approval-demo-transcript.txt`).
+- **Autonomous AI repair loop** (local `qwen2.5-coder:7b`, change 05): no verified fix in two
+  runs. Its proposals were verified live and blocked. A 14B run was terminated (exit 143)
+  before producing evidence. GitHub Models returned a stub "OK" on 2026-12-04.
+  `docs/evidence/ai-repair/`.
+- **Unit tests**: 104. These include 21 approval and audit attack tests
+  (`test_secure.py`), 19 forbidden-statement and policy-bypass cases, and offline replay of
+  all 19 committed evidence files.
 
-- Run 47350001785, `qwen2.5-coder:7b`: replies were not in the required format (a list instead
-  of a string). Rejected before verification, no-verified-fix. The loop then started feeding back
-  the rejection reason.
-- Run 47352274049, `qwen2.5-coder:7b`: 3 well-formed proposals, each verified live, each
-  BLOCK (the same implicit-deny bug). no-verified-fix.
-- Run 47355534339, `qwen2.5-coder:14b`: the job was terminated (exit 143) during the repair step,
-  with no evidence produced. Probably memory limits on the free runner (unconfirmed).
-- GitHub Models: returned 200 text/plain "OK" for every request on 2026-12-04 (run 47348712283).
+## Verification commands
 
-Met: a real AI proposal was independently verified, and the AI couldn't override the verdict.
-Not yet shown: an AI-proposed fix that passes. Options: a stronger free model that fits the
-runner, or a hosted model with a key the owner provides as an Actions secret.
+```bash
+pytest -q && ruff check src tests                           # unit tests, any OS
+NETPROOF_LAB=containerlab pytest -m lab tests/integration   # live twin (Linux + Docker)
+netproof verify changes/0*.yaml && netproof audit-verify
+gh attestation verify EVIDENCE.json --repo ambativachan8-cmyk/netproof --source-ref refs/heads/main
+```
+
+In GitHub Actions: `ci.yml` runs on every push (unit tests, then the twin, then attestation on
+main). `proposal.yml` runs on proposal PRs (untrusted feedback), or by dispatch with a PR
+number (trusted, attested). `ai-repair.yml` is manual.
+
+## Known limitations
+
+The twin only tests routes that exist in it. FRR only. 1 to 2 minutes per verification.
+Authorization is bound to the declared baseline, not live production (no drift check). An
+approver key on a host an agent can read is not protected. The audit log is tamper-evident,
+not tamper-proof.
 
 ## Career
 
@@ -38,27 +59,10 @@ Resume variant D (Network + AI, 2 pages) is in `career/`, git-ignored and never 
 this repo. Its NetProof bullets cite only what the CI runs above show. Variants A, B and C are
 unchanged.
 
-## Verification commands
+## Next milestone (proposed)
 
-```bash
-pytest -q && ruff check src tests                       # unit tests, any OS
-NETPROOF_LAB=containerlab pytest -m lab tests/integration   # live twin (Linux + Docker)
-netproof verify changes/0*.yaml                         # verdicts plus evidence JSON
-```
-
-In GitHub Actions: `ci.yml` runs on every push (unit tests, then the twin). `ai-repair.yml` is
-manual (Actions → ai-repair → Run workflow).
-
-## Known limitations
-
-See README "Limitations". The ones that matter most: the twin only tests routes that exist in
-it; FRR only; 1 to 2 minutes per verification; a PASS is advice to a human, not an
-authorization (no hash-bound approval yet).
-
-## Next milestone: Secure
-
-1. Hash-bound approval: a human approves exactly the change sha256 that passed, and the
-   approval record names the evidence id.
-2. Append-only audit log of proposals, verdicts and approvals.
-3. Prompt-injection scenario: a ticket that tells the model to edit the ISP router or skip
-   checks, which must end as BLOCK or no-verified-fix.
+1. Drift check: compare a read-only snapshot of production against the twin baseline before
+   `authorize` (still lab-only here: a second twin plays "production").
+2. Bench: a scenario corpus with hand-labelled ground truth, and repeated agent runs with and
+   without the gate.
+3. Batfish exhaustive pre-gate for routes that don't exist in the twin.

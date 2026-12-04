@@ -87,6 +87,28 @@ exhaustive checks run before the expensive live ones.
 behaviour (it's FRR only), timers in production, and anything not described by intent. A PASS
 is evidence for a human approver, not an authorization.
 
+**Why isn't a PASS enough to deploy?** A PASS says the twin, as defined at that moment,
+behaved correctly with that exact text. Authorization has to bind to all three: the change
+hash, the intent hash and the twin fingerprint. It has to come from someone other than the
+proposer (an SSH signature from a key in `intent/approvers`), and it has to be single use. Change
+any of them and `authorize` refuses. That's decision D14.
+
+**How do you know the evidence wasn't edited?** Two independent checks. `approve` re-derives
+the verdict from the raw router JSON instead of reading the `verdict` field. With
+`--provenance-repo`, it also requires a Sigstore attestation, made by a workflow on `main`, for
+that exact file. A forged BLOCK→PASS file fails both (see
+`docs/evidence/external-agent/run-47369711802/approval-demo-transcript.txt`).
+
+**Does NetProof need its own LLM?** No. Any agent can propose; NetProof only verifies. Claude,
+working as an external agent, repaired the unseen change 07 through a pull request, and the
+base branch's verifier passed it (D17). The in-repo repair loop is optional and measured
+separately. With a local 7B model it hasn't produced a passing fix.
+
+**What did you get wrong?** The v0.1.0 policy gate assumed indentation scopes FRR commands.
+It doesn't: FRR retries an unmatched line in the parent block, so 9 of 10 adversarial
+snippets passed the gate. The fix allowlists sub-commands per block, and a live test now
+demonstrates the FRR behaviour (D13).
+
 ## 4. Debugging story worth telling
 The first CI run never produced a healthy baseline. A raw state dump showed that OSPF and BGP
 were perfect, but every router had a *kernel* default route out of the containerlab management
@@ -105,5 +127,7 @@ so a broken lab shows up as INCONCLUSIVE instead of a false PASS.
 | `src/netproof/verify.py` | Pipeline orchestration, fail-closed handling, evidence file |
 | `src/netproof/ai.py` | OpenAI-compatible client, prompts with untrusted wrapping, proposal parsing |
 | `src/netproof/repair.py` | Bounded repair loop (max 3); outcome read only from verdicts |
-| `src/netproof/mcp_server.py` | MCP tools for agents. No apply tool |
+| `src/netproof/approval.py` | Signed, evidence-bound approvals; stale-state and single-use checks |
+| `src/netproof/audit.py` | Hash-chained, append-only audit log |
+| `src/netproof/mcp_server.py` | MCP tools for agents. No apply, approve or authorize tool |
 | `src/netproof/cli.py` | `netproof verify / policy / repair / propose / mcp` |

@@ -11,7 +11,7 @@ a human can turn a verified change into an authorized one.
 | `intent/intent.yaml` | Yes (human-owned, code-reviewed) | Defines correctness. Never written by NetProof or the model. |
 | `intent/approvers` | Yes (human-owned) | `ssh-keygen` allowed-signers file: the only keys whose approvals count. Lists nobody by default. |
 | Change documents (human or AI) | No | Schema-validated and size-limited. Policy gate first: managed devices only, blast-radius limits, per-block statement allowlist, printable ASCII and newlines only, protected mgmt interface. |
-| Proposal pull requests | No | `proposal.yml` verifies them with the **base branch's** verifier, intent and twin. PR files are read as data and never executed. A PR that touches anything outside `proposals/*.yaml` fails. |
+| Proposal pull requests | No | A PR run gives untrusted feedback only, because a PR controls its own workflow file. For evidence that can be approved, a maintainer dispatches `proposal.yml` on `main` with the PR number: `main`'s verifier, intent and twin read the PR's files as data, refuse a PR that touches anything outside `proposals/*.yaml`, and attest the evidence. `netproof approve --provenance-repo` accepts only attestations from `refs/heads/main` on GitHub-hosted runners. (`pull_request_target` is avoided: GitHub restricts it on public repositories by default.) |
 | LLM output | No | Parsed into a change document; only `title`, `rationale` and `devices` are read; then verified like any other change. |
 | Ticket text, device output shown to the LLM | No | Wrapped in `<untrusted>` tags, and attempts to close the wrapper are neutralised. Defence in depth only. |
 | Evidence files | No (until checked) | Before an approval is signed, the verdict is re-derived from the raw router observations, the change hash is recomputed, and policy is re-checked against the current intent. Provenance can be required with a GitHub attestation (`--provenance-repo`). |
@@ -45,7 +45,8 @@ a human can turn a verified change into an authorized one.
 2. A human runs `netproof approve EVIDENCE --identity ID --key KEY --provenance-repo
    OWNER/REPO`. It refuses unless the evidence re-evaluates to PASS from its raw
    observations, the twin and intent haven't changed since, the evidence is under 24 h old,
-   and (with `--provenance-repo`) `gh attestation verify` confirms that CI produced the file.
+   and (with `--provenance-repo`) `gh attestation verify` confirms that a workflow on
+   `refs/heads/main` produced the file, on a GitHub-hosted runner.
    The approval is signed with the approver's SSH key (`ssh-keygen -Y sign`, namespace
    `netproof-approval`) and expires after 24 h by default.
 3. The deployment side runs `netproof authorize CHANGE APPROVAL`. It refuses if the
