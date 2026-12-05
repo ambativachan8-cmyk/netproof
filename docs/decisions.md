@@ -365,6 +365,18 @@ A no-op passes the twin. The scenario rationales give away the diagnosis. So:
 Rejected: an LLM judge for goal completion. It would put model text back on the verdict
 path.
 
+Correction after the first run (47512599787): two goal checks were too weak, and two of
+the local model's "verified fixes" were not fixes.
+- The prepend check looked only at isp-b, and the model prepended towards both ISPs.
+- The filter check matched config text, and the model's filter accepted every route.
+
+The twin can't observe that filter, because no simulated provider announces those ranges
+(D3). So the filter goal is now scored by `goalpolicy.py`, a small model of FRR's
+prefix-list and route-map semantics evaluated on sample prefixes. Anything outside the
+model fails the goal. The prepend goal also checks isp-a. Results were re-scored from the
+recorded evidence, and the step-summary number was superseded. Lesson: a goal check is
+code too, and it needs the same adversarial reading as the verifier.
+
 ## D31. Readable reports are re-derived, never copied
 `netproof report EVIDENCE.json` renders one evidence file as Markdown for people who
 won't read JSON. The verdict on the page is recomputed from the raw router output in the

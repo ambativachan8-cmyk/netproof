@@ -1,0 +1,55 @@
+{
+  "task": "edge-max-prefix-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "c0778a63017902880adfb3f8c584ba5e527aac5b6a9f1521cf85ff223a0c9f77",
+      "evidence_id": "bench-edge-max-prefix-repair-ai-r1-c0778a630179-20261205T110954Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-edge-max-prefix-repair-16fc6c28d608-20261205T110624Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: bgp-session/border-isp-a, bgp-export/exports-to-isp-a, path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet",
+      "duration_s": 102.2,
+      "change_sha256": "16fc6c28d608dcf82e6d5a7ec4fcc07eb253498b341b4643cbf14f2d756927dc"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-edge-max-prefix-repair-ai-r1",
+          "title": "Protect border with a maximum-prefix limit on the isp-a session",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "The original change failed because the maximum-prefix limit was too low, causing the BGP session to go idle. This new change increases the limit to 100, which should allow the session to stay established while still protecting against prefix overload.",
+          "devices": {
+            "border": "router bgp 65001\n address-family ipv4 unicast\n  neighbor 100.64.1.1 maximum-prefix 100\n exit-address-family\n"
+          },
+          "sha256": "c0778a63017902880adfb3f8c584ba5e527aac5b6a9f1521cf85ff223a0c9f77"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Protect border with a maximum-prefix limit on the isp-a session\",\n  \"rationale\": \"The original change failed because the maximum-prefix limit was too low, causing the BGP session to go idle. This new change increases the limit to 100, which should allow the session to stay established while still protecting against prefix overload.\",\n  \"devices\": {\n    \"border\": \"router bgp 65001\\n address-family ipv4 unicast\\n  neighbor 100.64.1.1 maximum-prefix 100\\n exit-address-family\\n\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-max-prefix-repair-ai-r1-c0778a630179-20261205T110954Z",
+        "verdict": "PASS",
+        "summary": "all 17 checks passed",
+        "duration_s": 95.9,
+        "change_sha256": "c0778a63017902880adfb3f8c584ba5e527aac5b6a9f1521cf85ff223a0c9f77"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "verified-fix",
+    "approval": "PENDING HUMAN REVIEW: the fix passed verification; apply only change sha256 c0778a63017902880adfb3f8c584ba5e527aac5b6a9f1521cf85ff223a0c9f77 after approval"
+  }
+}

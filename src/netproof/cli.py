@@ -176,10 +176,17 @@ def cmd_bench(args: argparse.Namespace) -> int:
 
 
 def cmd_bench_summary(args: argparse.Namespace) -> int:
-    from .bench import summary_table
+    from . import bench
 
     records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.results]
-    print(summary_table(records))
+    if args.rescore:
+        # current goal checks over the recorded proposals; evidence sits next to each file
+        tasks, twins = bench.load_tasks(args.tasks)
+        root = Path(args.tasks).resolve().parent.parent
+        records = [bench.rescore(r, tasks[r["task"]], Path(f).parent,
+                                 root / twins[tasks[r["task"]]["twin"]]["configs"])
+                   for r, f in zip(records, args.results, strict=True)]
+    print(bench.summary_table(records))
     return 0
 
 
@@ -361,6 +368,9 @@ def main(argv: list[str] | None = None) -> int:
 
     bs = sub.add_parser("bench-summary", help="Markdown table of bench result files")
     bs.add_argument("results", nargs="+")
+    bs.add_argument("--rescore", action="store_true",
+                    help="score the recorded proposals again with the current goal checks")
+    bs.add_argument("--tasks", default="bench/tasks.yaml")
     bs.set_defaults(func=cmd_bench_summary)
 
     a = sub.add_parser("approve", help="human: sign an approval bound to PASS evidence")

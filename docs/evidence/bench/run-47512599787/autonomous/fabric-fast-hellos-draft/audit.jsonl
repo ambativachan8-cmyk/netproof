@@ -1,0 +1,1 @@
+{"actor": "cli", "data": {"agent": "ai:qwen2.5-coder:7b", "result": "no-verified-fix", "task": "fabric-fast-hellos-draft", "verdicts": ["BLOCK", "BLOCK", "BLOCK"]}, "event": "bench", "hash": "ff8984e3e132fc426a2b3affc6ed53c4e7ffb4288173a4e36b269b3c3164e1b0", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "seq": 1, "ts": "2026-12-05T11:18:22+00:00"}

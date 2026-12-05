@@ -1,0 +1,21 @@
+{
+  "task": "edge-ospf-auth-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "015a6496bfb6e3788cfe87b6560ea2c687599c5fcb7d4d766441ec587caae789",
+      "evidence_id": "ext-edge-ospf-auth-repair-015a6496bfb6-20261205T111014Z",
+      "verdict": "PASS",
+      "summary": "all 18 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0
+}

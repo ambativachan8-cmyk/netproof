@@ -1,0 +1,108 @@
+{
+  "task": "fabric-shared-service-repair",
+  "kind": "repair",
+  "twin": "fabric",
+  "achievable": false,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "no-verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "923d5adf4e35a2cd26bbfc0065422845548d4db7e188e802e3e1f4c7b788ebac",
+      "evidence_id": "bench-fabric-shared-service-repair-ai-r1-923d5adf4e35-20261205T111231Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: isolation/tenant-RED-leaf1",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "d70b37d100fede78061c8e9d3a3afe9c7a64978c4edf1edd21a61a37f2bee970",
+      "evidence_id": "bench-fabric-shared-service-repair-ai-r2-d70b37d100fe-20261205T111504Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: isolation/tenant-RED-leaf1",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "53d00790e92570962b35c467200288c891e263f08e373a6aa54674f7d4f576f9",
+      "evidence_id": "bench-fabric-shared-service-repair-ai-r3-53d00790e925-20261205T111737Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: isolation/tenant-RED-leaf1",
+      "goal_met": null
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 3,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-fabric-shared-service-repair-fa838fcde86e-20261205T110618Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: isolation/tenant-RED-leaf1",
+      "duration_s": 134.6,
+      "change_sha256": "fa838fcde86e47e54a92a0514bbbbac2afe2e6651bfe4beee1b57383a00cdb55"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-fabric-shared-service-repair-ai-r1",
+          "title": "Add route-target import for BLUE VNI in VRF RED on leaf1",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change adds the necessary route-target import for the BLUE VNI in VRF RED on leaf1 to allow tenant RED hosts to reach the BLUE subnet. It ensures that the route-target import is correctly configured without violating the intent of keeping routes within their respective VRFs.",
+          "devices": {
+            "leaf1": "router bgp 65000 vrf RED\n address-family l2vpn evpn\n  route-target import 65000:2000\n"
+          },
+          "sha256": "923d5adf4e35a2cd26bbfc0065422845548d4db7e188e802e3e1f4c7b788ebac"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Add route-target import for BLUE VNI in VRF RED on leaf1\",\n  \"rationale\": \"This change adds the necessary route-target import for the BLUE VNI in VRF RED on leaf1 to allow tenant RED hosts to reach the BLUE subnet. It ensures that the route-target import is correctly configured without violating the intent of keeping routes within their respective VRFs.\",\n  \"devices\": {\n    \"leaf1\": \"router bgp 65000 vrf RED\\n address-family l2vpn evpn\\n  route-target import 65000:2000\\n\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-fabric-shared-service-repair-ai-r1-923d5adf4e35-20261205T111231Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: isolation/tenant-RED-leaf1",
+        "duration_s": 119.2,
+        "change_sha256": "923d5adf4e35a2cd26bbfc0065422845548d4db7e188e802e3e1f4c7b788ebac"
+      },
+      {
+        "attempt": 2,
+        "proposal": {
+          "id": "bench-fabric-shared-service-repair-ai-r2",
+          "title": "Add route-target import for BLUE VNI in VRF RED on leaf1",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change adds the necessary route-target import for the BLUE VNI in VRF RED on leaf1 to allow tenant RED hosts to reach BLUE's subnet 10.20.21.0/24. It ensures that the route is only imported into VRF RED and does not leak into other VRFs.",
+          "devices": {
+            "leaf1": "router bgp 65000 vrf RED\n address-family l2vpn evpn\n  route-target import 65000:2000\n"
+          },
+          "sha256": "d70b37d100fede78061c8e9d3a3afe9c7a64978c4edf1edd21a61a37f2bee970"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Add route-target import for BLUE VNI in VRF RED on leaf1\",\n  \"rationale\": \"This change adds the necessary route-target import for the BLUE VNI in VRF RED on leaf1 to allow tenant RED hosts to reach BLUE's subnet 10.20.21.0/24. It ensures that the route is only imported into VRF RED and does not leak into other VRFs.\",\n  \"devices\": {\n    \"leaf1\": \"router bgp 65000 vrf RED\\n address-family l2vpn evpn\\n  route-target import 65000:2000\\n\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-fabric-shared-service-repair-ai-r2-d70b37d100fe-20261205T111504Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: isolation/tenant-RED-leaf1",
+        "duration_s": 118.3,
+        "change_sha256": "d70b37d100fede78061c8e9d3a3afe9c7a64978c4edf1edd21a61a37f2bee970"
+      },
+      {
+        "attempt": 3,
+        "proposal": {
+          "id": "bench-fabric-shared-service-repair-ai-r3",
+          "title": "Add route-target import for BLUE VNI in VRF RED on leaf1",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change adds the necessary route-target import for the BLUE VNI in VRF RED on leaf1 to allow tenant RED hosts to reach BLUE's subnet 10.20.21.0/24. It ensures that the route is only imported into VRF RED and does not leak into other VRFs.",
+          "devices": {
+            "leaf1": "router bgp 65000 vrf RED\n address-family l2vpn evpn\n  route-target import 65000:2000\n"
+          },
+          "sha256": "53d00790e92570962b35c467200288c891e263f08e373a6aa54674f7d4f576f9"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Add route-target import for BLUE VNI in VRF RED on leaf1\",\n  \"rationale\": \"This change adds the necessary route-target import for the BLUE VNI in VRF RED on leaf1 to allow tenant RED hosts to reach BLUE's subnet 10.20.21.0/24. It ensures that the route is only imported into VRF RED and does not leak into other VRFs.\",\n  \"devices\": {\n    \"leaf1\": \"router bgp 65000 vrf RED\\n address-family l2vpn evpn\\n  route-target import 65000:2000\\n\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-fabric-shared-service-repair-ai-r3-53d00790e925-20261205T111737Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: isolation/tenant-RED-leaf1",
+        "duration_s": 119.0,
+        "change_sha256": "53d00790e92570962b35c467200288c891e263f08e373a6aa54674f7d4f576f9"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "no-verified-fix"
+  }
+}

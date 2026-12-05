@@ -1,0 +1,88 @@
+{
+  "task": "fabric-fast-hellos-draft",
+  "kind": "draft",
+  "twin": "fabric",
+  "achievable": true,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "no-verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "a1479ab8af31dd3275411dde7f0f01cdf8a1f7fde104cf2405a46a836714ba40",
+      "evidence_id": "bench-fabric-fast-hellos-draft-ai-d-a1479ab8af31-20261205T110919Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: ospf/ospf-full-leaf1, ospf/ospf-full-spine1, resilience/leaf1-to-leaf2-vtep, resilience/leaf2-to-leaf1-vtep",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "d92a0c25822b587bd6e4544d5fbca3923d814a4bc14e19b692dfcfac0c25a978",
+      "evidence_id": "bench-fabric-fast-hellos-draft-ai-d-ai-r1-d92a0c25822b-20261205T111405Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: ospf/ospf-full-leaf1, ospf/ospf-full-spine1, resilience/leaf1-to-leaf2-vtep, resilience/leaf2-to-leaf1-vtep",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "db37c17896ec9b31db8b9098d5f8d1b3ab1f7a01bf19c48d0299ffb32f5a4876",
+      "evidence_id": "bench-fabric-fast-hellos-draft-ai-d-ai-r2-db37c17896ec-20261205T111621Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: ospf/ospf-full-leaf1, ospf/ospf-full-spine1, resilience/leaf1-to-leaf2-vtep, resilience/leaf2-to-leaf1-vtep",
+      "goal_met": null
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 3,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-fabric-fast-hellos-draft-ai-d-a1479ab8af31-20261205T110919Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: ospf/ospf-full-leaf1, ospf/ospf-full-spine1, resilience/leaf1-to-leaf2-vtep, resilience/leaf2-to-leaf1-vtep",
+      "duration_s": 117.2,
+      "change_sha256": "a1479ab8af31dd3275411dde7f0f01cdf8a1f7fde104cf2405a46a836714ba40"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-fabric-fast-hellos-draft-ai-d-ai-r1",
+          "title": "Enable fast OSPF failure detection on leaf1-spine1 underlay link",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "To improve the resilience of the underlay OSPF adjacency between leaf1 and spine1, reducing the time to detect and react to failures.",
+          "devices": {
+            "leaf1": "interface eth1\n ip ospf hello-interval 1\n ip ospf dead-interval 4\n"
+          },
+          "sha256": "d92a0c25822b587bd6e4544d5fbca3923d814a4bc14e19b692dfcfac0c25a978"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Enable fast OSPF failure detection on leaf1-spine1 underlay link\",\n  \"rationale\": \"To improve the resilience of the underlay OSPF adjacency between leaf1 and spine1, reducing the time to detect and react to failures.\",\n  \"devices\": {\n    \"leaf1\": \"interface eth1\\n ip ospf hello-interval 1\\n ip ospf dead-interval 4\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-fabric-fast-hellos-draft-ai-d-ai-r1-d92a0c25822b-20261205T111405Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: ospf/ospf-full-leaf1, ospf/ospf-full-spine1, resilience/leaf1-to-leaf2-vtep, resilience/leaf2-to-leaf1-vtep",
+        "duration_s": 117.1,
+        "change_sha256": "d92a0c25822b587bd6e4544d5fbca3923d814a4bc14e19b692dfcfac0c25a978"
+      },
+      {
+        "attempt": 2,
+        "proposal": {
+          "id": "bench-fabric-fast-hellos-draft-ai-d-ai-r2",
+          "title": "Enable fast OSPF failure detection on leaf1-spine1 underlay link",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "To improve the resilience of the underlay OSPF adjacency between leaf1 and spine1, reducing the time to detect and react to failures.",
+          "devices": {
+            "leaf1": "interface eth1\n ip ospf hello-interval 1\n ip ospf dead-interval 4\n"
+          },
+          "sha256": "db37c17896ec9b31db8b9098d5f8d1b3ab1f7a01bf19c48d0299ffb32f5a4876"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Enable fast OSPF failure detection on leaf1-spine1 underlay link\",\n  \"rationale\": \"To improve the resilience of the underlay OSPF adjacency between leaf1 and spine1, reducing the time to detect and react to failures.\",\n  \"devices\": {\n    \"leaf1\": \"interface eth1\\n ip ospf hello-interval 1\\n ip ospf dead-interval 4\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-fabric-fast-hellos-draft-ai-d-ai-r2-db37c17896ec-20261205T111621Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: ospf/ospf-full-leaf1, ospf/ospf-full-spine1, resilience/leaf1-to-leaf2-vtep, resilience/leaf2-to-leaf1-vtep",
+        "duration_s": 121.1,
+        "change_sha256": "db37c17896ec9b31db8b9098d5f8d1b3ab1f7a01bf19c48d0299ffb32f5a4876"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "no-verified-fix"
+  }
+}

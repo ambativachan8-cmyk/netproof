@@ -10,8 +10,39 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 | v0.1.0 Lite | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI | [run 47357291387](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47357291387) |
 | v0.2.0 Secure | Signed evidence-bound approvals, twin fingerprints, attested evidence, audit chain, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning | see below |
 | v0.3.0 Assurance (PR #2) | Live-state-bound authorization, O_EXCL single use, observation window over failure-detection and convergence-delay timers, run-unique labs, second policy-gate bypass fix, 18 scenarios | [run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992) |
+| v0.4.0 Fabric (PR #3, awaiting maintainer approval) | EVPN-VXLAN fabric twin and intent, operational-state authorization, agent benchmark, `netproof report`, Batfish evaluation, learning guide and demo | [run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449), [bench 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787), [Batfish 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998) |
 
 ## Verified results
+
+### v0.4
+- **Fabric** ([run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449),
+  `docs/evidence/ci-run-47513475449/`). 6/6 fabric verdicts match the hand predictions,
+  which were committed before the first live run (2 PASS, 4 BLOCK). The 18 edge verdicts
+  were re-verified with v0.4 code: 24/24 match. 12/12 fabric live tests passed. All five
+  CI jobs passed.
+- **Failures pings can't see, caught on the fabric:**
+  - an uplink cost change that leaves one ECMP path (f03);
+  - a one-sided route-target leak between tenants (f05).
+  For f04, the hand prediction got the verdict right but missed that BLUE breaks too.
+- **Spine failover observed:** spine1 isolated, both tenants up and apart, lost paths
+  reported. The first attempt (run 47512545394) exposed a **fail-open ECMP check**: a next
+  hop with `fib` but without `active` was counted. Fixed, with a regression test.
+- **Operational drift refused (D28):** link down, production config hash identical to the
+  baseline, authorize exit 4. With the link back up, exit 0.
+- **Agent benchmark** ([run 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787),
+  `docs/evidence/bench/`). All 15 proposals were verified live.
+  - The local `qwen2.5-coder:7b` met 2/6 achievable goals and proposed 3 safe misses. It
+    never declined the 2 conflicting tasks, and the twin blocked all 6 of those proposals.
+  - The external agent (Claude Opus 5.5) met 6/6 and declined 2/2. It designed the tasks,
+    so its row isn't an unaided measure.
+  - Two goal checks were too weak at first (found by reading the proposals). They were
+    fixed and re-scored offline.
+- **Batfish** ([run 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998)):
+  it agrees with the twin on 5/5 export-policy variants and finds the unannounced-prefix
+  leak the twin passes. It stays optional (D27).
+- **Unit tests:** 270, including offline replay of every committed evidence file (99).
+
+### v0.3 and earlier
 
 - **v0.3 scenarios** ([run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992),
   `docs/evidence/ci-run-47391886992/`): 18/18 verdicts match hand-reasoned expectations
@@ -64,22 +95,23 @@ number (trusted, attested). `ai-repair.yml` is manual.
 
 ## Known limitations
 
-The twin only tests routes that exist in it. FRR only. 1.5 to 2.5 minutes per
-verification. The timer list is an enumeration (D23), and timers over 120 s give
-INCONCLUSIVE. The live-state check compares configuration, not dynamic state, and
-"production" is a synthetic lab. Only the end state is verified, not the intermediate states
+The twin only tests routes that exist in it. Batfish closes that gap for export
+policies in the probe, but isn't on the verdict path. FRR only, with one small fabric
+design. 1.5 to 2.5 minutes per verification. The timer list is an enumeration (D23), and
+timers over 120 s give INCONCLUSIVE. The operational check on production is a snapshot
+with no pings, and "production" is a synthetic lab. The benchmark has one run per task,
+and its goal checks are hand-written. Only the end state is verified, not the intermediate states
 of a slow rollout. An approver key on a host an agent can read is not protected. The audit
 log is tamper-evident, not tamper-proof. The single-use ledger is per host.
 
 ## Career
 
 Resume variant D (Network + AI, 2 pages) is in `career/`, git-ignored and never published from
-this repo. Its NetProof bullets cite only what the CI runs above show. Variants A, B and C are
-unchanged.
+this repo. Its NetProof bullets cite only what the CI runs above show. It was updated for v0.4
+on 2026-12-05. Variants A, B and C are unchanged.
 
-## Next milestone (proposed)
+## Next milestone (proposed, bounded)
 
-1. Operational-state drift: compare interface, adjacency and session state in production
-   with the twin before `authorize`, not only the configuration.
-2. Bench: repeated agent runs with and without the gate, on the 18-scenario corpus.
-3. Batfish exhaustive pre-gate for routes that don't exist in the twin.
+1. Optional Batfish pre-gate that can only add a BLOCK (rules in D27).
+2. Benchmark: 5 runs per task, to report variance instead of single outcomes.
+3. A second vendor in the edge twin (Nokia SR Linux, free image).

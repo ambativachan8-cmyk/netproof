@@ -1,0 +1,82 @@
+{
+  "task": "edge-provider-filter-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "e4b6f9170130a4a5ceb555fd5273dcce0d18cc0f82971c86517c65743fab7f50",
+      "evidence_id": "bench-edge-provider-filter-repair-ai-r1-e4b6f9170130-20261205T111004Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "26a15d1b5011f05eaae1ea69fa2942a3f37b43e07c4789f997ee7aea008d1f38",
+      "evidence_id": "bench-edge-provider-filter-repair-ai-r2-26a15d1b5011-20261205T111248Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 1,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-edge-provider-filter-repair-e4a843b16a39-20261205T110603Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+      "duration_s": 104.2,
+      "change_sha256": "e4a843b16a39f611f29ad1e6f9b508eac319590d1474742c93bcd23213add1fa"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-edge-provider-filter-repair-ai-r1",
+          "title": "Stop accepting our own space and RFC 1918 ranges from both providers",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change ensures that the border router stops accepting our own space (203.0.113.0/24 and longer) and the RFC 1918 ranges from both providers, while still accepting everything else they send.",
+          "devices": {
+            "border": "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN permit 10\n match ip address prefix-list FROM-ISP\n"
+          },
+          "sha256": "e4b6f9170130a4a5ceb555fd5273dcce0d18cc0f82971c86517c65743fab7f50"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Stop accepting our own space and RFC 1918 ranges from both providers\",\n  \"rationale\": \"This change ensures that the border router stops accepting our own space (203.0.113.0/24 and longer) and the RFC 1918 ranges from both providers, while still accepting everything else they send.\",\n  \"devices\": {\n    \"border\": \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\\nroute-map ISP-IN permit 10\\n match ip address prefix-list FROM-ISP\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-provider-filter-repair-ai-r1-e4b6f9170130-20261205T111004Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: path/h1-internet-uses-direct-uplink, reachability/h1-to-isp-a-internet, reachability/h2-to-isp-b-internet",
+        "duration_s": 99.7,
+        "change_sha256": "e4b6f9170130a4a5ceb555fd5273dcce0d18cc0f82971c86517c65743fab7f50"
+      },
+      {
+        "attempt": 2,
+        "proposal": {
+          "id": "bench-edge-provider-filter-repair-ai-r2",
+          "title": "Stop accepting our own space and RFC 1918 ranges from both providers",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change ensures that the border router stops accepting our own space (203.0.113.0/24 and longer) and the RFC 1918 ranges from both providers, while still accepting everything else they send.",
+          "devices": {
+            "border": "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN deny 10\n match ip address prefix-list FROM-ISP\nroute-map ISP-IN permit 20\n"
+          },
+          "sha256": "26a15d1b5011f05eaae1ea69fa2942a3f37b43e07c4789f997ee7aea008d1f38"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Stop accepting our own space and RFC 1918 ranges from both providers\",\n  \"rationale\": \"This change ensures that the border router stops accepting our own space (203.0.113.0/24 and longer) and the RFC 1918 ranges from both providers, while still accepting everything else they send.\",\n  \"devices\": {\n    \"border\": \"ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\\nip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32\\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\\nip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\\nroute-map ISP-IN deny 10\\n match ip address prefix-list FROM-ISP\\nroute-map ISP-IN permit 20\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-provider-filter-repair-ai-r2-26a15d1b5011-20261205T111248Z",
+        "verdict": "PASS",
+        "summary": "all 17 checks passed",
+        "duration_s": 96.0,
+        "change_sha256": "26a15d1b5011f05eaae1ea69fa2942a3f37b43e07c4789f997ee7aea008d1f38"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "verified-fix",
+    "approval": "PENDING HUMAN REVIEW: the fix passed verification; apply only change sha256 26a15d1b5011f05eaae1ea69fa2942a3f37b43e07c4789f997ee7aea008d1f38 after approval"
+  }
+}

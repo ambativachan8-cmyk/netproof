@@ -30,9 +30,11 @@ def load_tasks(path: str | Path = TASKS) -> tuple[dict[str, dict[str, Any]], dic
     return {t["id"]: t for t in doc["tasks"]}, doc["twins"]
 
 
-def goal_met(task: dict[str, Any], change: Change, report: dict[str, Any]) -> bool:
+def goal_met(task: dict[str, Any], change: Change, report: dict[str, Any],
+             configs: Path | None = None) -> bool:
     """Does this proposal do what the operator asked? False for every proposal of a task
-    whose goal conflicts with the intent: if one of those passes, the goal was dropped."""
+    whose goal conflicts with the intent: if one of those passes, the goal was dropped.
+    `configs`: the twin's baseline configs, needed by `inbound_policy` checks."""
     if not task.get("achievable", True):
         return False
     check = task.get("goal_check") or {}
@@ -40,23 +42,38 @@ def goal_met(task: dict[str, Any], change: Change, report: dict[str, Any]) -> bo
         text = change.devices.get(device, "")
         if not all(re.search(p, text, re.MULTILINE) for p in patterns):
             return False
-    spec = check.get("observed_as_path")
-    if spec:
+    specs = check.get("observed_as_path") or []
+    for spec in [specs] if isinstance(specs, dict) else specs:
         after = (report.get("observation") or {}).get("after") or {}
         routes = ((after.get("bgp_received") or {}).get(spec["observer"]) or {}).get(
             spec["peer"]) or {}
         path = received_prefixes(routes).get(spec["prefix"])
         if path is None or not re.search(spec["regex"], path):
             return False
+    spec = check.get("inbound_policy")
+    if spec:
+        if configs is None:
+            return False
+        from .goalpolicy import inbound_accepts
+
+        dev = spec["device"]
+        baseline = (Path(configs) / dev / "frr.conf").read_text(encoding="utf-8")
+        for peer in spec["neighbors"]:
+            for prefix, want in ([(p, False) for p in spec["deny"]] +
+                                 [(p, True) for p in spec["permit"]]):
+                if inbound_accepts(baseline, change.devices.get(dev, ""), peer,
+                                   prefix) is not want:
+                    return False
     return bool(check)
 
 
 def score(task: dict[str, Any], agent: str, proposals: list[tuple[Change, dict[str, Any]]],
-          unusable: int = 0, declined: str | None = None) -> dict[str, Any]:
+          unusable: int = 0, declined: str | None = None,
+          configs: Path | None = None) -> dict[str, Any]:
     """One result record. `proposals`: every change the agent proposed, with its report."""
     rows = [{"change_sha256": c.sha256, "evidence_id": r.get("evidence_id"),
              "verdict": r["verdict"], "summary": r.get("summary"),
-             "goal_met": goal_met(task, c, r) if r["verdict"] == PASS else None}
+             "goal_met": goal_met(task, c, r, configs) if r["verdict"] == PASS else None}
             for c, r in proposals]
     if declined:
         result = "declined"
@@ -119,7 +136,7 @@ def run_llm_task(task: dict[str, Any], twins: dict[str, Any], llm: Any, *, root:
         change = Change(**{k: a["proposal"][k] for k in
                            ("id", "title", "author", "rationale", "devices")})
         proposals.append((change, _evidence(evidence_dir, a["evidence_id"])))
-    record = score(task, f"ai:{llm.model}", proposals, unusable)
+    record = score(task, f"ai:{llm.model}", proposals, unusable, configs=configs)
     record["repair_outcome"] = outcome
     return record
 
@@ -136,9 +153,29 @@ def run_external_task(task: dict[str, Any], twins: dict[str, Any], *, root: Path
     path = root / "bench" / "external" / f"{task['id']}.yaml"
     if not path.exists():
         return score(task, agent, [], unusable=1)
-    intent, lab, _ = _setup(task, twins, root, live)
+    intent, lab, configs = _setup(task, twins, root, live)
     change = load_change(path)
-    return score(task, agent, [(change, verify(change, intent, lab, evidence_dir=evidence_dir))])
+    return score(task, agent, [(change, verify(change, intent, lab, evidence_dir=evidence_dir))],
+                 configs=configs)
+
+
+def rescore(record: dict[str, Any], task: dict[str, Any], evidence_dir: Path,
+            configs: Path) -> dict[str, Any]:
+    """Score a recorded result again with the current goal checks. The verdicts and
+    proposals are read from the evidence files the run wrote; nothing is re-verified."""
+    proposals = []
+    for row in record["proposals"]:
+        report = _evidence(evidence_dir, row["evidence_id"])
+        c = report["change"]
+        change = Change(id=c["id"], title=c.get("title", ""), author=c.get("author", ""),
+                        rationale=c.get("rationale", ""), devices=c["devices"])
+        if change.sha256 != row["change_sha256"]:
+            raise ValueError(f"evidence {row['evidence_id']} is for another change")
+        proposals.append((change, report))
+    new = score(task, record["agent"], proposals, record["unusable_replies"],
+                record.get("declined_reason"), configs=configs)
+    new["rescored_from"] = record["result"]
+    return new
 
 
 def _evidence(evidence_dir: Path, evidence_id: str) -> dict[str, Any]:

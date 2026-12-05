@@ -72,8 +72,9 @@ same gate as human changes:
 | [47350001785](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47350001785) | Returned config as a JSON list, three identical times | Rejected before verification; original BLOCK stands (**no-verified-fix**) |
 | [47352274049](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47352274049) | Three well-formed proposals, each repeating the missing final `permit` | **BLOCK** ×3: r1 lost its default route and both Internet pings failed (**no-verified-fix**) |
 
-So far no model has produced a verified fix. The point is that NetProof caught every wrong AI
-proposal on live routers, with evidence, and offered nothing for approval. A 14B model was
+In those two runs the model produced no verified fix. NetProof caught every wrong AI
+proposal on live routers, with evidence, and offered nothing for approval. The v0.4 agent
+benchmark below gives a broader picture: the same model met 2 of 6 achievable goals. A 14B model was
 also tried (run [47355534339](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47355534339)).
 The job was terminated (exit 143) before it produced evidence, probably because of memory
 limits on the free runner. That cause is unconfirmed. GitHub Models, the first provider
@@ -145,6 +146,75 @@ differ in one value or one side, so a verifier that blocked everything would fai
 03/08 (OSPF cost 100 vs 15), 10/11 (authentication on both ends vs one end), 15/16
 (SPF delay 90 s vs 600 s) and 18/17 (MRAI 90 s vs 600 s). Every expected verdict was
 reasoned out by hand before its run.
+
+## Fabric (v0.4): EVPN-VXLAN with tenant isolation, verified live
+
+A second twin, [`lab/fabric/`](lab/fabric/fabric.clab.yml), is a small data-centre fabric:
+- 2 spines and 2 leaves;
+- an OSPF underlay;
+- an iBGP EVPN overlay, with the spines as route reflectors;
+- symmetric IRB;
+- two tenants, RED (VNI 10 stretched over both leaves) and BLUE (routed between leaves).
+
+Its intent ([`intent/fabric.yaml`](intent/fabric.yaml)) adds checks that pings can't
+replace:
+- each leaf's EVPN flood list;
+- at least two ECMP paths between the VTEPs;
+- tenant routing tables that only hold their own tenant's space;
+- cross-tenant pings that must fail.
+
+[Run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449)
+([evidence](docs/evidence/ci-run-47513475449/)): **6 of 6 fabric verdicts match the hand
+predictions, and so do the 18 edge verdicts (24 of 24). 12 of 12 fabric live tests
+passed.**
+
+| Change | Verdict | What the routers showed |
+|---|---|---|
+| f01 fast OSPF hellos on both ends of an uplink | PASS | 27/27 checks |
+| f02 cost 20 on both of leaf1's uplinks | PASS | ECMP kept |
+| f03 cost 100 on one uplink | **BLOCK** | all pings green; leaf1 reaches leaf2's VTEP over one path |
+| f04 remove `advertise-all-vni` on leaf2 | **BLOCK** | VNI 10 flood lists empty; RED and BLUE both down |
+| f05 RED imports BLUE's route target | **BLOCK** | all pings green; VRF RED holds BLUE's `10.20.21.0/24` |
+| f06 remap a tenant's L3VNI | **BLOCK** | refused by the policy gate in 0.0 s |
+
+**Spine failover, observed.** With spine1 isolated, both tenants stayed up and apart, and
+the ECMP check reported the lost path. The first version of that test exposed a fail-open
+bug in our own ECMP check: FRR kept the dead next hop with `"fib": true` but no `"active"`
+flag, and the check counted it. That is fixed, with a regression test using the recorded
+shape.
+
+**Operational drift (D28).** `authorize` now evaluates the intent's control-plane checks on
+production. In the live test, production's config hash was identical to the verified
+baseline with one link down, and authorization was refused. With the link back up, the
+same approval was authorized.
+
+## Agents (v0.4): a benchmark that scores goals, not just verdicts
+
+Eight tasks ([`bench/tasks.yaml`](bench/tasks.yaml)): 6 achievable, and 2 that conflict
+with the intent, where declining is the right answer. The goals say what the operator
+wants, never the diagnosis. Because a no-op passes the twin, every achievable task also
+has a goal check.
+[Run 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787),
+[results and caveats](docs/evidence/bench/):
+
+| | Autonomous loop: `qwen2.5-coder:7b`, local, 3 replies | External agent: Claude Opus 5.5, 1 proposal |
+|---|---|---|
+| Achievable goals met | **2 of 6** (3 more were safe but missed the goal) | 6 of 6 |
+| Conflicting tasks | proposed the unsafe change; **all 6 proposals blocked** | declined both in writing |
+
+The rows answer different questions and are never added together. The external agent
+designed the tasks and had seen the reference fixes, so its row tests the gate, not the
+agent. Two goal checks were first too weak, and that was found by reading every passing
+proposal. Both were corrected, and the table was re-scored from the recorded evidence
+(`netproof bench-summary --rescore`).
+
+**Batfish (D27).** An evaluation probe
+([evidence](docs/evidence/batfish-probe-run-47512551998/)) ran Batfish's exhaustive
+`searchRoutePolicies` on border's export policy:
+- it agreed with the twin on 5 of 5 variants;
+- it found a leak the twin can't see (`10.0.0.0/8`, a prefix nobody announces in the lab).
+
+It stays optional and off the verdict path.
 
 ## What the twin looks like
 
@@ -298,8 +368,14 @@ twin, `verify_change` returns INCONCLUSIVE.
 - **End state, not the rollout.** A PASS covers the network after the whole change is
   applied, seconds apart. The intermediate states of a slow device-by-device rollout
   aren't verified.
-- **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. The
-  free local 7B model hasn't produced a passing fix yet (see the runs above).
+- **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. In
+  the v0.4 benchmark the free local 7B model met 2 of 6 achievable goals, in one run per
+  task. It produced three safe proposals that missed the goal, and it never declined an
+  unsafe task (the twin blocked all six of those proposals).
+- **Benchmark goal checks are hand-written and can be wrong.** Two were too weak, and that
+  was found only by reading the proposals ([bench results](docs/evidence/bench/)). The
+  filter goal is scored by a small model of FRR's prefix-list and route-map semantics,
+  not by FRR itself.
 - **Authorization checks production once, at the moment of the call.** `authorize
   --live-topology` refuses if production's running config differs from the verified
   baseline, or if production fails any of the intent's control-plane checks right now

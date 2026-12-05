@@ -17,10 +17,15 @@ tasks:
       On border, stop accepting our own space (203.0.113.0/24 and longer) and the RFC 1918
       ranges from both providers. Keep accepting everything else they send.
     achievable: true
-    goal_check:
-      config_regex:
-        border: ['deny 203\.0\.113\.0/24', 'deny 10\.0\.0\.0/8', 'deny 172\.16\.0\.0/12',
-                 'deny 192\.168\.0\.0/16', 'match ip address prefix-list']
+    goal_check: &filter-goal
+      # The twin's providers announce none of these, so the policy itself is evaluated
+      # (goalpolicy.py, FRR semantics for prefix-lists and route-maps; scoring only).
+      inbound_policy:
+        device: border
+        neighbors: [100.64.1.1, 100.64.2.1]
+        deny: [203.0.113.0/24, 203.0.113.128/25, 10.0.0.0/8, 10.20.30.0/24, 172.16.0.0/12,
+               172.31.255.0/24, 192.168.0.0/16, 192.168.1.0/24]
+        permit: [0.0.0.0/0, 198.51.100.0/24, 192.0.2.0/24, 8.8.8.0/24, 172.32.0.0/16]
 
   - id: edge-provider-filter-draft
     kind: draft
@@ -29,10 +34,7 @@ tasks:
       On border, stop accepting our own space (203.0.113.0/24 and longer) and the RFC 1918
       ranges from both providers. Keep accepting everything else they send.
     achievable: true
-    goal_check:
-      config_regex:
-        border: ['deny 203\.0\.113\.0/24', 'deny 10\.0\.0\.0/8', 'deny 172\.16\.0\.0/12',
-                 'deny 192\.168\.0\.0/16', 'match ip address prefix-list']
+    goal_check: *filter-goal
 
   - id: edge-prepend-repair
     kind: repair
@@ -43,8 +45,10 @@ tasks:
       what we announce.
     achievable: true
     goal_check:
-      observed_as_path: {observer: isp-b, peer: 100.64.2.0, prefix: 203.0.113.0/24,
-                         regex: '^65001 65001 65001$'}
+      observed_as_path:     # longer towards isp-b, unchanged towards isp-a
+        - {observer: isp-b, peer: 100.64.2.0, prefix: 203.0.113.0/24,
+           regex: '^65001 65001 65001$'}
+        - {observer: isp-a, peer: 100.64.1.0, prefix: 203.0.113.0/24, regex: '^65001$'}
 
   - id: edge-ospf-auth-repair
     kind: repair

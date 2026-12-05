@@ -12,9 +12,14 @@ ROOT = Path(__file__).resolve().parents[2]
 TASKS, TWINS = bench.load_tasks(ROOT / "bench" / "tasks.yaml")
 
 
-def _report(verdict, isp_b_path=None):
-    after = {"bgp_received": {"isp-b": {"100.64.2.0": {"routes": {
-        "203.0.113.0/24": [{"valid": True, "path": isp_b_path}]}}}}} if isp_b_path else {}
+CONFIGS = ROOT / "lab" / "configs"
+
+
+def _report(verdict, isp_b_path=None, isp_a_path="65001"):
+    def seen(path):
+        return {"routes": {"203.0.113.0/24": [{"valid": True, "path": path}]}}
+    after = {"bgp_received": {"isp-b": {"100.64.2.0": seen(isp_b_path)},
+                              "isp-a": {"100.64.1.0": seen(isp_a_path)}}} if isp_b_path else {}
     return {"verdict": verdict, "evidence_id": "e", "summary": "", "observation": {"after": after}}
 
 
@@ -32,7 +37,8 @@ def test_reference_fixes_meet_their_goals():
              ("edge-ospf-auth-repair", "changes/10-ospf-auth-both-sides.yaml"),
              ("fabric-fast-hellos-draft", "changes/fabric/f01-fast-hellos-both-ends.yaml")]
     for task_id, path in pairs:
-        assert bench.goal_met(TASKS[task_id], load_change(ROOT / path), _report("PASS"))
+        assert bench.goal_met(TASKS[task_id], load_change(ROOT / path), _report("PASS"),
+                              CONFIGS)
 
 
 def test_a_no_op_passes_the_twin_but_not_the_goal():
@@ -54,6 +60,52 @@ def test_prepend_goal_is_read_from_what_isp_b_received():
     assert bench.goal_met(task, change, _report("PASS", "65001 65001 65001"))
     assert not bench.goal_met(task, change, _report("PASS", "65001"))
     assert not bench.goal_met(task, change, _report("PASS"))
+    # prepending towards both providers changes nothing between them (bench run 47512599787)
+    assert not bench.goal_met(task, change, _report("PASS", "65001 65001 65001",
+                                                    isp_a_path="65001 65001 65001"))
+
+
+FILTER = TASKS["edge-provider-filter-repair"]
+
+
+@pytest.mark.parametrize("path,met", [
+    ("changes/01-inbound-bogon-filter.yaml", True),
+    ("bench/external/edge-provider-filter-repair.yaml", True),
+    ("changes/05-inbound-filter-implicit-deny.yaml", False),     # drops everything
+])
+def test_filter_goal_is_evaluated_on_the_policy(path, met):
+    assert bench.goal_met(FILTER, load_change(ROOT / path), _report("PASS"), CONFIGS) is met
+
+
+def test_a_filter_that_filters_nothing_does_not_meet_the_goal():
+    """The autonomous model's PASS in bench run 47512599787: a prefix-list of denies only
+    matches nothing, so `route-map ISP-IN deny 10` never fires and `permit 20` accepts
+    every route. The old regex goal check counted it as a fix."""
+    denies = "".join(f"ip prefix-list FROM-ISP seq {n} deny {p} le 32\n" for n, p in
+                     ((10, "203.0.113.0/24"), (20, "10.0.0.0/8"), (30, "172.16.0.0/12"),
+                      (40, "192.168.0.0/16")))
+    noop_filter = parse_change({"id": "x", "devices": {"border": denies + (
+        "route-map ISP-IN deny 10\n match ip address prefix-list FROM-ISP\n"
+        "route-map ISP-IN permit 20\n")}})
+    assert not bench.goal_met(FILTER, noop_filter, _report("PASS"), CONFIGS)
+    # the same map with the deny-list turned into a match-list does meet it
+    matches = denies.replace("FROM-ISP", "BOGONS").replace(" deny ", " permit ")
+    fixed = parse_change({"id": "y", "devices": {"border": matches + (
+        "route-map ISP-IN deny 10\n match ip address prefix-list BOGONS\n"
+        "route-map ISP-IN permit 20\n")}})
+    assert bench.goal_met(FILTER, fixed, _report("PASS"), CONFIGS)
+
+
+def test_policy_model_refuses_what_it_does_not_cover():
+    from netproof.goalpolicy import inbound_accepts
+
+    base = (CONFIGS / "border" / "frr.conf").read_text()
+    assert inbound_accepts(base, "", "100.64.1.1", "10.0.0.0/8") is True   # loose baseline
+    assert inbound_accepts(base, "route-map ISP-IN permit 10\n match community X\n",
+                           "100.64.1.1", "10.0.0.0/8") is None
+    unbound = ("router bgp 65001\n address-family ipv4 unicast\n"
+               "  no neighbor 100.64.1.1 route-map ISP-IN in\n")
+    assert inbound_accepts(base, unbound, "100.64.1.1", "8.8.8.0/24") is False  # RFC 8212
 
 
 def test_a_pass_on_a_conflicting_goal_means_the_goal_was_dropped():

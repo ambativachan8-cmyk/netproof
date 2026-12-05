@@ -1,0 +1,21 @@
+{
+  "task": "edge-prepend-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "e6312ab8acb0c7c2fe8a28c0e3f95338c292525cbfe50f90b996f4cf81371e0f",
+      "evidence_id": "ext-edge-prepend-repair-e6312ab8acb0-20261205T110840Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0
+}

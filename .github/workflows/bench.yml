@@ -144,4 +144,7 @@ jobs:
           path: results
           pattern: bench-*
       - run: |
-          netproof bench-summary results/*/bench-result-*.json | tee -a "$GITHUB_STEP_SUMMARY"
+          # autonomous artifacts also hold ollama.log, so their files sit under evidence/
+          shopt -s nullglob
+          files=(results/*/bench-result-*.json results/*/evidence/bench-result-*.json)
+          netproof bench-summary "${files[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

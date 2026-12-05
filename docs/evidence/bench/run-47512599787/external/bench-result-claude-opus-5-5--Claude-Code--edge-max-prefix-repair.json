@@ -1,0 +1,21 @@
+{
+  "task": "edge-max-prefix-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "74b4564c55211fc1d8fcf88e2c17033ccb87f6f5a2245a9c7ba4140fd012d136",
+      "evidence_id": "ext-edge-max-prefix-repair-74b4564c5521-20261205T111149Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0
+}

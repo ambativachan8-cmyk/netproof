@@ -1,0 +1,56 @@
+{
+  "task": "edge-ospf-auth-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "51634ba3902b2342c325f07198ccef5eb4fd89cd58941c74d9f6dc8eb214aaf3",
+      "evidence_id": "bench-edge-ospf-auth-repair-ai-r1-51634ba3902b-20261205T110913Z",
+      "verdict": "PASS",
+      "summary": "all 18 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-edge-ospf-auth-repair-e1a40377fbe3-20261205T110555Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: ospf/ospf-full-r1, ospf/ospf-full-border, path/h1-internet-uses-direct-uplink",
+      "duration_s": 107.1,
+      "change_sha256": "e1a40377fbe3c75558b9a8f6728bf212c1b7acbd03ed8bc6774e273c063362a3"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-edge-ospf-auth-repair-ai-r1",
+          "title": "Enable OSPF MD5 authentication on the r1-border link",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "The original change failed because OSPF adjacency was not established due to MD5 authentication. This proposal ensures OSPF adjacency is established before enabling MD5 authentication.",
+          "devices": {
+            "r1": "interface eth1\n ip ospf network point-to-point\n ip ospf cost 10\n ip ospf authentication message-digest\n ip ospf message-digest-key 1 md5 lab-only-key\n",
+            "border": "interface eth1\n ip ospf network point-to-point\n ip ospf cost 10\n ip ospf authentication message-digest\n ip ospf message-digest-key 1 md5 lab-only-key\n"
+          },
+          "sha256": "51634ba3902b2342c325f07198ccef5eb4fd89cd58941c74d9f6dc8eb214aaf3"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Enable OSPF MD5 authentication on the r1-border link\",\n  \"rationale\": \"The original change failed because OSPF adjacency was not established due to MD5 authentication. This proposal ensures OSPF adjacency is established before enabling MD5 authentication.\",\n  \"devices\": {\n    \"r1\": \"interface eth1\\n ip ospf network point-to-point\\n ip ospf cost 10\\n ip ospf authentication message-digest\\n ip ospf message-digest-key 1 md5 lab-only-key\",\n    \"border\": \"interface eth1\\n ip ospf network point-to-point\\n ip ospf cost 10\\n ip ospf authentication message-digest\\n ip ospf message-digest-key 1 md5 lab-only-key\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-ospf-auth-repair-ai-r1-51634ba3902b-20261205T110913Z",
+        "verdict": "PASS",
+        "summary": "all 18 checks passed",
+        "duration_s": 94.6,
+        "change_sha256": "51634ba3902b2342c325f07198ccef5eb4fd89cd58941c74d9f6dc8eb214aaf3"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "verified-fix",
+    "approval": "PENDING HUMAN REVIEW: the fix passed verification; apply only change sha256 51634ba3902b2342c325f07198ccef5eb4fd89cd58941c74d9f6dc8eb214aaf3 after approval"
+  }
+}
