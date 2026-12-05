@@ -10,7 +10,7 @@ was considered and rejected. This study is separate from the pre-registered expe
 
 | Artifact | Mechanism | Quantum-vulnerable part | Lifetime that matters |
 |---|---|---|---|
-| Human approval | SSHSIG via `ssh-keygen -Y sign`, namespace `netproof-approval`; algorithm set by the approver's key and the allowed-signers file | the approver's key type (Ed25519 in the demos) | 24 h TTL, single use, bound to live state |
+| Human approval | SSHSIG via `ssh-keygen -Y sign`, namespace `netproof-approval`; algorithm set by the approver's key and the allowed-signers file | the approver's key type (Ed25519 in the demos) | 24 h default TTL (`--ttl-hours`), single use, bound to live state |
 | Evidence provenance | GitHub artifact attestations (Sigstore: Fulcio certificate, Rekor log, DSSE) | ECDSA P-256 in Fulcio, Rekor and the client signature | as long as anyone relies on the archive |
 | Audit log | SHA-256 hash chain | none practical (Grover leaves about 128-bit preimage resistance) | as long as the log is kept |
 
@@ -42,8 +42,9 @@ the hybrid key type, so it was measured only in CI ([`evidence/local-2026-12-05/
 **What it shows.** An approver who moves to an `ssh-mldsa44-ed25519` key gets hybrid
 signatures on NetProof approvals today, with OpenSSH 10.6 or later on both the signing and
 the verifying hosts. The cost is about 5 KB more per approval and a few milliseconds. The
-allowed-signers file pins the algorithm per approver, so a forged Ed25519-only signature
-can't stand in for a hybrid key. This is crypto agility in the sense of RFC 7696: the
+allowed-signers file lists each approver's keys. If the hybrid key is the approver's only
+entry, an Ed25519-only signature can't stand in for it. If an Ed25519 key is still listed
+for the same approver, during a migration for example, that key is still accepted. This is crypto agility in the sense of RFC 7696: the
 algorithm is identified in the signature and chosen by configuration, not by code.
 
 **What it doesn't show.**
@@ -64,7 +65,7 @@ algorithm is identified in the signature and chosen by configuration, not by cod
   ML-DSA signature next to an ECDSA-rooted attestation wouldn't make the chain
   post-quantum. It would add a second, unanchored key to manage, against the planning rule
   "don't replace established trust mechanisms unnecessarily".
-- **The threat is narrow for approvals.** An approval is valid for at most 24 h, once, and
+- **The threat is narrow for approvals.** An approval is valid for 24 h by default, once, and
   only while production matches the verified state. "Harvest now, forge later" doesn't
   apply to a credential that is already expired. The long-lived risk is someone forging
   *historical* evidence or approvals after a cryptographically relevant quantum computer
@@ -97,3 +98,15 @@ experimental, 10.6 non-experimental, 10.6p2 CA signatures);
 [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final);
 [RFC 7696](https://datatracker.ietf.org/doc/html/rfc7696);
 [IETF SSH composite signatures draft](https://datatracker.ietf.org/doc/draft-ietf-sshm-composite-sigs/).
+
+## Review corrections (2026-12-05)
+
+From the independent review of this branch (Codex), each checked again:
+- ML-DSA is standardised in FIPS 204. The SSH wire format for the composite signature is
+  still an IETF working-group draft, and OpenSSH 10.6's key type replaced an earlier
+  experimental vendor format. Treat it as interoperable with OpenSSH 10.6 or later, not as
+  a finished standard.
+- The probe's inputs aren't immutable. `crypto-probe.yml` pulls `alpine:edge` and installs
+  `apk` packages from a moving repository. It records the resolved image digest and
+  package versions, which identifies what was measured but doesn't let anyone rebuild it
+  exactly. Its outputs also carry no GitHub attestation.

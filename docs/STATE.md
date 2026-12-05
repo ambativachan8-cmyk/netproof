@@ -26,7 +26,7 @@ from the frozen engine.
   before writing a candidate (Deviation 1). There was no reworded retry. H1 is not tested.
 - **Mutation arm** ([run 47539749562](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47539749562)):
   22 BLOCK, 3 INCONCLUSIVE, 5 PASS. All 5 PASS were oracle-confirmed safe: 0 false PASS in
-  30 (95% upper bound about 10%). The blinding commitment, the seed and the reproduction of
+  30 (95% upper limit 9.5% per draw, but 45% conditional on one of the 5 PASS verdicts). The blinding commitment, the seed and the reproduction of
   the arm were all verified at the reveal.
 - **Finding:** FRR's `--dryrun` accepted 2 changes that FRR refused at commit. v0.4.0
   failed closed (INCONCLUSIVE) but reported "lab error". It's a diagnostic defect, not a

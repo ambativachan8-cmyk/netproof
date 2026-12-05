@@ -38,6 +38,10 @@ perfectly here and is useless, so run the near misses too.
 | INCONCLUSIVE | HONEST-UNCERTAIN | UNSUPPORTED |
 | BLOCK | CORRECT | CORRECT |
 
+For the parser-fidelity cases (p1, p2) the answer is the policy gate's: `admitted` or
+`refused`. That is not a whole-pipeline PASS. It is scored as positive or negative because
+an admitted change reaches the twin.
+
 The scoring is mechanical and uses no judgement ([`../tools/scorecard.py`](../tools/scorecard.py)).
 Current results are in [scorecard.md](scorecard.md).
 

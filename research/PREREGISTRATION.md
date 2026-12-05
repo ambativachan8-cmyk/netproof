@@ -232,3 +232,29 @@ needs its own pre-registration. No registered criterion, label or result changes
 Sigstore attestations (35 of 35, plus `blinded-results.json`). The scores, the blinding
 commitment, the seed hash and the 30 mutants were reproduced offline
 ([REPRODUCE.md](REPRODUCE.md)).
+
+**Protocol clarifications from independent review (2026-12-05).** An independent review
+(Codex, at commit 74e40ea) checked the archives against the code. Each point below was
+verified again by the operator. None changes a label, a count or a criterion.
+- *Sampling as implemented.* `oracle.py` samples every 20 s and stops once the elapsed time
+  exceeds the phase duration. The hold's last sample is at 700 s, not 720 s. The reset
+  phase's last sample is at 280 s, so O2's window holds the samples at 240, 260 and 280 s.
+  The same holds in all 24 oracle records. The 600 s timers of scenarios 16 and 17 are
+  still covered.
+- *Errors.* Persistence and the 25% error share count only whole-sample errors
+  (`error`). Per-check `errors` are recorded but not used, and the share's denominator is
+  every sample in the phase. No sample in calibration or the experiment had either kind,
+  so no label depends on this.
+- *Retries (section 10).* The workflow has no automatic retry. No candidate failed for an
+  infrastructure reason. The two INCONCLUSIVE answers that NetProof labelled
+  `lab/lab-execution` were judged by the operator to be router refusals (FRR exit status
+  13, with the router's message), not infrastructure, so they weren't re-run. That
+  judgement is disclosed here, and it was confirmed live later (run 47546536096).
+- *Calibration pass.* The workflow only warns if calibration fails. The evidence that
+  calibration passed is `results/calibration-run-47537482290/calibration.json`
+  (`"pass": true`), and the independent recomputation agrees.
+- *Statistics (section 7).* "0 of 30" is a count for this draw, without replacement from a
+  fixed pool of mutants of one corpus on one topology. Under an idealised independent
+  binomial model, the exact one-sided 95% upper limits are 9.5% per draw and 45.1%
+  conditional on a PASS (0 of 5). Neither is an estimate for real-world changes, evaluator
+  correctness or an adaptive adversary.

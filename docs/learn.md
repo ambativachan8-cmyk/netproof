@@ -308,8 +308,10 @@ mutant ──► NetProof v0.4.0 ──► PASS (5) ──► oracle: hold 720 s
 ```
 
 **Exercise 5.1 (offline, 5 min).** Run Level 1 of [research/REPRODUCE.md](../research/REPRODUCE.md).
-Then explain why "0 false PASS in 30" doesn't mean "the false-PASS rate is 0". (Rule of
-three: with 0 hits in n trials, the 95% upper bound is about 3/n, here 10%.)
+Then explain why "0 false PASS in 30" doesn't mean "the false-PASS rate is 0". (With 0
+hits in n trials, the exact 95% upper limit is 1 - 0.05^(1/n): 9.5% for n = 30. Now redo
+it for the question an operator asks, "when it says PASS, is it right?". There are only 5
+PASS verdicts: 45%.)
 
 **Exercise 5.2.** The registered scoring counts all 3 INCONCLUSIVE answers as honest. Open
 the two with `lab/lab-execution` in `research/results/exp1-run-47539749562/evidence/`
@@ -351,14 +353,14 @@ a separate answer ([research/crypto/](../research/crypto/README.md)).
 
 | Question | NetProof's answer today | Post-quantum status |
 |---|---|---|
-| Signature: who approved this change? | SSHSIG with the approver's key, pinned per approver in `intent/approvers` | a hybrid `ssh-mldsa44-ed25519` key works unchanged with OpenSSH 10.6 or later (run 47537343043) |
-| Key establishment: is the channel private? | not NetProof's: TLS to GitHub, SSH to hosts | depends on the client and server (OpenSSH 10 defaults to hybrid ML-KEM) |
+| Signature: who approved this change? | SSHSIG with the approver's key, listed in `intent/approvers` (any listed key for that approver is accepted) | a hybrid `ssh-mldsa44-ed25519` key works unchanged with OpenSSH 10.6 or later (run 47537343043) |
+| Key establishment: is the channel private? | not NetProof's: TLS to GitHub, SSH to hosts | depends on the client and server (recent OpenSSH offers hybrid ML-KEM, `mlkem768x25519-sha256`) |
 | Cryptographic inventory: what crypto do we depend on? | the table in `research/crypto/README.md` | CycloneDX 1.6 defines a CBOM format for this; none is generated here |
 | Authorization: may this run now? | signature + evidence binding + live state + single use | mostly not cryptographic: binding and freshness checks |
 | Evidence provenance: did CI produce this file? | GitHub attestations on Sigstore | Sigstore's public instances are ECDSA today |
 | Whole system: can an attacker deploy a bad change? | depends on the runner, key custody and the human | quantum-safe signatures don't fix a stolen key or a careless approval |
 
-**Exercise 5.5.** An approval is valid for at most 24 h. Explain why "harvest now, decrypt
+**Exercise 5.5.** An approval is valid for 24 h by default (`--ttl-hours`). Explain why "harvest now, decrypt
 later" barely applies to approvals but does apply to archived evidence. Then explain why
 adding an ML-DSA signature over the evidence, rooted nowhere, wouldn't fix that.
 

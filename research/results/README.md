@@ -27,6 +27,8 @@ hand-reasoned labels committed beforehand. Points that matter:
   returned to intent after every BGP session and OSPF process was reset.
 - **O3 flagged exactly one case**, scenario 06 (an edit to a provider router).
 - Oracle SHA-256 `36a000e5…8787c`, unchanged between calibration and the experiment.
+- As implemented, the "720 s hold" samples every 20 s from 0 to 700 s, and the reset
+  phase samples from 0 to 280 s (protocol clarifications, section 12).
 
 ## Experiment
 
@@ -98,8 +100,11 @@ target of this experiment, is unchanged.
     that, didn't run.
   - Anything about evaluator bugs. The oracle reuses NetProof's evaluators (section 9).
   - Anything about other topologies, vendors or intents.
-  - A false-PASS rate: 0 of 30 is compatible with a true rate up to about 10% (one-sided
-    95% upper bound, rule of three).
+  - A false-PASS rate. 0 of 30 is a count for this draw from a fixed pool. Under an
+    idealised independent binomial model, the one-sided 95% upper limit is 9.5% per draw.
+    The question an operator asks is "when it says PASS, how often is it wrong?". There
+    are only 5 PASS verdicts, and the limit conditional on a PASS is **45%**. Neither
+    number estimates behaviour on real changes.
 - **Human review (section 8):** there are no false PASS findings to confirm. The 2
   dry-run/apply cases are observations, published for review.
 
