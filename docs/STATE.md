@@ -32,7 +32,10 @@ from the frozen engine.
   failed closed (INCONCLUSIVE) but reported "lab error". It's a diagnostic defect, not a
   safety one. v0.4.0 stays frozen. A candidate v0.4.1 fix (D32: vtysh exit 13 means a
   device refusal, so BLOCK with FRR's message and partial-application detail; anything else
-  stays INCONCLUSIVE) is on branch `maint/v0.4.1-apply-refusal`, with scenarios 19 and 20.
+  stays INCONCLUSIVE) is on branch `maint/v0.4.1-apply-refusal` (0574d2b), with scenarios
+  19 and 20. On the live twin ([run 47546536096](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47546536096)),
+  20/20 verdicts matched. 19 changed nothing, and 20 left r1 partly applied after border,
+  both as predicted by hand. Not merged, tagged or released.
 - **Reproducibility:** every number was recomputed offline from the committed files, and
   all 35 per-candidate files plus the blinded scores verify against their Sigstore
   attestations (`research/REPRODUCE.md`).

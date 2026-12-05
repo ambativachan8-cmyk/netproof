@@ -83,8 +83,10 @@ that as a lab failure.
 (`CMD_WARNING_CONFIG_FAILED`) when a daemon refuses configuration. That becomes a BLOCK on
 an `apply` check, with FRR's message, the devices applied before the refusal, and where the
 running config changed. Every other failure stays INCONCLUSIVE. Scenarios 19 and 20 are
-these two mutants, with hand-reasoned expected verdicts. v0.4.0, the target of this
-experiment, is unchanged.
+these two mutants, with hand-reasoned expected verdicts. Both were BLOCK on the live twin
+([run 47546536096](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47546536096)).
+The first changed nothing. The second left r1 partly applied: MD5 on, no key. v0.4.0, the
+target of this experiment, is unchanged.
 
 ## What this does and does not show
 
