@@ -85,7 +85,8 @@ def probe(bf: Session, fmt: str, variant: str) -> dict:
     try:
         found = bf.q.searchRoutePolicies(
             nodes="border", policies=policy, action="permit",
-            inputConstraints=BgpRouteConstraints(prefix=["!203.0.113.0/24:24-24"]),
+            inputConstraints=BgpRouteConstraints(prefix=["203.0.113.0/24:24-24"],
+                                                 complementPrefix=True),
         ).answer().frame()
         out["permitted_outside_aggregate"] = frame(found)[:10]
         out["leak_found"] = len(found) > 0

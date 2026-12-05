@@ -34,6 +34,9 @@ EXPECTED = yaml.safe_load((SCENARIOS / "expected.yaml").read_text())
 TOPOLOGY = ROOT / "lab" / "fabric" / "fabric.clab.yml"
 INTENT = load_intent(ROOT / "intent" / "fabric.yaml")
 EVIDENCE = Path(os.environ.get("NETPROOF_EVIDENCE_DIR", ROOT / "evidence"))
+# check name -> source host, for the ping checks
+INTENT_SPECS = {k: {e["name"]: e["from"] for e in INTENT.get(k, [])}
+                for k in ("reachability", "isolation")}
 
 
 def _run(change_id):
@@ -65,7 +68,13 @@ def _get(reports, change_id):
 def test_fabric_scenario_verdict(change_id, reports):
     report = _get(reports, change_id)
     assert report["verdict"] == EXPECTED[change_id], report["summary"]
-    assert not _by_status(report, "error"), report["summary"]
+    # An isolation check is an error, never a pass, when its source host can't reach its own
+    # peer (a dead host isolates everything). That is the only error allowed.
+    unreachable = {INTENT_SPECS["reachability"][n] for g, n in _by_status(report, "fail")
+                   if g == "reachability"}
+    allowed = {("isolation", n) for n, src in INTENT_SPECS["isolation"].items()
+               if src in unreachable}
+    assert _by_status(report, "error") <= allowed, report["summary"]
 
 
 def test_safe_change_observed_every_fabric_check(reports):
@@ -119,10 +128,18 @@ def test_spine_failure_keeps_both_tenants_up():
         # 9 s hold time
         after = wait_for_convergence(lab, INTENT, min_settle=15)
         assert after is not None, "fabric did not settle after the spine failure"
-        control = {(r.gate, r.name): r.status for r in evaluate_control_plane(INTENT, after)}
+        results = evaluate_control_plane(INTENT, after)
+        control = {(r.gate, r.name): r.status for r in results}
         pings = evaluate_pings(INTENT, collect_pings(lab, INTENT))
-        steps["after_control_plane"] = {f"{g}/{n}": s for (g, n), s in control.items()}
+        steps["after_control_plane"] = [r.to_dict() for r in results]
         steps["after_pings"] = [r.to_dict() for r in pings]
+        # raw state behind the resilience checks, so a surprise can be explained
+        steps["after_route_lookups"] = {k: v for k, v in after["route_lookups"].items()
+                                        if k.startswith("leaf")}
+        for leaf in ("leaf1", "leaf2"):
+            steps[f"{leaf}_links"] = lab.exec(leaf, ["ip", "-br", "link"])[1]
+            steps[f"{leaf}_ospf_neighbors"] = lab.exec(
+                leaf, ["vtysh", "-c", "show ip ospf neighbor"])[1]
     finally:
         lab.destroy()
         EVIDENCE.mkdir(parents=True, exist_ok=True)

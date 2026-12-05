@@ -128,6 +128,26 @@ def cmd_propose(args: argparse.Namespace) -> int:
     return EXIT[report["verdict"]]
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    """Markdown page for an evidence file, verdict re-derived offline (no lab needed)."""
+    from .report import find_context, load, render
+
+    report = load(args.evidence)
+    intent, topology = find_context(report, Path.cwd())
+    if intent is None:
+        print("the intent this evidence was recorded against is not in intent/; the verdict "
+              "can't be re-derived", file=sys.stderr)
+        return 3
+    text = render(report, intent, topology=topology, source=args.source or "")
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(text)
+    return 0
+
+
 def cmd_bench(args: argparse.Namespace) -> int:
     """One benchmark task: the autonomous loop with an LLM, or an external agent's file."""
     from . import bench
@@ -323,6 +343,12 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("propose", help="LLM drafts a change from a request, then verify it")
     d.add_argument("request")
     d.set_defaults(func=cmd_propose)
+
+    rp = sub.add_parser("report", help="Markdown page for an evidence file (offline replay)")
+    rp.add_argument("evidence")
+    rp.add_argument("--out", help="write to this file instead of stdout")
+    rp.add_argument("--source", help="where the evidence came from, e.g. 'CI run 123'")
+    rp.set_defaults(func=cmd_report)
 
     b = sub.add_parser("bench", help="run one agent benchmark task (bench/tasks.yaml)")
     b.add_argument("task")
