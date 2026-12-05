@@ -1,0 +1,7 @@
+id: mut-1c99369f68
+title: '17-mrai-delays-leak: border num L3 600->601'
+author: mutation-arm
+rationale: '17-mrai-delays-leak: border num L3 600->601'
+devices:
+  border: "router bgp 65001\n neighbor 100.64.1.1 advertisement-interval 600\n neighbor\
+    \ 100.64.2.1 advertisement-interval 601\nroute-map ISP-OUT permit 20\n"

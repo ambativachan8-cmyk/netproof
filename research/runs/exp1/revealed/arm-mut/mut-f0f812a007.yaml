@@ -1,0 +1,10 @@
+id: mut-f0f812a007
+title: '07-prepend-without-match + 09-prefer-isp-a-local-pref: border'
+author: mutation-arm
+rationale: '07-prepend-without-match + 09-prefer-isp-a-local-pref: border'
+devices:
+  border: "route-map ISP-B-OUT permit 10\n set as-path prepend 65001 65001\nrouter\
+    \ bgp 65001\n address-family ipv4 unicast\n  neighbor 100.64.2.1 route-map ISP-B-OUT\
+    \ out\n exit-address-family\nroute-map ISP-A-IN permit 10\n set local-preference\
+    \ 200\nrouter bgp 65001\n address-family ipv4 unicast\n  neighbor 100.64.1.1 route-map\
+    \ ISP-A-IN in\n exit-address-family\n"

@@ -1,0 +1,7 @@
+id: mut-3a48f73169
+title: '03-ospf-cost-path-shift + 15-spf-delay-masks-path-shift: r1'
+author: mutation-arm
+rationale: '03-ospf-cost-path-shift + 15-spf-delay-masks-path-shift: r1'
+devices:
+  r1: "interface eth1\n ip ospf cost 100\nrouter ospf\n timers throttle spf 90000\
+    \ 90000 90000\ninterface eth1\n ip ospf cost 100\n"

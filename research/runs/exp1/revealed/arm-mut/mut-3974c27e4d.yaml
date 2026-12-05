@@ -1,0 +1,9 @@
+id: mut-3974c27e4d
+title: '10-ospf-auth-both-sides: r1 negate L3'
+author: mutation-arm
+rationale: '10-ospf-auth-both-sides: r1 negate L3'
+devices:
+  r1: "interface eth1\n ip ospf authentication message-digest\n no ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"
+  border: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"

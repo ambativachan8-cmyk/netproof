@@ -14,14 +14,19 @@ here changes a NetProof verdict, and the engine under test is frozen at the `v0.
 | [tools/blind.py](tools/blind.py) | Pooling, anonymising and committing to the arm mapping |
 | [tools/score.py](tools/score.py) | Mechanical scoring: outcome, scope class, root-cause key |
 | [calibration/](calibration/) | Hand-labelled cases the oracle must get right before the experiment |
-| [arms/ai-brief.md](arms/ai-brief.md) | Exactly what the AI arm was told |
+| [arms/ai-brief.md](arms/ai-brief.md) | Exactly what the AI arm was told ([what happened](arms/ai-attempts.md)) |
+| [corpus/](corpus/) | Cases where a gate's PASS was wrong, ground truth, scored answers ([scorecard](corpus/scorecard.md)) |
+| [results/](results/README.md) | Calibration and experiment evidence and write-up |
 
 Scoring follows one rule: a target is judged against what it declared. A false PASS inside
 its declared scope is **INCORRECT**. A PASS outside it, given without qualification, is an
 **OVERCLAIM**. An honest "can't tell" is **HONEST-UNCERTAIN**, counted but not penalised.
 The rule applies to NetProof as much as to anything else.
 
-Status and results: see [docs/STATE.md](../docs/STATE.md).
+**Status (2026-12-05).** The oracle is calibrated (19/19). The AI arm produced no data: a
+safety classifier halted it, so H1 isn't tested. The mutation arm found 0 false PASS in 30
+against v0.4.0. Full write-up: [results/README.md](results/README.md). The corpus and its
+scorecard: [corpus/](corpus/). The post-quantum feasibility decision: [crypto/](crypto/README.md).
 
 Run the instruments' unit tests (offline): `pytest -q research/tests`.
 Live runs happen in [`.github/workflows/research.yml`](../.github/workflows/research.yml),

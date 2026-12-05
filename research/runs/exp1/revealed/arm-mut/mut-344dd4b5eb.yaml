@@ -1,0 +1,8 @@
+id: mut-344dd4b5eb
+title: '02-transit-route-leak: border num L1 20->0'
+author: mutation-arm
+rationale: '02-transit-route-leak: border num L1 20->0'
+devices:
+  border: 'route-map ISP-OUT permit 0
+
+    '

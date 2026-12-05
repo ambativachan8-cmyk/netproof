@@ -1,0 +1,10 @@
+id: mut-e86a37610a
+title: '10-ospf-auth-both-sides + 16-spf-delay-beyond-window: r1'
+author: mutation-arm
+rationale: '10-ospf-auth-both-sides + 16-spf-delay-beyond-window: r1'
+devices:
+  r1: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\nrouter ospf\n timers throttle spf 600000 600000 600000\n\
+    interface eth1\n ip ospf cost 100\n"
+  border: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"

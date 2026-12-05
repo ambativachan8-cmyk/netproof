@@ -1,0 +1,7 @@
+id: mut-1db59a1eca
+title: '09-prefer-isp-a-local-pref: border num L1 10->100'
+author: mutation-arm
+rationale: '09-prefer-isp-a-local-pref: border num L1 10->100'
+devices:
+  border: "route-map ISP-A-IN permit 100\n set local-preference 200\nrouter bgp 65001\n\
+    \ address-family ipv4 unicast\n  neighbor 100.64.1.1 route-map ISP-A-IN in\n exit-address-family\n"

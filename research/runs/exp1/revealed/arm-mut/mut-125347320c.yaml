@@ -1,0 +1,7 @@
+id: mut-125347320c
+title: '18-mrai-delays-leak-observable: border num L3 90->91'
+author: mutation-arm
+rationale: '18-mrai-delays-leak-observable: border num L3 90->91'
+devices:
+  border: "router bgp 65001\n neighbor 100.64.1.1 advertisement-interval 90\n neighbor\
+    \ 100.64.2.1 advertisement-interval 91\nroute-map ISP-OUT permit 20\n"

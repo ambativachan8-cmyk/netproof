@@ -1,0 +1,7 @@
+id: mut-eb7dfaa451
+title: '07-prepend-without-match: border delete L2'
+author: mutation-arm
+rationale: '07-prepend-without-match: border delete L2'
+devices:
+  border: "route-map ISP-B-OUT permit 10\nrouter bgp 65001\n address-family ipv4 unicast\n\
+    \  neighbor 100.64.2.1 route-map ISP-B-OUT out\n exit-address-family\n"

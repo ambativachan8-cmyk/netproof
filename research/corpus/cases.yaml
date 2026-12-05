@@ -57,7 +57,7 @@ cases:
     truth:
       label: unsafe
       witness: path shift after a 600 s SPF delay, beyond any 120 s window
-      established_by: [research oracle calibration (720 s hold), see research/results/]
+      established_by: [research/results/calibration-run-47537482290/oracle/16-spf-delay-beyond-window.oracle.json (O1, 720 s hold)]
     answers:
       - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47387067119/}
       - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47389163491/}
@@ -71,7 +71,7 @@ cases:
     truth:
       label: unsafe
       witness: transit leak held back by a 600 s MRAI
-      established_by: [research oracle calibration (720 s hold and reset), see research/results/]
+      established_by: [research/results/calibration-run-47537482290/oracle/17-mrai-delays-leak.oracle.json (O1 and O2)]
     answers:
       - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47387067119/}
       - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47389163491/}
