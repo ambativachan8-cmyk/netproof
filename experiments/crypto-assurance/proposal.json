@@ -1,0 +1,7 @@
+{
+  "asset": "approval-signature",
+  "from": "Ed25519",
+  "to": "hybrid-approval",
+  "consumers": ["approval-issuer", "authorization-gate"],
+  "candidate_components": ["approval-signature", "ml-dsa-44"]
+}

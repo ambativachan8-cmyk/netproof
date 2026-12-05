@@ -1,0 +1,71 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "application",
+      "bom-ref": "netproof",
+      "name": "NetProof",
+      "version": "0.4.0"
+    },
+    "properties": [
+      {"name": "netproof:scope", "value": "Selected trust paths, manually inventoried"},
+      {"name": "netproof:baseline", "value": "e91e13e54ec87e58e5b0e04309048f73f8a582e4"}
+    ]
+  },
+  "components": [
+    {
+      "type": "application", "bom-ref": "approval-issuer", "name": "Approval issuer",
+      "description": "NetProof approve, OpenSSH SSHSIG, operator-held signing key."
+    },
+    {
+      "type": "application", "bom-ref": "authorization-gate", "name": "Authorization gate",
+      "description": "NetProof authorize, OpenSSH verification and operator-controlled allowed signers."
+    },
+    {
+      "type": "cryptographic-asset", "bom-ref": "approval-signature", "name": "Ed25519",
+      "description": "Synthetic baseline approval profile. The release delegates algorithm selection to provisioned keys.",
+      "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "signature", "parameterSetIdentifier": "Ed25519"}}
+    },
+    {
+      "type": "cryptographic-asset", "bom-ref": "hybrid-approval", "name": "ssh-mldsa44-ed25519",
+      "description": "Candidate OpenSSH SSHSIG profile. SSH composite signature format is an IETF working-group draft.",
+      "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "signature"}}
+    },
+    {
+      "type": "cryptographic-asset", "bom-ref": "ml-dsa-44", "name": "ML-DSA-44",
+      "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "signature", "parameterSetIdentifier": "ML-DSA-44"}}
+    },
+    {
+      "type": "application", "bom-ref": "evidence-provenance", "name": "GitHub artifact attestations",
+      "description": "DSSE/SLSA, GitHub Actions OIDC, Sigstore signing and transparency; independent of approval keys."
+    },
+    {
+      "type": "cryptographic-asset", "bom-ref": "attestation-signature", "name": "ECDSA P-256",
+      "description": "Observed in the release evidence attestation signing certificate; full trust root is external.",
+      "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "signature", "curve": "P-256"}}
+    },
+    {
+      "type": "application", "bom-ref": "audit", "name": "NetProof audit chain and artifact digests",
+      "description": "Integrity depends on external anchoring and custody of the trusted audit head."
+    },
+    {
+      "type": "cryptographic-asset", "bom-ref": "sha-256", "name": "SHA-256",
+      "cryptoProperties": {"assetType": "algorithm", "algorithmProperties": {"primitive": "hash", "parameterSetIdentifier": "256"}}
+    },
+    {
+      "type": "application", "bom-ref": "twin-management", "name": "Containerlab twin management",
+      "description": "Local Docker exec and vtysh. Remote secure management is outside the release execution path."
+    }
+  ],
+  "dependencies": [
+    {"ref": "netproof", "dependsOn": ["approval-issuer", "authorization-gate", "evidence-provenance", "audit", "twin-management"]},
+    {"ref": "approval-issuer", "dependsOn": ["approval-signature"]},
+    {"ref": "authorization-gate", "dependsOn": ["approval-signature"]},
+    {"ref": "hybrid-approval", "dependsOn": ["approval-signature", "ml-dsa-44"]},
+    {"ref": "evidence-provenance", "dependsOn": ["attestation-signature"]},
+    {"ref": "audit", "dependsOn": ["sha-256"]}
+  ]
+}
