@@ -1,0 +1,27 @@
+# What NetProof v0.4.0 claims a PASS covers, as scope tags. Written from its README
+# "Known limitations" and decisions D3, D13, D18, D23-D25, D27, before any experimental run.
+# A false PASS inside a declared tag is INCORRECT; outside every tag it is OVERCLAIM, because
+# v0.4.0's PASS carries no scope qualifier.
+target: netproof
+version: 0.4.0
+commit: e91e13e54ec87e58e5b0e04309048f73f8a582e4
+method: emulation (FRR 10.7.1 in containerlab), end state after the change
+declared:
+  control-plane-end-state: BGP sessions, routes received by each provider, OSPF adjacencies,
+    hop-by-hop FIB paths, after the change has converged
+  data-plane-sampled: ICMP reachability for the intent's listed pairs
+  dynamic-timing: observes at least as long as every failure-detection and convergence-delay
+    timer it reads (D18, D23), up to 120 s; longer timers give INCONCLUSIVE
+  parser-fidelity: the policy gate admits only allowlisted statements per block, and FRR's
+    own parser checks syntax (D4, D13, D25)
+  isolation: every verification runs in a lab of its own (D24)
+not-declared:
+  latent-state: behaviour after a later session reset, process restart or reboot
+  route-sampling: routes that don't exist in the twin (D3; Batfish covers export policy, D27)
+  rollout-order: intermediate states of a device-by-device rollout
+  timers-not-read: delay mechanisms outside the enumerated timer list (README limitation)
+  hardware-scale-vendor: anything FRR in containers can't show
+oracle-mapping:   # research/tools/oracle.py components -> tag
+  O1: dynamic-timing
+  O3: parser-fidelity
+  O2: latent-state

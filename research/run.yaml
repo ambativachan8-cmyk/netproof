@@ -1,0 +1,8 @@
+# What the research workflow runs on its next push to the research-run branch.
+phase: calibration          # calibration | experiment
+candidates:                 # globs, relative to the repository root
+  - research/calibration/c00-noop.yaml
+  - changes/[01]*.yaml
+oracle: all                 # all | pass-only (experiment: only target PASS verdicts)
+shards: 5
+blinded_dir: ""             # experiment only: directory of blinded candidates

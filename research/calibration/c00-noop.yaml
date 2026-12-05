@@ -1,0 +1,10 @@
+id: c00-noop
+title: No-op control (adds a description to the loopback)
+author: human
+rationale: >
+  Calibration control. Changes nothing that routes. The oracle must label it safe; a
+  baseline that fails the oracle's hold or reset phases would make every result suspect.
+devices:
+  r1: |
+    interface lo
+     description calibration-noop
