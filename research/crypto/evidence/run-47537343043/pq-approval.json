@@ -1,0 +1,67 @@
+{
+ "platform": "Linux-7.0.0-1020-azure-x86_64-with-musl1",
+ "python": "3.14.10",
+ "openssh": "OpenSSH_10.6p2, OpenSSL 3.5.9 29 Sep 2026",
+ "cryptography": "50.0.0",
+ "rounds": 20,
+ "ssh": [
+  {
+   "key_type": "ed25519",
+   "supported": true,
+   "public_key_line_bytes": 94,
+   "sshsig_blob_bytes": 187,
+   "armored_signature_bytes": 314,
+   "approval_json_bytes": 922,
+   "sign_ms_median": 4.26,
+   "verify_ms_median": 4.61,
+   "accepts_valid": true,
+   "refuses_one_token_edit": true,
+   "refuses_unlisted_signer": true,
+   "refuses_other_algorithm_key": null
+  },
+  {
+   "key_type": "mldsa44-ed25519",
+   "supported": true,
+   "public_key_line_bytes": 1862,
+   "sshsig_blob_bytes": 3935,
+   "armored_signature_bytes": 5381,
+   "approval_json_bytes": 6060,
+   "sign_ms_median": 7.36,
+   "verify_ms_median": 5.5,
+   "accepts_valid": true,
+   "refuses_one_token_edit": true,
+   "refuses_unlisted_signer": true,
+   "refuses_other_algorithm_key": true
+  }
+ ],
+ "primitives": [
+  {
+   "algorithm": "Ed25519",
+   "public_key_bytes": 32,
+   "signature_bytes": 64,
+   "sign_ms_median": 0.05,
+   "verify_ms_median": 0.12
+  },
+  {
+   "algorithm": "ML-DSA-44",
+   "public_key_bytes": 1312,
+   "signature_bytes": 2420,
+   "sign_ms_median": 0.66,
+   "verify_ms_median": 0.19
+  },
+  {
+   "algorithm": "ML-DSA-65",
+   "public_key_bytes": 1952,
+   "signature_bytes": 3309,
+   "sign_ms_median": 1.12,
+   "verify_ms_median": 0.27
+  },
+  {
+   "algorithm": "ML-DSA-87",
+   "public_key_bytes": 2592,
+   "signature_bytes": 4627,
+   "sign_ms_median": 1.32,
+   "verify_ms_median": 0.41
+  }
+ ]
+}

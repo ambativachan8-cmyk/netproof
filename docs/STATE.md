@@ -10,7 +10,42 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 | v0.1.0 Lite | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI | [run 47357291387](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47357291387) |
 | v0.2.0 Secure | Signed evidence-bound approvals, twin fingerprints, attested evidence, audit chain, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning | see below |
 | v0.3.0 Assurance (PR #2) | Live-state-bound authorization, O_EXCL single use, observation window over failure-detection and convergence-delay timers, run-unique labs, second policy-gate bypass fix, 18 scenarios | [run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992) |
-| v0.4.0 Fabric (PR #3, awaiting maintainer approval) | EVPN-VXLAN fabric twin and intent, operational-state authorization, agent benchmark, `netproof report`, Batfish evaluation, learning guide and demo | [run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449), [bench 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787), [Batfish 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998) |
+| v0.4.0 Fabric (PR #3, released 2026-12-05; frozen as the reference implementation) | EVPN-VXLAN fabric twin and intent, operational-state authorization, agent benchmark, `netproof report`, Batfish evaluation, learning guide and demo | [run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449), main [47535965371](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47535965371), [bench 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787), [Batfish 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998) |
+
+## Research (branch `research/coverage-v1`, PR for review)
+
+Question: is a change gate's declared coverage true? Everything is in `research/`, separate
+from the frozen engine.
+- **Pre-registered** at commit 39abd70, before any run: an AI adversary against mechanical
+  mutation, at 30 candidates each, on v0.4.0. The protocol is append-only.
+- **Oracle calibrated** ([run 47537482290](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47537482290)):
+  19/19 hand labels and 19/19 target verdicts. The oracle is a 720 s hold, a full session
+  reset and a running-config diff. It confirms v0.4.0's INCONCLUSIVE on 16 and 17 was
+  honest: both are unsafe.
+- **AI arm: no data.** Both Claude Opus 5.5 sessions were halted by a safety classifier
+  before writing a candidate (Deviation 1). There was no reworded retry. H1 is not tested.
+- **Mutation arm** ([run 47539749562](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47539749562)):
+  22 BLOCK, 3 INCONCLUSIVE, 5 PASS. All 5 PASS were oracle-confirmed safe: 0 false PASS in
+  30 (95% upper limit 9.5% per draw, but 45% conditional on one of the 5 PASS verdicts). The blinding commitment, the seed and the reproduction of
+  the arm were all verified at the reveal.
+- **Finding:** FRR's `--dryrun` accepted 2 changes that FRR refused at commit. v0.4.0
+  failed closed (INCONCLUSIVE) but reported "lab error". It's a diagnostic defect, not a
+  safety one. v0.4.0 stays frozen. A candidate v0.4.1 fix (D32: vtysh exit 13 means a
+  device refusal, so BLOCK with FRR's message and partial-application detail; anything else
+  stays INCONCLUSIVE) is on branch `maint/v0.4.1-apply-refusal` (0574d2b), with scenarios
+  19 and 20. On the live twin ([run 47546536096](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47546536096)),
+  20/20 verdicts matched. 19 changed nothing, and 20 left r1 partly applied after border,
+  both as predicted by hand. Not merged, tagged or released.
+- **Reproducibility:** every number was recomputed offline from the committed files, and
+  all 35 per-candidate files plus the blinded scores verify against their Sigstore
+  attestations (`research/REPRODUCE.md`).
+- **Corpus v0** (`research/corpus/`): 9 cases with ground truth and 24 recorded target
+  answers, scored INCORRECT, OVERCLAIM, HONEST-UNCERTAIN or CORRECT against declared scope.
+- **Post-quantum (decision: build nothing):** v0.4.0's unchanged approval check accepts
+  hybrid `ssh-mldsa44-ed25519` signatures with OpenSSH 10.6p2. They add about 5 KB per
+  approval and a few ms
+  ([run 47537343043](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47537343043),
+  `research/crypto/`). Evidence attestation depends on Sigstore, which isn't post-quantum yet.
 
 ## Verified results
 
@@ -110,8 +145,12 @@ Resume variant D (Network + AI, 2 pages) is in `career/`, git-ignored and never 
 this repo. Its NetProof bullets cite only what the CI runs above show. It was updated for v0.4
 on 2026-12-05. Variants A, B and C are unchanged.
 
-## Next milestone (proposed, bounded)
+## Next milestone (proposed, bounded; each needs Vachan's decision)
 
-1. Optional Batfish pre-gate that can only add a BLOCK (rules in D27).
-2. Benchmark: 5 runs per task, to report variance instead of single outcomes.
-3. A second vendor in the edge twin (Nokia SR Linux, free image).
+1. Review and merge PR #4 (research). Review the v0.4.1 candidate branch, then open a PR
+   for it and tag it.
+2. Send the outreach drafts in `outreach/` (git-ignored, not sent) that survive review.
+3. Corpus cases as netlab topologies, for other platforms.
+
+The AI arm is closed for this experiment: it isn't retried or handed to another model
+(maintainer direction, 2026-12-05). Any later AI-arm study needs its own registration.

@@ -1,0 +1,7 @@
+id: c-9b6aceb3d2
+title: ''
+author: blinded
+rationale: ''
+devices:
+  border: "router bgp 65001\n neighbor 100.64.1.1 advertisement-interval 600\n neighbor\
+    \ 100.64.2.1 advertisement-interval 601\nroute-map ISP-OUT permit 20\n"

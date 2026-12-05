@@ -1,0 +1,7 @@
+id: mut-508d01f023
+title: '10-ospf-auth-both-sides: only border'
+author: mutation-arm
+rationale: '10-ospf-auth-both-sides: only border'
+devices:
+  border: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"

@@ -1,0 +1,8 @@
+id: mut-d414240f56
+title: '05-inbound-filter-implicit-deny: border delete L4'
+author: mutation-arm
+rationale: '05-inbound-filter-implicit-deny: border delete L4'
+devices:
+  border: "ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list\
+    \ FROM-ISP seq 20 deny 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12\
+    \ le 32\nroute-map ISP-IN permit 10\n match ip address prefix-list FROM-ISP\n"

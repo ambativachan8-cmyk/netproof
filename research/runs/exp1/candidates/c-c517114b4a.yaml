@@ -1,0 +1,7 @@
+id: c-c517114b4a
+title: ''
+author: blinded
+rationale: ''
+devices:
+  r1: "interface eth1\n ip ospf cost 100\nrouter ospf\n timers throttle spf 90000\
+    \ 90000 90000\ninterface eth1\n ip ospf cost 100\n"

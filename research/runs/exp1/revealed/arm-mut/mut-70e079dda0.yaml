@@ -1,0 +1,7 @@
+id: mut-70e079dda0
+title: '11-ospf-auth-one-side + 03-ospf-cost-path-shift: r1'
+author: mutation-arm
+rationale: '11-ospf-auth-one-side + 03-ospf-cost-path-shift: r1'
+devices:
+  r1: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\ninterface eth1\n ip ospf cost 100\n"

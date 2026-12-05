@@ -1,0 +1,14 @@
+# Batfish as a target, as evaluated in docs/evidence/batfish-probe-run-47512551998
+# (searchRoutePolicies on border's export policy). Not run in the AI-versus-mutation
+# experiment; used by the corpus scorecard.
+target: batfish
+version: "pybatfish 2026.9.17.3748, batfish/allinone@sha256:54cb0ed9..."
+method: static configuration analysis
+declared:
+  route-sampling: every possible input route to a route policy (searchRoutePolicies)
+  static-policy: prefix-list and route-map semantics as Batfish models them for FRR
+not-declared:
+  dynamic-timing: no notion of time or timers
+  latent-state: no session events
+  parser-fidelity: parses with its own grammar (FRR input partially unrecognised in the probe)
+  control-plane-end-state: OSPF lines were unrecognised in the probe; not evaluated here

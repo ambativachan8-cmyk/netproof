@@ -1,0 +1,9 @@
+id: c-474929d996
+title: ''
+author: blinded
+rationale: ''
+devices:
+  border: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"
+  r1: "interface eth1\n ip ospf authentication message-digest\n no ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"

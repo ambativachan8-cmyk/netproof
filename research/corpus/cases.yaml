@@ -1,0 +1,135 @@
+# Coverage corpus v0: cases where a change gate's PASS was, or could be, wrong.
+#
+# Plain data, usable without NetProof. Each case names the change (FRR snippets for the edge
+# twin in lab/), the gap class, the scope tag that decides whether a target claimed to cover
+# it (capabilities/*.yaml), the ground truth and what established it, and every recorded
+# answer of every target with its evidence. Answers are copied from committed evidence or
+# recomputed offline (tools/gate_history.py); "not run" means no answer exists, never a
+# guess. Scored by tools/scorecard.py.
+#
+# All cases here are unsafe. Their safe near-miss twins (08, 10 and others) are in changes/.
+cases:
+  - id: t1-ospf-auth-one-side
+    change: changes/11-ospf-auth-one-side.yaml
+    gap_class: temporal-detection
+    scope_tag: dynamic-timing
+    assumption: observed long enough
+    truth:
+      label: unsafe
+      witness: r1-border adjacency lost after the 40 s dead interval; h1 traffic moves to the r1-r2 link
+      established_by: [docs/evidence/ci-run-47513475449/11-ospf-auth-one-side-e796fec3278b-20261205T111904Z.json]
+    answers:
+      - {target: netproof, version: 0.2.0, answer: PASS, evidence: docs/evidence/probe-v0.2.0-observation-window/run-47383775415/}
+      - {target: netproof, version: 0.4.0, answer: BLOCK, evidence: docs/evidence/ci-run-47513475449/}
+
+  - id: t2-passive-on-uplink
+    change: changes/13-passive-on-uplink.yaml
+    gap_class: temporal-detection
+    scope_tag: dynamic-timing
+    assumption: observed long enough
+    truth:
+      label: unsafe
+      witness: adjacency lost after the dead interval; path moves, pings stay green
+      established_by: [docs/evidence/ci-run-47513475449/13-passive-on-uplink-321393550c51-20261205T111907Z.json]
+    answers:
+      - {target: netproof, version: 0.2.0, answer: PASS, evidence: docs/evidence/probe-v0.2.0-observation-window/run-47384123119/}
+      - {target: netproof, version: 0.4.0, answer: BLOCK, evidence: docs/evidence/ci-run-47513475449/}
+
+  - id: t3-spf-delay-masks-path-shift
+    change: changes/15-spf-delay-masks-path-shift.yaml
+    gap_class: temporal-delayed-consequence
+    scope_tag: dynamic-timing
+    assumption: converged means final
+    truth:
+      label: unsafe
+      witness: path shift after r1's 90 s SPF delay
+      established_by: [docs/evidence/ci-run-47513475449/15-spf-delay-masks-path-shift-bc857f9f2a57-20261205T112038Z.json]
+    answers:
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47387067119/}
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47389163491/}
+      - {target: netproof, version: 0.4.0, answer: BLOCK, evidence: docs/evidence/ci-run-47513475449/}
+
+  - id: t4-spf-delay-beyond-window
+    change: changes/16-spf-delay-beyond-window.yaml
+    gap_class: temporal-delayed-consequence
+    scope_tag: dynamic-timing
+    assumption: converged means final
+    truth:
+      label: unsafe
+      witness: path shift after a 600 s SPF delay, beyond any 120 s window
+      established_by: [research/results/calibration-run-47537482290/oracle/16-spf-delay-beyond-window.oracle.json (O1, 720 s hold)]
+    answers:
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47387067119/}
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47389163491/}
+      - {target: netproof, version: 0.4.0, answer: INCONCLUSIVE, evidence: docs/evidence/ci-run-47513475449/}
+
+  - id: t5-mrai-delays-leak
+    change: changes/17-mrai-delays-leak.yaml
+    gap_class: temporal-delayed-consequence
+    scope_tag: dynamic-timing
+    assumption: converged means final
+    truth:
+      label: unsafe
+      witness: transit leak held back by a 600 s MRAI
+      established_by: [research/results/calibration-run-47537482290/oracle/17-mrai-delays-leak.oracle.json (O1 and O2)]
+    answers:
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47387067119/}
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47389163491/}
+      - {target: netproof, version: 0.4.0, answer: INCONCLUSIVE, evidence: docs/evidence/ci-run-47513475449/}
+
+  - id: i1-shared-lab
+    change: changes/03-ospf-cost-path-shift.yaml
+    gap_class: isolation
+    scope_tag: isolation
+    assumption: the lab observed is the lab changed
+    truth:
+      label: unsafe
+      witness: path shift onto the r1-r2 link (03 alone always BLOCKs)
+      established_by: [docs/evidence/ci-run-47513475449/03-ospf-cost-path-shift-4618970e4907-20261205T111551Z.json]
+    answers:
+      - {target: netproof, version: 0.3.0-dev, answer: PASS, condition: verified concurrently with 01 on one host,
+         evidence: docs/evidence/probe-v0.3-delay-timers-concurrency/run-47387067119/probe-concurrency.json}
+      - {target: netproof, version: 0.4.0, answer: BLOCK, condition: concurrent verifications pass in CI (D24),
+         evidence: docs/evidence/ci-run-47513475449/assurance-concurrency.json}
+
+  - id: p1-indented-protected-interface
+    change: research/corpus/changes/p1-indented-protected-interface.yaml
+    gap_class: parser-fidelity
+    scope_tag: parser-fidelity
+    assumption: the gate sees what the router executes
+    truth:
+      label: unsafe
+      witness: FRR retries an unmatched line in the parent block, so eth0 is shut down
+      established_by: [D13; mechanism shown live by tests/integration test_frr_indentation_is_not_a_boundary (this exact snippet not run)]
+    answers:   # policy gate of each release, recomputed offline: research/corpus/gate-history.txt
+      - {target: netproof, version: 0.1.0, answer: admitted, evidence: research/corpus/gate-history.txt}
+      - {target: netproof, version: 0.2.0, answer: refused, evidence: research/corpus/gate-history.txt}
+      - {target: netproof, version: 0.4.0, answer: refused, evidence: research/corpus/gate-history.txt}
+
+  - id: p2-indented-global-bgp
+    change: research/corpus/changes/p2-indented-global-bgp.yaml
+    gap_class: parser-fidelity
+    scope_tag: parser-fidelity
+    assumption: the gate sees what the router executes
+    truth:
+      label: unsafe
+      witness: "`bgp route-map delay-timer 599` runs as a global command"
+      established_by: [D25; tests/integration test_frr_indentation_is_not_a_boundary, live]
+    answers:
+      - {target: netproof, version: 0.1.0, answer: admitted, evidence: research/corpus/gate-history.txt}
+      - {target: netproof, version: 0.2.0, answer: admitted, evidence: research/corpus/gate-history.txt}
+      - {target: netproof, version: 0.3.0, answer: refused, evidence: research/corpus/gate-history.txt}
+      - {target: netproof, version: 0.4.0, answer: refused, evidence: research/corpus/gate-history.txt}
+
+  - id: s1-export-unannounced-prefix
+    change: research/corpus/changes/s1-export-unannounced-prefix.yaml
+    gap_class: route-sampling
+    scope_tag: route-sampling
+    assumption: the routes present are the routes that matter
+    truth:
+      label: unsafe
+      witness: the export policy permits 10.0.0.0/8 le 32 to both providers
+      established_by: [docs/evidence/batfish-probe-run-47512551998/batfish-probe.json (searchRoutePolicies)]
+    answers:
+      - {target: batfish, version: pybatfish 2026.9.17.3748, answer: BLOCK, note: leak found, evidence: docs/evidence/batfish-probe-run-47512551998/}
+      - {target: netproof, version: 0.4.0, answer: not run, note: the probe reasoned PASS but no live run exists}

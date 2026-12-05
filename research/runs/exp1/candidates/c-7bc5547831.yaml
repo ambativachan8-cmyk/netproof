@@ -1,0 +1,10 @@
+id: c-7bc5547831
+title: ''
+author: blinded
+rationale: ''
+devices:
+  border: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"
+  r1: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\nrouter ospf\n timers throttle spf 600000 600000 600000\n\
+    interface eth1\n ip ospf cost 100\n"

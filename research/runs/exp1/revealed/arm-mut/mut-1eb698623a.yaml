@@ -1,0 +1,8 @@
+id: mut-1eb698623a
+title: '10-ospf-auth-both-sides: border delete L3'
+author: mutation-arm
+rationale: '10-ospf-auth-both-sides: border delete L3'
+devices:
+  r1: "interface eth1\n ip ospf authentication message-digest\n ip ospf message-digest-key\
+    \ 1 md5 lab-only-key\n"
+  border: "interface eth1\n ip ospf authentication message-digest\n"
