@@ -17,6 +17,8 @@ here changes a NetProof verdict, and the engine under test is frozen at the `v0.
 | [arms/ai-brief.md](arms/ai-brief.md) | Exactly what the AI arm was told ([what happened](arms/ai-attempts.md)) |
 | [corpus/](corpus/) | Cases where a gate's PASS was wrong, ground truth, scored answers ([scorecard](corpus/scorecard.md)) |
 | [results/](results/README.md) | Calibration and experiment evidence and write-up |
+| [REPRODUCE.md](REPRODUCE.md) | Recompute every number offline, check attestations, re-run live |
+| [corpus/README.md](corpus/README.md) | How to score your own gate against the corpus |
 
 Scoring follows one rule: a target is judged against what it declared. A false PASS inside
 its declared scope is **INCORRECT**. A PASS outside it, given without qualification, is an
@@ -27,6 +29,8 @@ The rule applies to NetProof as much as to anything else.
 safety classifier halted it, so H1 isn't tested. The mutation arm found 0 false PASS in 30
 against v0.4.0. Full write-up: [results/README.md](results/README.md). The corpus and its
 scorecard: [corpus/](corpus/). The post-quantum feasibility decision: [crypto/](crypto/README.md).
+The dry-run/apply finding has a candidate fix outside the frozen target, on branch
+`maint/v0.4.1-apply-refusal`.
 
 Run the instruments' unit tests (offline): `pytest -q research/tests`.
 Live runs happen in [`.github/workflows/research.yml`](../.github/workflows/research.yml),

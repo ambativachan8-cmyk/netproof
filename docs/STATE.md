@@ -30,7 +30,12 @@ from the frozen engine.
   the arm were all verified at the reveal.
 - **Finding:** FRR's `--dryrun` accepted 2 changes that FRR refused at commit. v0.4.0
   failed closed (INCONCLUSIVE) but reported "lab error". It's a diagnostic defect, not a
-  safety one, and it isn't fixed because v0.4.0 is frozen.
+  safety one. v0.4.0 stays frozen. A candidate v0.4.1 fix (D32: vtysh exit 13 means a
+  device refusal, so BLOCK with FRR's message and partial-application detail; anything else
+  stays INCONCLUSIVE) is on branch `maint/v0.4.1-apply-refusal`, with scenarios 19 and 20.
+- **Reproducibility:** every number was recomputed offline from the committed files, and
+  all 35 per-candidate files plus the blinded scores verify against their Sigstore
+  attestations (`research/REPRODUCE.md`).
 - **Corpus v0** (`research/corpus/`): 9 cases with ground truth and 24 recorded target
   answers, scored INCORRECT, OVERCLAIM, HONEST-UNCERTAIN or CORRECT against declared scope.
 - **Post-quantum (decision: build nothing):** v0.4.0's unchanged approval check accepts
@@ -137,11 +142,12 @@ Resume variant D (Network + AI, 2 pages) is in `career/`, git-ignored and never 
 this repo. Its NetProof bullets cite only what the CI runs above show. It was updated for v0.4
 on 2026-12-05. Variants A, B and C are unchanged.
 
-## Next milestone (proposed, bounded)
+## Next milestone (proposed, bounded; each needs Vachan's decision)
 
-1. Run the frozen AI-arm brief with a model of another family, under a new registration
-   entry, with this mutation arm as the baseline.
-2. Fix the dry-run/apply diagnostic (a refused apply is a BLOCK with FRR's message) as
-   v0.4.1, with its own scenario pair and expected verdict.
-3. Corpus cases as netlab topologies, for other vendors. Outreach drafts are in
-   `outreach/` (git-ignored), not sent.
+1. Review and merge PR #4 (research). Review the v0.4.1 candidate branch, then open a PR
+   for it and tag it.
+2. Send the outreach drafts in `outreach/` (git-ignored, not sent) that survive review.
+3. Corpus cases as netlab topologies, for other platforms.
+
+The AI arm is closed for this experiment: it isn't retried or handed to another model
+(maintainer direction, 2026-12-05). Any later AI-arm study needs its own registration.

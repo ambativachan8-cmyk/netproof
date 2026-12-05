@@ -221,3 +221,14 @@ pre-registered, including 16 and 17 (target INCONCLUSIVE, oracle unsafe through 
 O3 flagged only scenario 06 (non-managed device). The oracle wasn't modified. Its SHA-256
 for the experiment is `36a000e5b2680893fc58da1edf8ad3a9ee1f0e53e53d1603ff4b3ce254a8787c`.
 Evidence: [results/calibration-run-47537482290/](results/calibration-run-47537482290/).
+
+**Maintainer direction on the AI arm (2026-12-05, after the reveal).** The sentence in
+Deviation 1 naming "a model of another family" as the next step for H1 is withdrawn as a
+plan. The halted task is not retried, reworded, or delegated to another model to get
+around the recorded stop. H1 stays untested in this experiment. Any later AI-arm study
+needs its own pre-registration. No registered criterion, label or result changes.
+
+**Reproduction note (2026-12-05).** All per-candidate files were checked against their
+Sigstore attestations (35 of 35, plus `blinded-results.json`). The scores, the blinding
+commitment, the seed hash and the 30 mutants were reproduced offline
+([REPRODUCE.md](REPRODUCE.md)).

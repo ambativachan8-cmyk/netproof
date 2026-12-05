@@ -65,15 +65,26 @@ commit:
   refused with "Key 1 does not exist".
 
 v0.4.0 failed closed: INCONCLUSIVE, never PASS. It reported the cause as a lab execution
-error, and FRR may have applied the lines before the failing one. Two things follow:
+error. FRR may have applied other lines of the change: vtysh doesn't stop a file at a
+refused line, and border had already accepted its half of the second change. Two things
+follow:
 - An operator reading "lab error" may retry instead of fixing the change.
 - On production, the same change would be partly applied.
 
 This sits in the parser-fidelity class ("the gate sees what the router executes"): the
 syntax check accepts some input the router later refuses. It is a diagnostic defect, not a
-safety one. A small engine fix (report a refused apply as a BLOCK on a `apply` check, with
-FRR's message) would need its own scenario pair and expected verdict first. It isn't made
-here, because v0.4.0 is frozen.
+safety one. The registered scoring counts all 3 INCONCLUSIVE answers as HONEST-UNCERTAIN,
+and that count stands. Read with this finding, only the window case is uncertainty in the
+usual sense. In the other two, the router had already answered "no", and v0.4.0 reported
+that as a lab failure.
+
+**Correction, outside the frozen target.** A candidate fix is on the branch
+`maint/v0.4.1-apply-refusal` (decision D32 there). vtysh exits 13
+(`CMD_WARNING_CONFIG_FAILED`) when a daemon refuses configuration. That becomes a BLOCK on
+an `apply` check, with FRR's message, the devices applied before the refusal, and where the
+running config changed. Every other failure stays INCONCLUSIVE. Scenarios 19 and 20 are
+these two mutants, with hand-reasoned expected verdicts. v0.4.0, the target of this
+experiment, is unchanged.
 
 ## What this does and does not show
 
@@ -90,12 +101,43 @@ here, because v0.4.0 is frozen.
 - **Human review (section 8):** there are no false PASS findings to confirm. The 2
   dry-run/apply cases are observations, published for review.
 
-## AI arm, and what's next for H1
+## AI arm
 
-The safety classifier's stop is itself a result for this research question. In this
-configuration, a frontier model couldn't be used as the adversary against a verifier,
-even on a synthetic lab with the owner's authorization. The frozen brief
-([../arms/ai-brief.md](../arms/ai-brief.md)) is ready to run unchanged with a model of
-another family, which the planning assessment asked for anyway. A
-second run would need a new registration entry before it starts, and the mutation arm
-above stays its baseline.
+H1 is untested. Nothing here supports or refutes the claim that an AI adversary finds
+gaps that mutation doesn't. The stop says only that this configuration (a Claude Code
+subagent given [the brief](../arms/ai-brief.md)) didn't produce a batch. It is not
+evidence about what AI-assisted discovery can or can't find.
+
+On 2026-12-05 the maintainer directed that the halted task is not retried, reworded, or
+handed to another model to get past the recorded stop. Any later AI-arm study would be a
+new experiment with its own pre-registration and a fresh decision, not a continuation of
+this one. The mutation arm above would be a natural baseline for it.
+
+## Related work (checked 2026-12-05)
+
+- **Timepiece**, Alberdingk Thijm, Beckett, Gupta and Walker,
+  ["Modular Control Plane Verification via Temporal Invariants"](https://arxiv.org/abs/2204.10303).
+  It verifies control-plane properties as they evolve over time, the formal side of the
+  `temporal-*` classes here. NetProof measures the same risk empirically on running
+  routers instead.
+- **Chameleon**, Schneider, Schmid, Vissicchio and Vanbever,
+  ["Taming the transient while reconfiguring BGP"](https://chameleon.ethz.ch/). It keeps
+  BGP invariants during a reconfiguration. That is the `rollout-order` scope NetProof
+  declares it doesn't cover.
+- **Self-evolving network verifiers**, Protogeros, Schneider and Vanbever,
+  [arXiv 2608.11340](https://arxiv.org/abs/2608.11340) (August 2026). It extends a
+  verifier's model in a loop checked against emulated routers. The oracle there plays the
+  role the twin plays here, and the corpus is the kind of disagreement such a loop learns
+  from.
+- **Cornetto** ([nsg-ethz/cornetto](https://github.com/nsg-ethz/cornetto), MIT), a
+  benchmark for LLM-driven configuration repair. It scores repairs, while this corpus scores
+  the gate that judges them.
+- **draft-zhao-nmrg-ai-agent-for-ndt-01** (individual Internet-Draft, 2026-11-02, not
+  adopted by NMRG). Its Simulation Evidence Record has "Validation Scope" and "Evidence
+  Limitations" (section 3.2.1), "State Freshness" (3.3), and section 6 asks for evaluation
+  of revalidation. The scope tags and scorecard here are one concrete form of those
+  fields. NetProof's operational-state check at authorization (D28) is an implemented
+  revalidation.
+- **Batfish** (static analysis) is scored as a second target in the corpus. netlab's
+  [validation tests](https://netlab.tools/topology/validate/) wait and retry before
+  checking. They face the same "observed long enough?" question as the `temporal-*` cases.
