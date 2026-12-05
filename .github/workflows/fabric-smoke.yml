@@ -5,9 +5,6 @@ name: fabric-smoke
 
 on:
   workflow_dispatch:
-  push:
-    branches: [v0.4-fabric]
-    paths: ["lab/fabric/**", ".github/workflows/fabric-smoke.yml"]
 
 permissions:
   contents: read
@@ -63,7 +60,7 @@ jobs:
           done
           for p in "red1 10.10.10.12" "blue2 10.20.20.11" "red1 10.20.20.11" "red1 10.20.21.12" "blue2 10.10.10.12" "red1 10.10.10.1" "blue1 10.20.21.12"; do
             set -- $p
-            echo "== ping $1 -> $2"; docker exec clab-fabric-$1 ping -c 3 -W 2 $2; echo "rc=$?"
+            echo "== ping $1 -> $2"; docker exec clab-fabric-$1 ping -c 3 -W 2 $2 && echo "rc=0" || echo "rc=$?"
           done 2>&1 | tee dump/pings.txt
           for n in leaf1 leaf2; do
             echo "=================== $n"

@@ -159,9 +159,16 @@ def _attested(path: str, repo: str, ref: str) -> bool:
     return False
 
 
-def _live_state(args: argparse.Namespace, intent) -> dict:
-    """Read-only snapshot of production's running config (here: a synthetic lab)."""
-    return live_state(ContainerLab(args.live_topology), intent.managed_devices)
+def _production(args: argparse.Namespace, intent) -> tuple[dict, list[dict]]:
+    """Read-only snapshot of production (here: a synthetic lab): the running-config hash
+    of each managed device, and the intent's control-plane checks evaluated on it now."""
+    from .checks import collect_control_plane, evaluate_control_plane
+
+    prod = ContainerLab(args.live_topology)
+    state = live_state(prod, intent.managed_devices)
+    checks = [r.to_dict() for r in evaluate_control_plane(intent,
+                                                          collect_control_plane(prod, intent))]
+    return state, checks
 
 
 def cmd_approve(args: argparse.Namespace) -> int:
@@ -209,25 +216,28 @@ def cmd_authorize(args: argparse.Namespace) -> int:
         return 5
     if not args.live_topology:
         print("REFUSED: give --live-topology: authorization compares production's running "
-              "config with the verified baseline", file=sys.stderr)
+              "config with the verified baseline and checks its live state against the "
+              "intent", file=sys.stderr)
         return 4
     intent = load_intent(args.intent)
     try:
         twin = _twin_now(args)
-        live = _live_state(args, intent)
+        live, live_checks = _production(args, intent)
     except LabError as exc:
         print(f"REFUSED (fail closed): {exc}", file=sys.stderr)
         return 4
     reasons = check_approval(approval, Path(args.change).read_text(encoding="utf-8"),
                              intent, twin, args.approvers, live_state=live,
-                             used=log.used_approvals())
+                             live_checks=live_checks, used=log.used_approvals())
     aid = approval_id(approval)
     # Atomic test-and-set, after every other check passed: exactly one caller wins.
     if not reasons and not consume(Path(args.audit_log).parent / "consumed", aid):
         reasons = ["approval was already used (single use)"]
     event = "authorization-refused" if reasons else "authorization-granted"
     _audit(args, event, approval_id=aid, change_sha256=approval.get("change_sha256"),
-           live_state_sha256=live["sha256"], reasons=reasons)
+           live_state_sha256=live["sha256"],
+           live_checks_failed=[f"{c['gate']}/{c['name']}" for c in live_checks
+                               if c["status"] != "pass"], reasons=reasons)
     if reasons:
         print("NOT AUTHORIZED:\n  " + "\n  ".join(reasons))
         return 4

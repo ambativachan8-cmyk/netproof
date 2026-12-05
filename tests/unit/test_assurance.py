@@ -20,6 +20,7 @@ from fakes import FakeLab
 from netproof import approval as ap
 from netproof import cli
 from netproof.audit import consume
+from netproof.checks import collect_control_plane, evaluate_control_plane
 from netproof.cli import main
 from netproof.lab import ContainerLab, live_state, normalize_running_config
 from netproof.verify import verify
@@ -48,7 +49,9 @@ def setup(intent, no_sleep, tmp_path, monkeypatch):
     approval_file = tmp_path / "approval.json"
     approval_file.write_text(__import__("json").dumps(approval))
     prod = FakeLab()                                    # stands in for production
-    monkeypatch.setattr(cli, "_live_state", lambda args, intent: live_state(prod, MANAGED))
+    monkeypatch.setattr(cli, "_production", lambda args, intent: (
+        live_state(prod, MANAGED),
+        [r.to_dict() for r in evaluate_control_plane(intent, collect_control_plane(prod, intent))]))
     return {"report": report, "approval": approval, "approval_file": approval_file,
             "signers": signers, "prod": prod, "audit": tmp_path / "audit.jsonl"}
 
@@ -95,8 +98,17 @@ def test_replay_after_the_change_was_applied_is_refused_without_any_ledger(setup
 def test_live_state_unavailable_fails_closed(setup, monkeypatch):
     def broken(args, intent):
         raise cli.LabError("ssh to border timed out")
-    monkeypatch.setattr(cli, "_live_state", broken)
+    monkeypatch.setattr(cli, "_production", broken)
     assert _authorize(setup) == 4
+
+
+@needs_ssh
+def test_operational_drift_is_refused_and_named(setup, capsys):
+    """Same running config, different state: r1's backup link is down in production (D28).
+    v0.3 authorized this: it compared configuration only."""
+    setup["prod"].state["ospf"]["r1"]["neighbors"].pop("10.255.0.2")
+    assert _authorize(setup) == 4
+    assert "ospf/ospf-full-r1" in capsys.readouterr().out
 
 
 @needs_ssh

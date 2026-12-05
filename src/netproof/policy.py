@@ -34,6 +34,12 @@ _SUB_ALLOWED: dict[str, set[str]] = {
             "aggregate-address", "maximum-paths", "distance"},
     "bgp-af": {"network", "neighbor", "redistribute", "aggregate-address", "maximum-paths",
                "distance", "table-map", "exit-address-family"},
+    # address-family l2vpn evpn (fabric twin), and a `vni N` block inside it. None of these
+    # heads starts a global command (D25). VRF-to-VNI mappings (top-level `vrf`) stay out
+    # of scope: they define the tenants.
+    "bgp-evpn": {"neighbor", "advertise-all-vni", "advertise", "vni", "route-target", "rd",
+                 "exit-address-family"},
+    "bgp-evpn-vni": {"route-target", "rd", "exit-vni"},
     "route-map": {"match", "set", "on-match", "call", "continue", "description"},
 }
 _INTERFACE_IP = {"address", "ospf"}           # " ip ..." inside an interface block
@@ -76,7 +82,8 @@ def _check_sub(tokens: list[str], block: str | None) -> tuple[str | None, str | 
     if block is None:
         return "indented line outside a configuration block", block
     if tokens == ["exit"]:
-        return None, ("bgp" if block == "bgp-af" else None)
+        return None, {"bgp-af": "bgp", "bgp-evpn": "bgp", "bgp-evpn-vni": "bgp-evpn"}.get(
+            block)
     head = tokens[1] if tokens[0] == "no" and len(tokens) > 1 else tokens[0]
     if head in _SUB_FORBIDDEN:
         return f"'{head}' is a forbidden statement", block
@@ -90,10 +97,14 @@ def _check_sub(tokens: list[str], block: str | None) -> tuple[str | None, str | 
         rest = tokens[2:] if tokens[0] == "no" else tokens[1:]
         if not rest or rest[0] not in _BGP_ROUTER_SUB:
             return f"'bgp {' '.join(rest[:2])}' is not allowed inside a bgp block", block
-    if head == "address-family":
-        return None, "bgp-af"
+    if head == "address-family" and tokens[0] != "no":
+        return None, ("bgp-evpn" if tokens[1:3] == ["l2vpn", "evpn"] else "bgp-af")
     if head == "exit-address-family":
         return None, "bgp"
+    if block == "bgp-evpn" and head == "vni" and tokens[0] != "no":
+        return None, "bgp-evpn-vni"
+    if head == "exit-vni":
+        return None, "bgp-evpn"
     return None, block
 
 
@@ -119,8 +130,14 @@ def _check_top_level(tokens: list[str], intent: Intent, protected: set[str]) -> 
         if tokens[1] in protected:
             return f"interface {tokens[1]} is a protected management interface"
     if head == "router" and tokens[1] == "bgp":
-        if len(tokens) != 3 or tokens[2] != str(intent.get("local_as")):
+        if len(tokens) < 3 or tokens[2] != str(intent.get("local_as")):
             return f"'router bgp' must reference the local AS {intent.get('local_as')} only"
+        tenant_vrfs = set((intent.get("tenants") or {}).get("vrfs") or {})
+        if len(tokens) == 5 and tokens[3] == "vrf":
+            if tokens[4] not in tenant_vrfs:
+                return f"'router bgp ... vrf {tokens[4]}': not a tenant VRF in the intent"
+        elif len(tokens) != 3:
+            return "'router bgp' takes the local AS, optionally 'vrf <tenant VRF>'"
     return None
 
 
