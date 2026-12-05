@@ -141,7 +141,7 @@ jobs:
         with:
           pattern: research-shard-*
           path: shards
-      - name: Merge shards and score (blinded: no arm mapping here)
+      - name: Merge shards and score (blinded, no arm mapping here)
         run: |
           mkdir -p out/evidence out/oracle
           cp shards/*/evidence/*.json out/evidence/ 2>/dev/null || true
