@@ -1,0 +1,88 @@
+name: crypto-cutover-repro
+
+# Independent reproduction (Claude Code) of Codex's approval-signer cutover replay at
+# 92405bd, with OpenSSH that can make hybrid signatures. Modern OpenSSH runs in alpine:edge
+# (digest and versions recorded). The legacy verifier is the runner's own Ubuntu OpenSSH.
+# Disposable keys only. Read-only token. Triggered by a push to repro/crypto-cutover.
+on:
+  push:
+    branches: [repro/crypto-cutover]
+
+permissions:
+  contents: read
+  attestations: read
+
+jobs:
+  repro:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install (hash-locked)
+        run: |
+          pip install --require-hashes --no-deps -r requirements-ci.txt
+          pip install --no-deps --no-build-isolation -e .
+      - name: Modern OpenSSH in a container, same paths as the host
+        run: |
+          docker pull -q alpine:edge
+          docker image inspect alpine:edge --format '{{index .RepoDigests 0}}' | tee "$RUNNER_TEMP/image.txt"
+          # Run as the runner's uid so keys and signatures stay readable on the host.
+          docker run -d --name pq --user "$(id -u):$(id -g)" -v "$RUNNER_TEMP:$RUNNER_TEMP"             -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE" alpine:edge sleep 3600
+          docker exec -u 0 pq apk add --no-cache openssh-keygen openssh-client >/dev/null
+          docker exec -u 0 pq sh -c "echo runner:x:$(id -u):$(id -g)::$RUNNER_TEMP:/bin/sh >> /etc/passwd"
+          docker exec pq sh -c 'apk list --installed 2>/dev/null | grep -E "^(openssh|openssl|libcrypto)"' | tee "$RUNNER_TEMP/packages.txt"
+          mkdir -p "$RUNNER_TEMP/modern"
+          for t in ssh ssh-keygen; do
+            printf '#!/bin/sh\nexec docker exec -i -w "$PWD" pq %s "$@"\n' "$t" > "$RUNNER_TEMP/modern/$t"
+            chmod +x "$RUNNER_TEMP/modern/$t"
+          done
+          "$RUNNER_TEMP/modern/ssh" -V; /usr/bin/ssh -V
+      - name: Replay, positive and negative trust cases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          export PATH="$RUNNER_TEMP/modern:$PATH" TMPDIR="$RUNNER_TEMP"
+          D=experiments/crypto-assurance; O="$RUNNER_TEMP/out"; mkdir -p "$O"
+          fixture() {  # $1 = dir; disposable issuer keys and an operator copy of the public keys
+            mkdir -p "$1/issuer" "$1/trust"
+            ssh-keygen -q -t ed25519 -N '' -f "$1/issuer/classical"
+            ssh-keygen -q -t mldsa44-ed25519 -N '' -f "$1/issuer/hybrid"
+            cp "$1/issuer/classical.pub" "$1/issuer/hybrid.pub" "$1/trust/"
+          }
+          demo() { python "$D/demo.py" --legacy-ssh /usr/bin/ssh "$@"; }
+          A="$RUNNER_TEMP/a"; B="$RUNNER_TEMP/b"; fixture "$A"; fixture "$B"
+          demo --issuer "$A/issuer" --trust "$A/trust" --out "$O/run-a.json"
+          demo --issuer "$B/issuer" --trust "$B/trust" --out "$O/run-b.json"
+          # N1: operator pinned a different hybrid key than the issuer signs with
+          N="$RUNNER_TEMP/n1"; mkdir -p "$N"; cp -r "$A/trust" "$N/trust"; cp "$B/issuer/hybrid.pub" "$N/trust/hybrid.pub"
+          demo --issuer "$A/issuer" --trust "$N/trust" --out "$O/n1.json" > "$O/n1.txt" 2>&1 && echo "N1 UNEXPECTED ACCEPT" >> "$O/n1.txt" || true
+          # N2: a classical key offered as the hybrid anchor
+          N="$RUNNER_TEMP/n2"; mkdir -p "$N"; cp -r "$A/trust" "$N/trust"; cp "$A/issuer/classical.pub" "$N/trust/hybrid.pub"
+          demo --issuer "$A/issuer" --trust "$N/trust" --out "$O/n2.json" > "$O/n2.txt" 2>&1 && echo "N2 UNEXPECTED ACCEPT" >> "$O/n2.txt" || true
+          # N3: issuer and trust directories are the same
+          demo --issuer "$A/issuer" --trust "$A/issuer" --out "$O/n3.json" > "$O/n3.txt" 2>&1 && echo "N3 UNEXPECTED ACCEPT" >> "$O/n3.txt" || true
+          tail -n 3 "$O"/n*.txt
+          python - "$O" "$D/recorded/cutover.json" <<'PY'
+          import json, sys, pathlib
+          out = pathlib.Path(sys.argv[1]); rec = json.load(open(sys.argv[2]))
+          strip = lambda d: {k: v for k, v in d.items() if k != "openssh"}
+          a, b = (json.load(open(out / f"run-{x}.json")) for x in "ab")
+          print("legacy/modern:", a["openssh"])
+          print("run A == run B (except versions):", strip(a) == strip(b))
+          print("run A == recorded 92405bd (except versions):", strip(a) == strip(rec))
+          for k in ("modern_archived_authorization", "legacy_signature_verification_only", "refusals"):
+              print(k, json.dumps(a[k], sort_keys=True))
+          PY
+          cp "$RUNNER_TEMP/image.txt" "$RUNNER_TEMP/packages.txt" "$O/"
+          python -m pytest -q "$D/test_demo.py" | tee "$O/test_demo.txt"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: crypto-cutover-repro
+          path: ${{ runner.temp }}/out/
+          retention-days: 90
