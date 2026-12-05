@@ -36,7 +36,8 @@ jobs:
           sudo modprobe vxlan && echo "vxlan module: ok" || echo "vxlan module: MISSING"
           lsmod | grep -E '^(vrf|vxlan|bridge)' || true
       - name: Pull lab images (digests from the topology)
-        run: grep -oP 'image: \K\S+' lab/fabric/fabric.clab.yml | sort -u | xargs -n1 docker pull
+        run: |
+          grep -oP 'image: \K\S+' lab/fabric/fabric.clab.yml | sort -u | xargs -n1 docker pull
       - run: sudo containerlab deploy -t lab/fabric/fabric.clab.yml
       - name: Dump router state after 60s
         run: |
