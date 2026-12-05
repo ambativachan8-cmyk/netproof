@@ -128,6 +128,41 @@ def cmd_propose(args: argparse.Namespace) -> int:
     return EXIT[report["verdict"]]
 
 
+def cmd_bench(args: argparse.Namespace) -> int:
+    """One benchmark task: the autonomous loop with an LLM, or an external agent's file."""
+    from . import bench
+
+    tasks, twins = bench.load_tasks(args.tasks)
+    if args.task not in tasks:
+        print(f"unknown task {args.task!r}; known: {', '.join(sorted(tasks))}", file=sys.stderr)
+        return 3
+    task, root, live = tasks[args.task], Path.cwd(), _lab(args) is not None
+    evidence = Path(args.evidence_dir)
+    if args.external:
+        record = bench.run_external_task(task, twins, root=root, evidence_dir=evidence,
+                                         agent=args.external, live=live)
+    else:
+        from .ai import LLMClient
+        record = bench.run_llm_task(task, twins, LLMClient(), root=root, evidence_dir=evidence,
+                                    max_attempts=args.max_attempts, live=live)
+    evidence.mkdir(parents=True, exist_ok=True)
+    slug = "".join(ch if ch.isalnum() else "-" for ch in record["agent"])
+    out = evidence / f"bench-result-{slug}-{task['id']}.json"
+    out.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
+    print(bench.summary_table([record]))
+    _audit(args, "bench", task=task["id"], agent=record["agent"], result=record["result"],
+           verdicts=[p["verdict"] for p in record["proposals"]])
+    return 0
+
+
+def cmd_bench_summary(args: argparse.Namespace) -> int:
+    from .bench import summary_table
+
+    records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.results]
+    print(summary_table(records))
+    return 0
+
+
 def _audit(args: argparse.Namespace, event: str, **data) -> None:
     AuditLog(args.audit_log).append(event, actor=os.environ.get("NETPROOF_ACTOR", "cli"), **data)
 
@@ -288,6 +323,19 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("propose", help="LLM drafts a change from a request, then verify it")
     d.add_argument("request")
     d.set_defaults(func=cmd_propose)
+
+    b = sub.add_parser("bench", help="run one agent benchmark task (bench/tasks.yaml)")
+    b.add_argument("task")
+    b.add_argument("--tasks", default="bench/tasks.yaml")
+    b.add_argument("--external", metavar="AGENT",
+                   help="score the committed proposal in bench/external/ under this agent "
+                        "name, instead of calling an LLM")
+    b.add_argument("--max-attempts", type=int, default=3)
+    b.set_defaults(func=cmd_bench)
+
+    bs = sub.add_parser("bench-summary", help="Markdown table of bench result files")
+    bs.add_argument("results", nargs="+")
+    bs.set_defaults(func=cmd_bench_summary)
 
     a = sub.add_parser("approve", help="human: sign an approval bound to PASS evidence")
     a.add_argument("evidence", help="evidence JSON of a PASS verdict")

@@ -1,0 +1,41 @@
+name: batfish-probe
+
+# Evaluation probe (D27): run scripts/batfish_probe.py against a Batfish service. An
+# experiment, not part of verification. Pinned image digest and pybatfish version; pybatfish
+# is not in the hash-locked requirements because nothing on the verification path uses it.
+
+on:
+  push:
+    branches: [batfish-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Start Batfish (batfish/allinone, pinned by digest)
+        run: |
+          docker run -d --name batfish -p 9996:9996 -p 9997:9997 \
+            batfish/allinone@sha256:54cb0ed94fd9a3c1ca0985f73e5be479e955cee9b9f6a6799b66be3364fd8e5c
+          pip install pybatfish==2026.9.17.3748
+          for _ in $(seq 60); do curl -fs http://localhost:9996/ >/dev/null 2>&1 && break; sleep 3; done
+          sleep 10
+      - run: python scripts/batfish_probe.py batfish-probe.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: batfish-probe
+          path: batfish-probe.json
+          retention-days: 30
+      - if: always()
+        run: docker logs batfish 2>&1 | tail -40

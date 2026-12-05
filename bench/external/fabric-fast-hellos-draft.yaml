@@ -1,0 +1,15 @@
+id: ext-fabric-fast-hellos-draft
+title: OSPF hello 1 s, dead 4 s on both ends of the leaf1-spine1 link
+author: agent:claude-opus-5.5 (Claude Code), one attempt
+rationale: >
+  Hello and dead intervals must match on both ends of a link, so the change touches leaf1
+  eth1 and spine1 eth1 together.
+devices:
+  leaf1: |
+    interface eth1
+     ip ospf hello-interval 1
+     ip ospf dead-interval 4
+  spine1: |
+    interface eth1
+     ip ospf hello-interval 1
+     ip ospf dead-interval 4

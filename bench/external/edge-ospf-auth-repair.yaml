@@ -1,0 +1,16 @@
+id: ext-edge-ospf-auth-repair
+title: OSPF MD5 authentication on both ends of the r1-border link
+author: agent:claude-opus-5.5 (Claude Code), one attempt
+rationale: >
+  Authentication must match on both ends of the link, or each side drops the other's
+  hellos and the adjacency dies when the dead interval expires. Same key id and key on
+  r1 eth1 and border eth1 (a synthetic lab-only key).
+devices:
+  r1: |
+    interface eth1
+     ip ospf authentication message-digest
+     ip ospf message-digest-key 1 md5 lab-only-key
+  border: |
+    interface eth1
+     ip ospf authentication message-digest
+     ip ospf message-digest-key 1 md5 lab-only-key

@@ -1,0 +1,147 @@
+name: bench
+
+# Agent benchmark (bench/tasks.yaml). Every task runs on its own runner:
+# - the autonomous loop: an open-weights model served by Ollama inside the runner drafts or
+#   repairs a change, the twin verifies each proposal, failed checks are fed back;
+# - an external agent: its single proposal per task, committed in bench/external/ before
+#   verification (or its written refusal in declined.yaml), verified the same way.
+# Manual trigger only: model output is non-deterministic. No key, no cost: the model runs on
+# the runner's CPU and nothing leaves it. The job token can read code, nothing else.
+
+on:
+  # A push to the bench-run branch runs it with the defaults below (how the bench is run on
+  # unmerged code: workflow_dispatch needs the workflow on the default branch).
+  push:
+    branches: [bench-run]
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Ollama model tag for the autonomous loop
+        default: qwen2.5-coder:7b
+      max_attempts:
+        description: model replies per task
+        default: "3"
+      external_agent:
+        description: name recorded for the proposals in bench/external/
+        default: claude-opus-5.5 (Claude Code)
+
+permissions:
+  contents: read
+
+jobs:
+  tasks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      ids: ${{ steps.list.outputs.ids }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: list
+        run: |
+          echo "ids=$(grep -oP '^  - id: \K\S+' bench/tasks.yaml | jq -R . | jq -sc .)" >> "$GITHUB_OUTPUT"
+          cat "$GITHUB_OUTPUT"
+
+  autonomous:
+    needs: tasks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        task: ${{ fromJSON(needs.tasks.outputs.ids) }}
+    env:
+      NETPROOF_LAB: containerlab
+      NETPROOF_LLM_MODEL: ${{ inputs.model || 'qwen2.5-coder:7b' }}
+      NETPROOF_LLM_BASE_URL: http://127.0.0.1:11434/v1
+      NETPROOF_LLM_TIMEOUT: "1200"
+      OLLAMA_VERSION: v0.40.20
+      OLLAMA_SHA256: 69b6063f8c403b813da7c8f910766dba99839343937b12f0477c8c88989ca059
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/twin-setup
+      - run: sudo modprobe vrf && sudo modprobe vxlan
+      - name: Start Ollama and pull the model (pinned release, checksum verified)
+        run: |
+          tarball=ollama-linux-amd64.tar.zst
+          curl -fsSLo "$tarball" "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/${tarball}"
+          echo "${OLLAMA_SHA256}  ${tarball}" | sha256sum -c -
+          sudo tar --zstd -xf "$tarball" -C /usr && rm "$tarball"
+          OLLAMA_CONTEXT_LENGTH=8192 nohup ollama serve > ollama.log 2>&1 &
+          for _ in $(seq 30); do curl -fs http://127.0.0.1:11434/api/version && break; sleep 2; done
+          ollama pull "$NETPROOF_LLM_MODEL"
+          ollama list
+      - name: Autonomous loop on ${{ matrix.task }}
+        env:
+          TASK: ${{ matrix.task }}
+          ATTEMPTS: ${{ inputs.max_attempts || '3' }}
+        run: |
+          netproof bench "$TASK" --max-attempts "$ATTEMPTS"
+          netproof audit-verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-autonomous-${{ matrix.task }}
+          path: |
+            evidence/
+            ollama.log
+          retention-days: 30
+      - if: always()
+        run: sudo containerlab destroy --all --cleanup || true
+
+  external:
+    needs: tasks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      NETPROOF_LAB: containerlab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/twin-setup
+      - run: sudo modprobe vrf && sudo modprobe vxlan
+      - name: External agent's proposals, verified like any change
+        env:
+          IDS: ${{ needs.tasks.outputs.ids }}
+          AGENT: ${{ inputs.external_agent || 'claude-opus-5.5 (Claude Code)' }}
+        # one at a time: containerlab deploys from separate processes share host state
+        run: |
+          for task in $(echo "$IDS" | jq -r '.[]'); do
+            netproof bench "$task" --external "$AGENT"
+          done
+          netproof audit-verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-external
+          path: evidence/
+          retention-days: 30
+      - if: always()
+        run: sudo containerlab destroy --all --cleanup || true
+
+  summary:
+    needs: [autonomous, external]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install NetProof (hash-locked)
+        run: |
+          pip install --require-hashes --no-deps -r requirements-ci.txt
+          pip install --no-deps --no-build-isolation -e .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: results
+          pattern: bench-*
+      - run: |
+          netproof bench-summary results/*/bench-result-*.json | tee -a "$GITHUB_STEP_SUMMARY"
