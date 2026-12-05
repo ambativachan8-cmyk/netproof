@@ -5,7 +5,7 @@ GitHub CLI, on any OS. Every command here was run on 2026-12-05 and gave the res
 
 ```bash
 git clone https://github.com/ambativachan8-cmyk/netproof && cd netproof
-git checkout research/coverage-v1          # until PR #4 is merged
+git checkout f701352     # the research merge; its engine is byte-identical to v0.4.0
 python -m venv .venv && . .venv/bin/activate && pip install -e ".[dev]"
 R=research/results/exp1-run-47539749562
 ```
@@ -64,7 +64,8 @@ GitHub Actions on a fork, at no cost on public repositories:
 1. Fork, and enable Actions on the fork.
 2. Edit `research/run.yaml` (`phase: calibration` or `experiment`, and the candidate
    globs).
-3. Push to the branch `research-run`. `.github/workflows/research.yml` refuses to run if
+3. Push to the branch `research-run`, from f701352 (not from a later main: from v0.4.1 on,
+   `src/` differs from the target). `.github/workflows/research.yml` refuses to run if
    `src/`, `lab/` or `intent/` differ from the `v0.4.0` tag.
 
 Expect the same verdicts. The oracle labels depend on timing in a shared CI runner, so

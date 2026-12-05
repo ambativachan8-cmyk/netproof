@@ -333,8 +333,7 @@ The dry-run can't know that r1 has no key 1, or check the `le` value against the
 way the commit does. vtysh's exit status tells the cases apart. FRR's `lib/command.h`
 defines 13 as `CMD_WARNING_CONFIG_FAILED`: a daemon refused. 16
 (`CMD_ERR_NO_DAEMON`) and docker's 125 and up mean the lab, not the change. v0.4.0 treated
-every non-zero as a lab error (INCONCLUSIVE). The candidate v0.4.1 (D32, branch
-`maint/v0.4.1-apply-refusal`) makes 13 a BLOCK, and the report says how much of the change
+every non-zero as a lab error (INCONCLUSIVE). v0.4.1 (D32) makes 13 a BLOCK, and the report says how much of the change
 was left in place.
 
 **Exercise 5.3.** In the second mutant, border accepted its half, and r1 turned on MD5 and
@@ -342,7 +341,7 @@ then refused the key removal. Predict what happens to the r1-border adjacency af
 production. Compare with scenario 11.
 
 **Exercise 5.4 (offline).**
-`git switch maint/v0.4.1-apply-refusal && pytest -q tests/unit/test_pipeline.py -k refus`.
+`pytest -q tests/unit/test_pipeline.py -k refus` (v0.4.1 or later).
 Read `test_only_frrs_config_failed_code_is_a_refusal`. Why would treating every non-zero
 exit as BLOCK be wrong?
 

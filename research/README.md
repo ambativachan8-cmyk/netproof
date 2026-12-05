@@ -29,8 +29,7 @@ The rule applies to NetProof as much as to anything else.
 safety classifier halted it, so H1 isn't tested. The mutation arm found 0 false PASS in 30
 against v0.4.0. Full write-up: [results/README.md](results/README.md). The corpus and its
 scorecard: [corpus/](corpus/). The post-quantum feasibility decision: [crypto/](crypto/README.md).
-The dry-run/apply finding has a candidate fix outside the frozen target, on branch
-`maint/v0.4.1-apply-refusal`.
+The dry-run/apply finding is fixed in v0.4.1 (D32), outside the frozen target.
 
 Run the instruments' unit tests (offline): `pytest -q research/tests`.
 Live runs happen in [`.github/workflows/research.yml`](../.github/workflows/research.yml),

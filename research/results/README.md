@@ -80,8 +80,7 @@ and that count stands. Read with this finding, only the window case is uncertain
 usual sense. In the other two, the router had already answered "no", and v0.4.0 reported
 that as a lab failure.
 
-**Correction, outside the frozen target.** A candidate fix is on the branch
-`maint/v0.4.1-apply-refusal` (decision D32 there). vtysh exits 13
+**Correction, outside the frozen target.** Fixed in v0.4.1 (PR #5, decision D32). vtysh exits 13
 (`CMD_WARNING_CONFIG_FAILED`) when a daemon refuses configuration. That becomes a BLOCK on
 an `apply` check, with FRR's message, the devices applied before the refusal, and where the
 running config changed. Every other failure stays INCONCLUSIVE. Scenarios 19 and 20 are
