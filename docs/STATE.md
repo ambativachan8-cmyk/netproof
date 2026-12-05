@@ -14,12 +14,6 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 
 ## Verified results
 
-The `codex/crypto-assurance` follow-up uses the frozen v0.4.0 authorization code to replay an
-approval signer migration with archived release evidence. The [demo](../experiments/crypto-assurance/README.md)
-records the CycloneDX inventory, compatibility and refusal results. The separate
-[PR #4 review](../experiments/crypto-assurance/PR4-REVIEW.md) pins its research head and lists
-publication decisions for the research owner.
-
 ### v0.4
 - **Fabric** ([run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449),
   `docs/evidence/ci-run-47513475449/`). 6/6 fabric verdicts match the hand predictions,

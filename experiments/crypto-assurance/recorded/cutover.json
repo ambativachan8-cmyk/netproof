@@ -1,0 +1,67 @@
+{
+  "archived_baseline_check_count": 9,
+  "fresh_state_observed": false,
+  "integrity_only": {
+    "classical": true,
+    "edited_payload": false,
+    "hybrid": true,
+    "unlisted_principal": true
+  },
+  "inventory_sha256": "12ec4aedc0974c7b6be107e7309397411da09f9757f2f885bff6a423bd68062f",
+  "legacy_signature_verification_only": {
+    "classical_only": {
+      "classical": true,
+      "hybrid": false
+    },
+    "hybrid_only": {
+      "classical": false,
+      "hybrid": false
+    },
+    "overlap": {
+      "classical": true,
+      "hybrid": false
+    }
+  },
+  "mode": "archived_synthetic_replay",
+  "modern_archived_authorization": {
+    "classical_only": {
+      "classical": true,
+      "hybrid": false
+    },
+    "hybrid_only": {
+      "classical": false,
+      "hybrid": true
+    },
+    "overlap": {
+      "classical": true,
+      "hybrid": true
+    }
+  },
+  "openssh": {
+    "legacy": "OpenSSH_10.2p1, OpenSSL 3.5.5 27 Jan 2026",
+    "modern": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026"
+  },
+  "refusals": {
+    "classical_expired_during_overlap": [
+      "approval expired"
+    ],
+    "edited_payload": [
+      "signature invalid, or the signer isn't listed in the approvers file"
+    ],
+    "hybrid_after_classical_consumed": [
+      "approval was already used (single use)"
+    ],
+    "unlisted_principal": [
+      "signature invalid, or the signer isn't listed in the approvers file"
+    ]
+  },
+  "replay_time": "2026-12-05T15:24:56+00:00",
+  "same_approval_id_after_resigning": true,
+  "source_report": {
+    "commit": "e91e13e54ec87e58e5b0e04309048f73f8a582e4",
+    "id": "01-inbound-bogon-filter-f33686490ffc-20261205T152456Z",
+    "ref": "refs/heads/main",
+    "sha256": "8cc34b939e96fde6a7e557996e9568865ad7dd02206682099d989893e7e6dec7",
+    "workflow": "ambativachan8-cmyk/netproof/.github/workflows/ci.yml"
+  }
+}

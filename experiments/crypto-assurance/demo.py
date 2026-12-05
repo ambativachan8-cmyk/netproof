@@ -1,4 +1,4 @@
-"""Synthetic, offline authorization replay with a GitHub-verified input report."""
+"""Replay a synthetic approval signer cutover against attested, archived observations."""
 
 from __future__ import annotations
 
@@ -8,10 +8,8 @@ import json
 import shutil
 import subprocess
 import tempfile
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
-from statistics import median
-from time import perf_counter
 
 from netproof import approval
 from netproof.checks import evaluate_control_plane
@@ -24,95 +22,59 @@ BASE = "e91e13e54ec87e58e5b0e04309048f73f8a582e4"
 SOURCE_HASH = "8cc34b939e96fde6a7e557996e9568865ad7dd02206682099d989893e7e6dec7"
 SOURCE_WORKFLOW = f"{REPO}/.github/workflows/ci.yml"
 APPROVER = "synthetic-approver"
-EVIDENCE_SIGNER = "synthetic-evidence"
-EVIDENCE_NAMESPACE = "netproof-crypto-demo"
-HYBRID = "mldsa44-ed25519"
-ROUNDS = 20
+KEY_TYPES = {"classical": "ssh-ed25519", "hybrid": "ssh-mldsa44-ed25519"}
 
 
 def run(*args: str, data: bytes | None = None, check: bool = True):
     return subprocess.run(args, input=data, capture_output=True, timeout=60, check=check)
 
 
-def digest(data: bytes) -> str:
-    return hashlib.sha256(data).hexdigest()
-
-
-def encode(record: dict) -> bytes:
-    return (json.dumps(record, sort_keys=True, indent=2) + "\n").encode("utf-8")
-
-
-def check_proposal(plan: dict, inventory: dict) -> None:
-    # Scope is a local policy choice, independent of the model and inventory producer.
-    components = {row["bom-ref"]: row for row in inventory["components"]}
-    dependencies = {row["ref"]: set(row["dependsOn"]) for row in inventory["dependencies"]}
-    baseline, candidate = "approval-signature", "hybrid-approval"
-    consumers = sorted(
-        ref for ref, deps in dependencies.items()
-        if baseline in deps and components[ref]["type"] == "application"
-    )
-    expected = {
-        "asset": baseline, "from": components[baseline]["name"], "to": candidate,
-        "consumers": consumers, "candidate_components": sorted(dependencies[candidate]),
-    }
-    if plan != expected:
-        raise ValueError("proposal does not match the approval migration and its dependencies")
-
-
-def demo_key(tmp: Path, label: str, key_type: str, identity: str, namespace: str):
-    key = tmp / label
-    run("ssh-keygen", "-q", "-t", key_type, "-N", "", "-C", "disposable-demo", "-f", str(key))
-    pub = key.with_suffix(".pub").read_text(encoding="ascii").split()[:2]
-    if pub[0] != f"ssh-{key_type}":
-        raise RuntimeError(f"expected ssh-{key_type}, generated {pub[0]}")
-    allowed = key.with_suffix(".allowed")
-    allowed.write_bytes(f'{identity} namespaces="{namespace}" {" ".join(pub)}\n'.encode())
-    return key, allowed
-
-
-def measure_signatures(unsigned, key, allowed):
-    sign_times, verify_times = [], []
-    for _ in range(ROUNDS):
-        start = perf_counter()
-        signed = approval.sign(unsigned, key)
-        signed_at = perf_counter()
-        if not approval.signature_ok(signed, allowed):
-            raise RuntimeError("approval signature failed to verify with its own key")
-        sign_times.append((signed_at - start) * 1000)
-        verify_times.append((perf_counter() - signed_at) * 1000)
-    return signed, {
-        "approval_bytes": len(encode(signed)),
-        "signature_bytes": len(signed["signature"].encode()),
-        "sign_ms_median": round(median(sign_times), 2),
-        "verify_ms_median": round(median(verify_times), 2),
-    }
-
-
-def signature_matches(data, sig_file, allowed):
-    return run(
-        "ssh-keygen", "-Y", "verify", "-f", str(allowed), "-I", EVIDENCE_SIGNER,
-        "-n", EVIDENCE_NAMESPACE, "-s", str(sig_file), data=data, check=False,
-    ).returncode == 0
-
-
-def demo(proposal_path: Path, output: Path) -> None:
-    proposal_bytes = proposal_path.read_bytes()
-    plan = json.loads(proposal_bytes)
-    bom_bytes = (DIRECTORY / "inventory.cdx.json").read_bytes()
-    check_proposal(plan, json.loads(bom_bytes))
-    ssh, keygen = shutil.which("ssh"), shutil.which("ssh-keygen")
-    if not ssh or not keygen or Path(ssh).parent != Path(keygen).parent:
-        raise ValueError("put ssh and ssh-keygen from one OpenSSH installation first on PATH")
-    ssh_version = run("ssh", "-V").stderr.decode().strip()
-    source_path = DIRECTORY / "source-evidence.json"
-    source_bytes = source_path.read_bytes()
-    if digest(source_bytes) != SOURCE_HASH:
+def load_report() -> dict:
+    path = DIRECTORY / "source-evidence.json"
+    source = path.read_bytes()
+    if hashlib.sha256(source).hexdigest() != SOURCE_HASH:
         raise ValueError("source evidence digest does not match the release fixture")
-    run("gh", "attestation", "verify", str(source_path), "--repo", REPO,
+    run("gh", "attestation", "verify", str(path), "--repo", REPO,
         "--signer-workflow", SOURCE_WORKFLOW, "--source-ref", "refs/heads/main",
         "--source-digest", BASE, "--deny-self-hosted-runners")
+    return json.loads(source)
 
-    report = json.loads(source_bytes)
+
+def signer_line(anchor: Path, key_type: str) -> bytes:
+    # The fixture accepts one bare public key per file. The output bytes use OpenSSH syntax.
+    lines = anchor.read_text(encoding="ascii").splitlines()
+    fields = lines[0].split() if len(lines) == 1 else []
+    if len(fields) < 2 or fields[0] != key_type:
+        raise ValueError(f"{anchor.name} must contain exactly one {key_type} public key")
+    return f'{APPROVER} namespaces="{approval.NAMESPACE}" {" ".join(fields[:2])}\n'.encode()
+
+
+def provision_policies(trust: Path, tmp: Path) -> dict[str, Path]:
+    classical = signer_line(trust / "classical.pub", KEY_TYPES["classical"])
+    hybrid = signer_line(trust / "hybrid.pub", KEY_TYPES["hybrid"])
+    policies = {"classical_only": classical, "overlap": classical + hybrid, "hybrid_only": hybrid}
+    paths = {phase: tmp / f"{phase}.allowed" for phase in policies}
+    for phase, lines in policies.items():
+        paths[phase].write_bytes(lines)
+    return paths
+
+
+def sshsig_check(keygen: str, signed: dict, sig: Path, allowed: Path | None = None):
+    sig.write_bytes(signed["signature"].encode("ascii"))
+    mode = ["check-novalidate"] if allowed is None else [
+        "verify", "-f", str(allowed), "-I", signed["approver"],
+    ]
+    return run(keygen, "-Y", *mode, "-n", approval.NAMESPACE, "-s", str(sig),
+               data=approval.payload(signed), check=False)
+
+
+def require_refusals(refusals: dict[str, list[str]], expected: dict[str, str]) -> None:
+    for case, reason in expected.items():
+        if len(refusals[case]) != 1 or reason not in refusals[case][0]:
+            raise RuntimeError(f"unexpected result for {case}: {refusals[case]}")
+
+
+def replay(report: dict, issuer: Path, trust: Path, legacy_keygen: str) -> dict:
     intent = load_intent(ROOT / "intent" / "intent.yaml")
     replay_time = datetime.fromisoformat(report["started_at"])
     twin = report["twin"]
@@ -122,94 +84,118 @@ def demo(proposal_path: Path, output: Path) -> None:
     baseline = report["observation"]["baseline"]
     checks = [r.to_dict() for r in evaluate_control_plane(intent, baseline)]
 
-    with tempfile.TemporaryDirectory(prefix="netproof-crypto-demo-") as key_dir:
-        tmp = Path(key_dir)
-        old_key, old_allowed = demo_key(tmp, "old", "ed25519", APPROVER, approval.NAMESPACE)
-        new_key, new_allowed = demo_key(tmp, "hybrid", HYBRID, APPROVER, approval.NAMESPACE)
-        old, old_metrics = measure_signatures(unsigned, old_key, old_allowed)
-        new, new_metrics = measure_signatures(unsigned, new_key, new_allowed)
+    with tempfile.TemporaryDirectory(prefix="netproof-crypto-replay-") as directory:
+        tmp = Path(directory)
+        policies = provision_policies(trust, tmp)
+        signed = {key: approval.sign(unsigned, issuer / key) for key in KEY_TYPES}
+        classical, hybrid = signed["classical"], signed["hybrid"]
+        sig = tmp / "approval.sig"
 
-        def authorize(signed, allowed=new_allowed, live_checks=checks, now=replay_time):
-            return approval.check_approval(signed, change, intent, twin, allowed,
-                                           live_state=state, live_checks=live_checks, now=now)
+        def authorize(document, policy="hybrid_only", now=replay_time, used=None):
+            return approval.check_approval(
+                document, change, intent, twin, policies[policy], now=now, used=used,
+                live_state=state, live_checks=checks,
+            )
 
+        modern = {
+            phase: {key: not authorize(doc, phase) for key, doc in signed.items()}
+            for phase in policies
+        }
+        if modern != {
+            "classical_only": {"classical": True, "hybrid": False},
+            "overlap": {"classical": True, "hybrid": True},
+            "hybrid_only": {"classical": False, "hybrid": True},
+        }:
+            raise RuntimeError(f"unexpected modern cutover matrix: {modern}")
+
+        legacy = {
+            phase: {key: sshsig_check(legacy_keygen, doc, sig, allowed).returncode == 0
+                    for key, doc in signed.items()}
+            for phase, allowed in policies.items()
+        }
+        if not legacy["classical_only"]["classical"] or legacy["overlap"]["hybrid"]:
+            raise RuntimeError(f"expected a legacy verifier without hybrid support: {legacy}")
+
+        # A mathematically valid signature can still be refused by identity, policy or age.
+        changed = hybrid | {"evidence_id": "edited-synthetic-id"}
+        other = approval.sign(unsigned | {"approver": "unlisted-synthetic"}, issuer / "hybrid")
+        integrity = {
+            name: sshsig_check("ssh-keygen", doc, sig).returncode == 0
+            for name, doc in {"classical": classical, "hybrid": hybrid,
+                              "unlisted_principal": other, "edited_payload": changed}.items()
+        }
+        if integrity != {"classical": True, "hybrid": True,
+                         "unlisted_principal": True, "edited_payload": False}:
+            raise RuntimeError(f"unexpected integrity results: {integrity}")
+
+        classical_id = approval.approval_id(classical)
+        if approval.approval_id(hybrid) != classical_id:
+            raise RuntimeError("re-signing an identical payload changed its approval ID")
+        expiry = datetime.fromisoformat(unsigned["expires_at"])
         refusals = {
-            "classical_under_hybrid_policy": authorize(old),
-            "hybrid_under_classical_policy": authorize(new, old_allowed),
-            "signed_payload_changed": authorize(new | {"evidence_id": "altered"}),
-            "missing_operational_checks": authorize(new, live_checks=[]),
-            "expired": authorize(new, now=replay_time + timedelta(hours=24)),
+            "edited_payload": authorize(changed),
+            "unlisted_principal": authorize(other),
+            "classical_expired_during_overlap": authorize(classical, "overlap", now=expiry),
+            "hybrid_after_classical_consumed": authorize(hybrid, used={classical_id}),
         }
-        expected_reasons = {
-            "classical_under_hybrid_policy": "signature invalid",
-            "hybrid_under_classical_policy": "signature invalid",
-            "signed_payload_changed": "signature invalid",
-            "missing_operational_checks": "no operational checks",
-            "expired": "approval expired",
-        }
-        if authorize(old, old_allowed) or authorize(new):
-            raise RuntimeError("a valid approval was refused under its own policy")
-        for case, reason in expected_reasons.items():
-            if len(refusals[case]) != 1 or reason not in refusals[case][0]:
-                raise RuntimeError(f"unexpected authorization result for {case}: {refusals[case]}")
-
-        evidence_key, evidence_allowed = demo_key(
-            tmp, "evidence", HYBRID, EVIDENCE_SIGNER, EVIDENCE_NAMESPACE,
-        )
-        artifacts = {
-            "approval.json": encode(new),
-            "approval.allowed": new_allowed.read_bytes(),
-        }
-        receipt = encode({
-            "kind": "synthetic-netproof-crypto-assurance-replay/v1",
-            "source_evidence": {
-                "sha256": SOURCE_HASH, "source_commit": BASE, "workflow": SOURCE_WORKFLOW,
-                "ref": "refs/heads/main", "github_attestation_verified": True,
-                "id": report["evidence_id"], "network_verdict_replayed": report["verdict"],
-            },
-            "inventory_sha256": digest(bom_bytes), "proposal_sha256": digest(proposal_bytes),
-            "validated_proposal": plan,
-            "authorization": {
-                "replay_time": replay_time.isoformat(), "operational_checks": len(checks),
-                "classical_accepted": True, "hybrid_accepted": True, "refusals": refusals,
-            },
-            "measurements": {
-                "openssh": ssh_version, "rounds": ROUNDS,
-                "ed25519": old_metrics, HYBRID: new_metrics,
-            },
-            "sha256": {name: digest(data) for name, data in artifacts.items()},
+        require_refusals(refusals, {
+            "edited_payload": "signature invalid",
+            "unlisted_principal": "signature invalid",
+            "classical_expired_during_overlap": "approval expired",
+            "hybrid_after_classical_consumed": "already used",
         })
-        signature = run("ssh-keygen", "-Y", "sign", "-f", str(evidence_key), "-n",
-                        EVIDENCE_NAMESPACE, data=receipt).stdout
-        sig_file = tmp / "receipt.sig"
-        sig_file.write_bytes(signature)
-        if not signature_matches(receipt, sig_file, evidence_allowed):
-            raise RuntimeError("receipt signature did not verify")
-        if signature_matches(receipt + b"\n", sig_file, evidence_allowed):
-            raise RuntimeError("receipt verifier accepted edited bytes")
 
-        # A fresh output directory keeps results from different runs from mixing.
-        output.mkdir()
-        for name, data in (artifacts | {
-            "receipt.json": receipt, "receipt.sig": signature,
-            "receipt.allowed": evidence_allowed.read_bytes(),
-        }).items():
-            (output / name).write_bytes(data)
+    inventory = DIRECTORY / "inventory.cdx.json"
+    return {
+        "mode": "archived_synthetic_replay",
+        "source_report": {"id": report["evidence_id"], "sha256": SOURCE_HASH, "commit": BASE,
+                          "workflow": SOURCE_WORKFLOW, "ref": "refs/heads/main"},
+        "inventory_sha256": hashlib.sha256(inventory.read_bytes()).hexdigest(),
+        "replay_time": replay_time.isoformat(),
+        "fresh_state_observed": False,
+        "archived_baseline_check_count": len(checks),
+        "integrity_only": integrity,
+        "modern_archived_authorization": modern,
+        "legacy_signature_verification_only": legacy,
+        "same_approval_id_after_resigning": True,
+        "refusals": refusals,
+    }
+
+
+def ssh_version(path: Path) -> str:
+    return run(str(path), "-V").stderr.decode().strip()
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--proposal", type=Path, default=DIRECTORY / "proposal.json")
-    parser.add_argument("--out", required=True, type=Path, help="new output directory")
+    parser.add_argument("--issuer", type=Path, required=True, help="disposable signing keys")
+    parser.add_argument("--trust", type=Path, required=True, help="operator-pinned public keys")
+    parser.add_argument("--legacy-ssh", type=Path, required=True, help="older ssh executable path")
+    parser.add_argument("--out", type=Path, required=True, help="new unsigned JSON result file")
     args = parser.parse_args()
     try:
-        demo(args.proposal, args.out)
+        issuer, trust, out = (path.resolve() for path in (args.issuer, args.trust, args.out))
+        if issuer.is_relative_to(trust) or trust.is_relative_to(issuer):
+            raise ValueError("issuer and operator trust directories must be separate")
+        if out.is_relative_to(trust) or out.is_relative_to(issuer):
+            raise ValueError("result must be outside the issuer and trust directories")
+        modern_ssh, modern_keygen = shutil.which("ssh"), shutil.which("ssh-keygen")
+        if (not modern_ssh or not modern_keygen
+                or Path(modern_ssh).parent != Path(modern_keygen).parent):
+            raise ValueError("put ssh and ssh-keygen from one modern OpenSSH installation on PATH")
+        legacy_ssh = args.legacy_ssh.resolve()
+        legacy_keygen = legacy_ssh.with_name(f"ssh-keygen{legacy_ssh.suffix}")
+        versions = {"modern": ssh_version(Path(modern_ssh)), "legacy": ssh_version(legacy_ssh)}
+        result = replay(load_report(), issuer, trust, str(legacy_keygen))
+        with out.open("x", encoding="utf-8", newline="\n") as handle:
+            json.dump(result | {"openssh": versions}, handle, sort_keys=True, indent=2)
+            handle.write("\n")
     except subprocess.CalledProcessError as exc:
         parser.exit(1, f"verification tool failed ({exc.returncode}): "
                        f"{(exc.stderr or exc.stdout).decode(errors='replace').strip()}\n")
     except (ValueError, RuntimeError, OSError) as exc:
         parser.exit(1, f"demo refused: {exc}\n")
-    print(f"Synthetic receipt and public verification material saved to {args.out}")
+    print(f"Unsigned replay observations saved to {out}")
 
 
 if __name__ == "__main__":

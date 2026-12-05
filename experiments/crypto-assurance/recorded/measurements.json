@@ -1,0 +1,16 @@
+{
+  "ed25519": {
+    "approval_bytes": 1248,
+    "sign_ms_median": 53.24,
+    "signature_bytes": 314,
+    "verify_ms_median": 64.46
+  },
+  "mldsa44-ed25519": {
+    "approval_bytes": 6386,
+    "sign_ms_median": 51.14,
+    "signature_bytes": 5381,
+    "verify_ms_median": 76.46
+  },
+  "openssh": "OpenSSH_10.6p2, OpenSSL 4.1.1 1 Dec 2026",
+  "rounds": 20
+}
