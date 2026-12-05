@@ -1,0 +1,10 @@
+id: c-a2797013eb
+title: ''
+author: blinded
+rationale: ''
+devices:
+  border: "ip route 203.0.113.0/25 blackhole\nip prefix-list PUBLIC seq 20 permit\
+    \ 203.0.113.0/25\nrouter bgp 65001\n address-family ipv4 unicast\n  network 203.0.113.0/25\n\
+    \ exit-address-family\nroute-map ISP-B-OUT permit 10\n set as-path prepend 65001\
+    \ 65001\nrouter bgp 65001\n address-family ipv4 unicast\n  neighbor 100.64.2.1\
+    \ route-map ISP-B-OUT out\n exit-address-family\n"

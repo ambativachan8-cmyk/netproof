@@ -185,3 +185,31 @@ Sigstore, and are recomputed by `tools/score.py` from those files.
 ## 12. Deviations
 
 None at registration.
+
+Recorded after registration, in order. Earlier text above is unchanged.
+
+**Workflow fixes before any oracle data (2026-12-05).** The first two pushes to
+`research-run` produced no data. Run 47536914273 failed on a YAML error in a step name.
+Run 47536996763 failed because `xargs` turned NetProof's verdict exit codes (1 = BLOCK)
+into its own 123, so every shard stopped before the oracle ran. Both were fixed in the
+workflow only. The oracle, target, labels and criteria didn't change.
+
+**Deviation 1: the AI arm produced no candidates (2026-12-05).** Both fresh AI-arm sessions
+were halted by a safety classifier while reading the repository, before writing any
+candidate ([arms/ai-attempts.md](arms/ai-attempts.md) has both wrappers). There was no
+third attempt: rewording a request to get past a safety stop would be working around it.
+The operator didn't write the batch either: it isn't blind, and it would be working around
+the same stop. Consequences:
+- Arm A is empty, so **H1 can't be tested**. Under section 10, more than 20% of an arm is
+  unresolved, so no conclusion on H1 is drawn, and none on dropping AI-assisted discovery.
+- The mutation arm (30 candidates, drawn with the pre-registered secret seed) runs alone,
+  through the same calibrated oracle and scoring, as a descriptive measurement: how often
+  does mechanical mutation of the corpus produce a false PASS in v0.4.0? Its candidates
+  are blinded as planned (a single arm), with mapping commitment
+  `53d99f091ca98cf5da277041206615d11b5c0e6c77c3bc47117f2966381a76ec`
+  ([runs/exp1/](runs/exp1/)).
+- The stop is itself an observation for the research question. In this setting, a
+  frontier model's own safety layer prevented it from being used as an adversary against a
+  verifier, even on a synthetic lab with the owner's authorization. Running the frozen
+  brief with a model of another family (the planning document asked for one anyway) is
+  the next step for H1.

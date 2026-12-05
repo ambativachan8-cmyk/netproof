@@ -1,0 +1,8 @@
+id: c-28e32f3d2e
+title: ''
+author: blinded
+rationale: ''
+devices:
+  border: 'route-map ISP-OUT permit 0
+
+    '
