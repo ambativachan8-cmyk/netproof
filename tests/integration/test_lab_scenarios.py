@@ -136,6 +136,27 @@ def test_deaggregate_is_an_extra_prefix_at_both_isps(reports):
         assert "203.0.113.0/25" in export["witness"]["unexpected"]
 
 
+def _refused(r, node):
+    assert r["stages_completed"] == ["policy", "baseline", "syntax"]
+    assert _by_status(r, "fail") == {("apply", f"frr-apply-{node}")}
+    assert ("syntax", f"frr-parser-{node}") in _by_status(r, "pass")   # dry-run accepted it
+    return next(x for x in r["results"] if x["gate"] == "apply")["detail"]
+
+
+def test_commit_refuses_what_dryrun_accepted(reports):
+    """D32. v0.4.0 called this a lab error (research run 47539749562)."""
+    r = reports.get("19-prefix-list-range-refused") or _run("19-prefix-list-range-refused")
+    assert "Invalid prefix range" in _refused(r, "border")
+
+
+def test_refused_key_removal_is_partly_applied(reports):
+    r = reports.get("20-ospf-key-removal-refused") or _run("20-ospf-key-removal-refused")
+    detail = _refused(r, "r1")
+    assert "Key 1 does not exist" in detail
+    assert "Applied before the refusal: border" in detail
+    assert "r1 (partly applied)" in detail        # MD5 on, key not: the line before it took
+
+
 def test_frr_indentation_is_not_a_boundary():
     """Why the policy gate allowlists sub-commands per block: FRR retries a line that doesn't
     fit the current block in the parent block. Applied straight to the twin (no policy gate),

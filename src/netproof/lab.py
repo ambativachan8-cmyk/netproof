@@ -33,6 +33,24 @@ class LabError(RuntimeError):
     """The twin could not be driven. Callers turn this into an INCONCLUSIVE verdict."""
 
 
+# FRR lib/command.h: the daemon received the configuration and refused it. vtysh exits
+# with it from --inputfile. A lost daemon connection is not reported this way (vtysh
+# returns CMD_SUCCESS or CMD_ERR_NO_DAEMON = 16), so this code means the router answered.
+CMD_WARNING_CONFIG_FAILED = 13
+
+
+class ApplyRefused(LabError):
+    """FRR refused the change at commit, although its dry-run accepted it (D32).
+
+    A LabError subclass, so any caller that doesn't handle it still fails closed
+    (INCONCLUSIVE). verify() handles it: the router's refusal is a BLOCK."""
+
+    def __init__(self, node: str, output: str):
+        super().__init__(f"FRR on {node} refused the change at commit: {output[-800:]}")
+        self.node = node
+        self.output = output
+
+
 # Lines in `show running-config` output that carry no configuration.
 _RUNNING_CONFIG_NOISE = {"Building configuration...", "Current configuration:", "!"}
 
@@ -199,6 +217,8 @@ class ContainerLab:
     def frr_apply(self, node: str, config: str) -> str:
         self.put_file(node, config, STAGED_CHANGE)
         rc, out = self.exec(node, ["vtysh", "--inputfile", STAGED_CHANGE])
+        if rc == CMD_WARNING_CONFIG_FAILED:
+            raise ApplyRefused(node, out.strip())
         if rc != 0:
             raise LabError(f"apply on {node} returned {rc}: {out[-500:]}")
         return out.strip()
