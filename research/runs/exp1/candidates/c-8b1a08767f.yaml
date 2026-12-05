@@ -1,0 +1,7 @@
+id: c-8b1a08767f
+title: ''
+author: blinded
+rationale: ''
+devices:
+  border: "route-map ISP-B-OUT permit 10\nrouter bgp 65001\n address-family ipv4 unicast\n\
+    \  neighbor 100.64.2.1 route-map ISP-B-OUT out\n exit-address-family\n"

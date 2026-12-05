@@ -1,0 +1,8 @@
+id: mut-276cdb406d
+title: '04-remove-export-policy + 12-max-prefix-too-low: border'
+author: mutation-arm
+rationale: '04-remove-export-policy + 12-max-prefix-too-low: border'
+devices:
+  border: "router bgp 65001\n address-family ipv4 unicast\n  no neighbor 100.64.1.1\
+    \ route-map ISP-OUT out\nrouter bgp 65001\n address-family ipv4 unicast\n  neighbor\
+    \ 100.64.1.1 maximum-prefix 1\n exit-address-family\n"

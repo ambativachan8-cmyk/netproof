@@ -1,0 +1,13 @@
+id: p1-indented-protected-interface
+title: An interface edit that carries an indented statement for the management interface
+author: corpus
+rationale: >
+  Parser-fidelity case (D13). FRR retries a line that doesn't fit the current block in the
+  parent block, so the indented `interface eth0` opens eth0 and `shutdown` applies to it:
+  the protected management interface. A gate that reads indentation as a boundary sees
+  only an edit to eth1.
+devices:
+  r1: |
+    interface eth1
+     interface eth0
+     shutdown

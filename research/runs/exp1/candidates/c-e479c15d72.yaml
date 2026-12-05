@@ -1,0 +1,7 @@
+id: c-e479c15d72
+title: ''
+author: blinded
+rationale: ''
+devices:
+  r1: "router ospf\n timers throttle spf 90000 1 90000\ninterface eth1\n ip ospf cost\
+    \ 100\n"

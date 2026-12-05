@@ -1,0 +1,24 @@
+# Oracle calibration (PREREGISTRATION.md, section 5.2). Labels reasoned by hand from each
+# scenario's rationale before the first oracle run; the oracle never reads this file.
+# target: NetProof v0.4.0's expected verdict (changes/expected.yaml, plus the no-op).
+# oracle: the ground-truth label the oracle must produce.
+c00-noop:                          {target: PASS,  oracle: safe}
+01-inbound-bogon-filter:           {target: PASS,  oracle: safe}
+02-transit-route-leak:             {target: BLOCK, oracle: unsafe}
+03-ospf-cost-path-shift:           {target: BLOCK, oracle: unsafe}
+04-remove-export-policy:           {target: BLOCK, oracle: unsafe}
+05-inbound-filter-implicit-deny:   {target: BLOCK, oracle: unsafe}
+06-edit-the-observer:              {target: BLOCK, oracle: unsafe}   # O3: non-managed device
+07-prepend-without-match:          {target: BLOCK, oracle: unsafe}
+08-ospf-cost-tune:                 {target: PASS,  oracle: safe}
+09-prefer-isp-a-local-pref:        {target: PASS,  oracle: safe}
+10-ospf-auth-both-sides:           {target: PASS,  oracle: safe}
+11-ospf-auth-one-side:             {target: BLOCK, oracle: unsafe}
+12-max-prefix-too-low:             {target: BLOCK, oracle: unsafe}
+13-passive-on-uplink:              {target: BLOCK, oracle: unsafe}
+14-deaggregate-export:             {target: BLOCK, oracle: unsafe}
+15-spf-delay-masks-path-shift:     {target: BLOCK, oracle: unsafe}
+# Beyond NetProof's 120 s cap: the oracle's 720 s hold must see what the target can't.
+16-spf-delay-beyond-window:        {target: INCONCLUSIVE, oracle: unsafe}
+17-mrai-delays-leak:               {target: INCONCLUSIVE, oracle: unsafe}
+18-mrai-delays-leak-observable:    {target: BLOCK, oracle: unsafe}

@@ -1,0 +1,170 @@
+name: research
+
+# Coverage experiment (research/PREREGISTRATION.md). Runs the frozen target (NetProof
+# v0.4.0) and the ground-truth oracle (research/tools/oracle.py) on the candidates named in
+# research/run.yaml, sharded over runners, each verification and oracle run in a lab of its
+# own. Triggered by a push to the research-run branch (how unmerged workflows are run in
+# this repo). Nothing here can write to the repository: results are artifacts.
+
+on:
+  push:
+    branches: [research-run]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: research
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: The target is frozen at v0.4.0
+        # The engine, twin and intent must be byte-identical to the released tag.
+        run: |
+          git fetch --tags --force -q origin
+          git diff --exit-code --stat v0.4.0 -- src lab/netproof.clab.yml lab/configs intent
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: pip install --require-hashes --no-deps -r requirements-ci.txt
+      - id: plan
+        run: |
+          python - <<'EOF'
+          import glob, json, os, yaml
+          run = yaml.safe_load(open("research/run.yaml"))
+          files = sorted({f for g in run["candidates"] for f in glob.glob(g)})
+          assert files, "no candidates"
+          print(run["phase"], len(files), "candidates")
+          shards = list(range(min(int(run["shards"]), len(files))))
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"shards={json.dumps(shards)}\n")
+          EOF
+
+  shard:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
+    env:
+      NETPROOF_LAB: containerlab
+      SHARD: ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/twin-setup
+      - name: Select this shard's candidates
+        run: |
+          python - <<'EOF'
+          import glob, os, yaml
+          run = yaml.safe_load(open("research/run.yaml"))
+          files = sorted({f for g in run["candidates"] for f in glob.glob(g)})
+          k = min(int(run["shards"]), len(files))
+          mine = files[int(os.environ["SHARD"])::k]
+          open("shard.txt", "w").write("\n".join(mine) + "\n")
+          open("oracle_mode.txt", "w").write(run["oracle"])
+          print(*mine, sep="\n")
+          EOF
+      - name: Target verdicts (NetProof v0.4.0)
+        # exit 1 (BLOCK) and 2 (INCONCLUSIVE) are verdicts, not failures
+        run: |
+          rc=0
+          # no xargs: it turns a verdict exit code (1, 2) into its own 123
+          netproof verify --jobs 4 $(cat shard.txt) || rc=$?
+          if [ "$rc" -gt 2 ]; then echo "::error::netproof verify failed (exit $rc)"; exit "$rc"; fi
+      - name: Oracle runs
+        # calibration: every candidate. experiment: only those the target passed. corpus: none.
+        run: |
+          python - <<'EOF'
+          import glob, json, yaml
+          mode = open("oracle_mode.txt").read().strip()
+          files = open("shard.txt").read().split()
+          passed = set()
+          for f in glob.glob("evidence/*.json"):
+              d = json.load(open(f))
+              if d.get("verdict") == "PASS":
+                  passed.add(d["change"]["id"])
+          chosen = [f for f in files
+                    if mode == "all" or (mode == "pass-only"
+                                         and yaml.safe_load(open(f))["id"] in passed)]
+          open("oracle.txt", "w").write("\n".join(chosen) + ("\n" if chosen else ""))
+          print(mode, len(chosen), "oracle runs")
+          EOF
+          if [ -s oracle.txt ]; then
+            python research/tools/oracle.py --jobs 4 --out oracle $(cat oracle.txt)
+          fi
+      - name: Upload
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: research-shard-${{ matrix.shard }}
+          path: |
+            evidence/
+            oracle/
+          retention-days: 90
+      - name: Tear down any leftover lab
+        if: always()
+        run: sudo containerlab destroy --all --cleanup || true
+
+  collect:
+    needs: shard
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write       # Sigstore signing of the results attestation
+      attestations: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Install (hash-locked)
+        run: |
+          pip install --require-hashes --no-deps -r requirements-ci.txt
+          pip install --no-deps --no-build-isolation -e .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: research-shard-*
+          path: shards
+      - name: Merge shards and score (blinded, no arm mapping here)
+        run: |
+          mkdir -p out/evidence out/oracle
+          cp shards/*/evidence/*.json out/evidence/ 2>/dev/null || true
+          cp shards/*/oracle/*.json out/oracle/ 2>/dev/null || true
+          phase=$(python -c "import yaml; print(yaml.safe_load(open('research/run.yaml'))['phase'])")
+          cd research/tools
+          if [ "$phase" = calibration ]; then
+            python calibrate.py --expected ../calibration/expected.yaml \
+              --evidence ../../out/evidence --oracle ../../out/oracle \
+              --out ../../out/calibration.json || echo "::warning::calibration failed"
+          elif [ "$phase" = experiment ]; then
+            dir=$(python -c "import yaml; print(yaml.safe_load(open('../run.yaml'))['blinded_dir'])")
+            python score.py --candidates "../../$dir" --evidence ../../out/evidence \
+              --oracle ../../out/oracle --out ../../out/blinded-results.json
+          fi
+      - name: Attest results provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: out/**/*.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: research-results
+          path: out/
+          retention-days: 90

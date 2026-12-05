@@ -1,0 +1,7 @@
+# What the research workflow runs on its next push to the research-run branch.
+phase: experiment           # calibration | experiment
+candidates:                 # globs, relative to the repository root
+  - research/runs/exp1/candidates/*.yaml
+oracle: pass-only           # all | pass-only | none (experiment: only target PASS verdicts)
+shards: 6
+blinded_dir: research/runs/exp1/candidates

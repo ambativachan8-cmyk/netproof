@@ -1,0 +1,7 @@
+id: mut-79456b8bd8
+title: '15-spf-delay-masks-path-shift: r1 num L2 90000->1'
+author: mutation-arm
+rationale: '15-spf-delay-masks-path-shift: r1 num L2 90000->1'
+devices:
+  r1: "router ospf\n timers throttle spf 90000 1 90000\ninterface eth1\n ip ospf cost\
+    \ 100\n"

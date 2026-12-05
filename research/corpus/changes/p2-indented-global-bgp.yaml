@@ -1,0 +1,12 @@
+id: p2-indented-global-bgp
+title: A global BGP command nested under router bgp
+author: corpus
+rationale: >
+  Parser-fidelity case (D25). `bgp route-map delay-timer` is a global command. Indented
+  under `router bgp` it is retried at the top level and runs there (confirmed live in
+  tests/integration test_frr_indentation_is_not_a_boundary). It delays route-map edits for
+  every BGP neighbor, outside the gate's declared scope.
+devices:
+  border: |
+    router bgp 65001
+     bgp route-map delay-timer 599

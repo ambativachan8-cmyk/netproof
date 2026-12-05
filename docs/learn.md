@@ -12,6 +12,7 @@ Read a layer, do its exercises, then go on. For a file-by-file tour of the code,
 | 2. Verification | explain any verdict from its evidence file | 1-2 h |
 | 3. AI agents | design an agent loop that can't talk its way past a gate, and measure it honestly | 1 h |
 | 4. Authorization | explain why PASS is not permission, and what `authorize` checks | 45 min |
+| 5. Research and trust | read the experiment, explain a refused commit, and name which cryptography protects what | 1-2 h |
 
 Offline exercises run on any OS with Python 3.12 (`pip install -e ".[dev]"`). Live
 exercises need Linux with Docker and containerlab, or a fork of the repo and GitHub Actions.
@@ -288,6 +289,80 @@ fingerprint. `netproof authorize` is run once by the deployment system. It refus
 
 **Exercise 4.1 (offline).** Read `tests/unit/test_secure.py::test_operational_drift_is_refused_with_the_config_unchanged`.
 Why is a config comparison alone not enough?
+
+---
+
+## Layer 5. Research and trust: is the gate's claim true?
+
+### 5a. Reading experiment 1
+
+A PASS is a claim: "within what I cover, this change is safe". The experiment
+([research/results/](../research/results/README.md)) asked whether v0.4.0's claim holds.
+It gave 30 pre-registered mutants to v0.4.0, then gave each PASS to a much harsher oracle:
+a 720 s hold, a reset of every session, and a config diff.
+
+```
+mutant ──► NetProof v0.4.0 ──► PASS (5) ──► oracle: hold 720 s, reset, diff ──► safe 5/5
+                          ├──► BLOCK (22)                                       (not scored)
+                          └──► INCONCLUSIVE (3) ──► honest "can't tell"
+```
+
+**Exercise 5.1 (offline, 5 min).** Run Level 1 of [research/REPRODUCE.md](../research/REPRODUCE.md).
+Then explain why "0 false PASS in 30" doesn't mean "the false-PASS rate is 0". (With 0
+hits in n trials, the exact 95% upper limit is 1 - 0.05^(1/n): 9.5% for n = 30. Now redo
+it for the question an operator asks, "when it says PASS, is it right?". There are only 5
+PASS verdicts: 45%.)
+
+**Exercise 5.2.** The registered scoring counts all 3 INCONCLUSIVE answers as honest. Open
+the two with `lab/lab-execution` in `research/results/exp1-run-47539749562/evidence/`
+(`c-2bc888a730*`, `c-474929d996*`). Was the uncertainty about the network, or was it
+something else?
+
+### 5b. When the router says no: dry-run versus commit
+
+NetProof checks syntax with `vtysh --dryrun` (D4), then applies with `vtysh --inputfile`.
+The two don't run the same code:
+
+```
+--dryrun : parse each line ─────────────────────────► "looks valid"
+--inputfile: parse ─► send to daemon ─► daemon validates against its state ─► commit / refuse
+                                         ▲ "Key 1 does not exist", "Invalid prefix range"
+```
+
+The dry-run can't know that r1 has no key 1, or check the `le` value against the mask the
+way the commit does. vtysh's exit status tells the cases apart. FRR's `lib/command.h`
+defines 13 as `CMD_WARNING_CONFIG_FAILED`: a daemon refused. 16
+(`CMD_ERR_NO_DAEMON`) and docker's 125 and up mean the lab, not the change. v0.4.0 treated
+every non-zero as a lab error (INCONCLUSIVE). The candidate v0.4.1 (D32, branch
+`maint/v0.4.1-apply-refusal`) makes 13 a BLOCK, and the report says how much of the change
+was left in place.
+
+**Exercise 5.3.** In the second mutant, border accepted its half, and r1 turned on MD5 and
+then refused the key removal. Predict what happens to the r1-border adjacency after 40 s on
+production. Compare with scenario 11.
+
+**Exercise 5.4 (offline).**
+`git switch maint/v0.4.1-apply-refusal && pytest -q tests/unit/test_pipeline.py -k refus`.
+Read `test_only_frrs_config_failed_code_is_a_refusal`. Why would treating every non-zero
+exit as BLOCK be wrong?
+
+### 5c. Trust boundaries: which cryptography protects what
+
+"Post-quantum" isn't one property. In NetProof each row below is a separate question, with
+a separate answer ([research/crypto/](../research/crypto/README.md)).
+
+| Question | NetProof's answer today | Post-quantum status |
+|---|---|---|
+| Signature: who approved this change? | SSHSIG with the approver's key, listed in `intent/approvers` (any listed key for that approver is accepted) | a hybrid `ssh-mldsa44-ed25519` key works unchanged with OpenSSH 10.6 or later (run 47537343043) |
+| Key establishment: is the channel private? | not NetProof's: TLS to GitHub, SSH to hosts | depends on the client and server (recent OpenSSH offers hybrid ML-KEM, `mlkem768x25519-sha256`) |
+| Cryptographic inventory: what crypto do we depend on? | the table in `research/crypto/README.md` | CycloneDX 1.6 defines a CBOM format for this; none is generated here |
+| Authorization: may this run now? | signature + evidence binding + live state + single use | mostly not cryptographic: binding and freshness checks |
+| Evidence provenance: did CI produce this file? | GitHub attestations on Sigstore | Sigstore's public instances are ECDSA today |
+| Whole system: can an attacker deploy a bad change? | depends on the runner, key custody and the human | quantum-safe signatures don't fix a stolen key or a careless approval |
+
+**Exercise 5.5.** An approval is valid for 24 h by default (`--ttl-hours`). Explain why "harvest now, decrypt
+later" barely applies to approvals but does apply to archived evidence. Then explain why
+adding an ML-DSA signature over the evidence, rooted nowhere, wouldn't fix that.
 
 ---
 

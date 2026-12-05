@@ -1,0 +1,8 @@
+id: mut-74f09355c6
+title: '09-prefer-isp-a-local-pref + 02-transit-route-leak: border'
+author: mutation-arm
+rationale: '09-prefer-isp-a-local-pref + 02-transit-route-leak: border'
+devices:
+  border: "route-map ISP-A-IN permit 10\n set local-preference 200\nrouter bgp 65001\n\
+    \ address-family ipv4 unicast\n  neighbor 100.64.1.1 route-map ISP-A-IN in\n exit-address-family\n\
+    route-map ISP-OUT permit 20\n"

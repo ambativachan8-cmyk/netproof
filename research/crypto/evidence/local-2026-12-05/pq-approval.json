@@ -1,0 +1,57 @@
+{
+ "platform": "Windows-11-10.0.26300-SP0",
+ "python": "3.12.13",
+ "openssh": "OpenSSH_10.2p1, OpenSSL 3.5.5 27 Jan 2026",
+ "cryptography": "51.0.1",
+ "rounds": 20,
+ "ssh": [
+  {
+   "key_type": "ed25519",
+   "supported": true,
+   "public_key_line_bytes": 94,
+   "sshsig_blob_bytes": 187,
+   "armored_signature_bytes": 314,
+   "approval_json_bytes": 922,
+   "sign_ms_median": 31.55,
+   "verify_ms_median": 39.45,
+   "accepts_valid": true,
+   "refuses_one_token_edit": true,
+   "refuses_unlisted_signer": true,
+   "refuses_other_algorithm_key": null
+  },
+  {
+   "key_type": "mldsa44-ed25519",
+   "supported": false
+  }
+ ],
+ "primitives": [
+  {
+   "algorithm": "Ed25519",
+   "public_key_bytes": 32,
+   "signature_bytes": 64,
+   "sign_ms_median": 0.05,
+   "verify_ms_median": 0.13
+  },
+  {
+   "algorithm": "ML-DSA-44",
+   "public_key_bytes": 1312,
+   "signature_bytes": 2420,
+   "sign_ms_median": 0.14,
+   "verify_ms_median": 0.05
+  },
+  {
+   "algorithm": "ML-DSA-65",
+   "public_key_bytes": 1952,
+   "signature_bytes": 3309,
+   "sign_ms_median": 0.21,
+   "verify_ms_median": 0.08
+  },
+  {
+   "algorithm": "ML-DSA-87",
+   "public_key_bytes": 2592,
+   "signature_bytes": 4627,
+   "sign_ms_median": 0.32,
+   "verify_ms_median": 0.14
+  }
+ ]
+}

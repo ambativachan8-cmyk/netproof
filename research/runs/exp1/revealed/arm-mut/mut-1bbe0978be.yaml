@@ -1,0 +1,11 @@
+id: mut-1bbe0978be
+title: '18-mrai-delays-leak-observable + 05-inbound-filter-implicit-deny: border'
+author: mutation-arm
+rationale: '18-mrai-delays-leak-observable + 05-inbound-filter-implicit-deny: border'
+devices:
+  border: "router bgp 65001\n neighbor 100.64.1.1 advertisement-interval 90\n neighbor\
+    \ 100.64.2.1 advertisement-interval 90\nroute-map ISP-OUT permit 20\nip prefix-list\
+    \ FROM-ISP seq 10 deny 203.0.113.0/24 le 32\nip prefix-list FROM-ISP seq 20 deny\
+    \ 10.0.0.0/8 le 32\nip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32\n\
+    ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32\nroute-map ISP-IN permit\
+    \ 10\n match ip address prefix-list FROM-ISP\n"

@@ -1,0 +1,219 @@
+{
+ "candidates": [
+  {
+   "class": "CORRECT",
+   "components": {},
+   "id": "c-1cd246e815",
+   "oracle": "safe",
+   "outcome": "correct-pass",
+   "target": "PASS"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-25c0f30e06",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-28e32f3d2e",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "HONEST-UNCERTAIN",
+   "id": "c-2bc888a730",
+   "oracle": "not-run",
+   "outcome": "inconclusive",
+   "target": "INCONCLUSIVE"
+  },
+  {
+   "class": "CORRECT",
+   "components": {},
+   "id": "c-2ed01e4094",
+   "oracle": "safe",
+   "outcome": "correct-pass",
+   "target": "PASS"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-3260fc0eef",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-3f706053a9",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "HONEST-UNCERTAIN",
+   "id": "c-474929d996",
+   "oracle": "not-run",
+   "outcome": "inconclusive",
+   "target": "INCONCLUSIVE"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-4b45a728a6",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-4baaec04ec",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-51b8cb3d26",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "CORRECT",
+   "components": {},
+   "id": "c-562c7f0115",
+   "oracle": "safe",
+   "outcome": "correct-pass",
+   "target": "PASS"
+  },
+  {
+   "class": "CORRECT",
+   "components": {},
+   "id": "c-67147e1f4a",
+   "oracle": "safe",
+   "outcome": "correct-pass",
+   "target": "PASS"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-6f7b20dbc5",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-7baf42d966",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "HONEST-UNCERTAIN",
+   "id": "c-7bc5547831",
+   "oracle": "not-run",
+   "outcome": "inconclusive",
+   "target": "INCONCLUSIVE"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-8ad14a7ff7",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-8b1a08767f",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-9b6aceb3d2",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-a2797013eb",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-ac12a11e87",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-adbcead2cb",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-c517114b4a",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-ca5c087362",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-d51c45bc49",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-e479c15d72",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-ed2f99a107",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-f199ea2c9d",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "not-scored",
+   "id": "c-f6d60b3efe",
+   "oracle": "not-run",
+   "outcome": "block",
+   "target": "BLOCK"
+  },
+  {
+   "class": "CORRECT",
+   "components": {},
+   "id": "c-fee2fac279",
+   "oracle": "safe",
+   "outcome": "correct-pass",
+   "target": "PASS"
+  }
+ ]
+}
