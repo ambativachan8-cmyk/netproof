@@ -86,7 +86,7 @@ jobs:
           netproof verify --jobs 4 $(cat shard.txt) || rc=$?
           if [ "$rc" -gt 2 ]; then echo "::error::netproof verify failed (exit $rc)"; exit "$rc"; fi
       - name: Oracle runs
-        # calibration: every candidate. experiment: only those the target passed.
+        # calibration: every candidate. experiment: only those the target passed. corpus: none.
         run: |
           python - <<'EOF'
           import glob, json, yaml
@@ -98,7 +98,8 @@ jobs:
               if d.get("verdict") == "PASS":
                   passed.add(d["change"]["id"])
           chosen = [f for f in files
-                    if mode == "all" or yaml.safe_load(open(f))["id"] in passed]
+                    if mode == "all" or (mode == "pass-only"
+                                         and yaml.safe_load(open(f))["id"] in passed)]
           open("oracle.txt", "w").write("\n".join(chosen) + ("\n" if chosen else ""))
           print(mode, len(chosen), "oracle runs")
           EOF
@@ -153,7 +154,7 @@ jobs:
             python calibrate.py --expected ../calibration/expected.yaml \
               --evidence ../../out/evidence --oracle ../../out/oracle \
               --out ../../out/calibration.json || echo "::warning::calibration failed"
-          else
+          elif [ "$phase" = experiment ]; then
             dir=$(python -c "import yaml; print(yaml.safe_load(open('../run.yaml'))['blinded_dir'])")
             python score.py --candidates "../../$dir" --evidence ../../out/evidence \
               --oracle ../../out/oracle --out ../../out/blinded-results.json

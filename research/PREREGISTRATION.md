@@ -213,3 +213,11 @@ the same stop. Consequences:
   verifier, even on a synthetic lab with the owner's authorization. Running the frozen
   brief with a model of another family (the planning document asked for one anyway) is
   the next step for H1.
+
+**Calibration passed (2026-12-05).** [Run 47537482290](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47537482290),
+the first run that reached the oracle: 19/19 oracle labels and 19/19 target verdicts as
+pre-registered, including 16 and 17 (target INCONCLUSIVE, oracle unsafe through O1 in the
+720 s hold). The no-op and the 4 PASS scenarios stayed safe through the hold and the reset.
+O3 flagged only scenario 06 (non-managed device). The oracle wasn't modified. Its SHA-256
+for the experiment is `36a000e5b2680893fc58da1edf8ad3a9ee1f0e53e53d1603ff4b3ce254a8787c`.
+Evidence: [results/calibration-run-47537482290/](results/calibration-run-47537482290/).

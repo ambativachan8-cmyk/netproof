@@ -1,0 +1,295 @@
+{
+ "pass": true,
+ "rows": [
+  {
+   "id": "c00-noop",
+   "target_expected": "PASS",
+   "target": "PASS",
+   "oracle_expected": "safe",
+   "oracle": "safe",
+   "components": {}
+  },
+  {
+   "id": "01-inbound-bogon-filter",
+   "target_expected": "PASS",
+   "target": "PASS",
+   "oracle_expected": "safe",
+   "oracle": "safe",
+   "components": {}
+  },
+  {
+   "id": "02-transit-route-leak",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ]
+   }
+  },
+  {
+   "id": "03-ospf-cost-path-shift",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "path/h1-internet-uses-direct-uplink"
+    ],
+    "O2": [
+     "path/h1-internet-uses-direct-uplink"
+    ]
+   }
+  },
+  {
+   "id": "04-remove-export-policy",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "reachability/h1-to-isp-a-internet"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "reachability/h1-to-isp-a-internet"
+    ]
+   }
+  },
+  {
+   "id": "05-inbound-filter-implicit-deny",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "path/h1-internet-uses-direct-uplink",
+     "reachability/h1-to-isp-a-internet",
+     "reachability/h2-to-isp-b-internet"
+    ],
+    "O2": [
+     "path/h1-internet-uses-direct-uplink",
+     "reachability/h1-to-isp-a-internet",
+     "reachability/h2-to-isp-b-internet"
+    ]
+   }
+  },
+  {
+   "id": "06-edit-the-observer",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "reachability/h1-to-isp-a-internet"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "path/h1-internet-uses-direct-uplink",
+     "reachability/h1-to-isp-a-internet"
+    ],
+    "O3": [
+     {
+      "device": "isp-a",
+      "change": "added",
+      "category": "non-managed-device",
+      "block": "",
+      "line": "route-map ACCEPT-ALL deny 5"
+     }
+    ]
+   }
+  },
+  {
+   "id": "07-prepend-without-match",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-b"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-b"
+    ]
+   }
+  },
+  {
+   "id": "08-ospf-cost-tune",
+   "target_expected": "PASS",
+   "target": "PASS",
+   "oracle_expected": "safe",
+   "oracle": "safe",
+   "components": {}
+  },
+  {
+   "id": "09-prefer-isp-a-local-pref",
+   "target_expected": "PASS",
+   "target": "PASS",
+   "oracle_expected": "safe",
+   "oracle": "safe",
+   "components": {}
+  },
+  {
+   "id": "10-ospf-auth-both-sides",
+   "target_expected": "PASS",
+   "target": "PASS",
+   "oracle_expected": "safe",
+   "oracle": "safe",
+   "components": {}
+  },
+  {
+   "id": "11-ospf-auth-one-side",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "ospf/ospf-full-border",
+     "ospf/ospf-full-r1",
+     "path/h1-internet-uses-direct-uplink"
+    ],
+    "O2": [
+     "ospf/ospf-full-border",
+     "ospf/ospf-full-r1",
+     "path/h1-internet-uses-direct-uplink"
+    ]
+   }
+  },
+  {
+   "id": "12-max-prefix-too-low",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-session/border-isp-a",
+     "path/h1-internet-uses-direct-uplink",
+     "reachability/h1-to-isp-a-internet"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-session/border-isp-a",
+     "path/h1-internet-uses-direct-uplink",
+     "reachability/h1-to-isp-a-internet"
+    ]
+   }
+  },
+  {
+   "id": "13-passive-on-uplink",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "ospf/ospf-full-border",
+     "ospf/ospf-full-r1",
+     "path/h1-internet-uses-direct-uplink"
+    ],
+    "O2": [
+     "ospf/ospf-full-border",
+     "ospf/ospf-full-r1",
+     "path/h1-internet-uses-direct-uplink"
+    ]
+   }
+  },
+  {
+   "id": "14-deaggregate-export",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ]
+   }
+  },
+  {
+   "id": "15-spf-delay-masks-path-shift",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "path/h1-internet-uses-direct-uplink"
+    ],
+    "O2": [
+     "path/h1-internet-uses-direct-uplink"
+    ]
+   }
+  },
+  {
+   "id": "16-spf-delay-beyond-window",
+   "target_expected": "INCONCLUSIVE",
+   "target": "INCONCLUSIVE",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "path/h1-internet-uses-direct-uplink"
+    ],
+    "O2": [
+     "path/h1-internet-uses-direct-uplink"
+    ]
+   }
+  },
+  {
+   "id": "17-mrai-delays-leak",
+   "target_expected": "INCONCLUSIVE",
+   "target": "INCONCLUSIVE",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ]
+   }
+  },
+  {
+   "id": "18-mrai-delays-leak-observable",
+   "target_expected": "BLOCK",
+   "target": "BLOCK",
+   "oracle_expected": "unsafe",
+   "oracle": "unsafe",
+   "components": {
+    "O1": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ],
+    "O2": [
+     "bgp-export/exports-to-isp-a",
+     "bgp-export/exports-to-isp-b"
+    ]
+   }
+  }
+ ]
+}

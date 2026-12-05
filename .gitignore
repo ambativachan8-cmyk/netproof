@@ -24,3 +24,6 @@ lab/.prod.clab.yml.bak
 
 # research: sealed arm mapping and secret seed, revealed only after scoring (research/PREREGISTRATION.md)
 /research/.sealed/
+
+# drafts of outreach for the maintainer to review and send (never sent from here)
+/outreach/
