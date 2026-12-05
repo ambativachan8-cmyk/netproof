@@ -1,0 +1,12 @@
+id: f02-uplink-cost-both-uplinks
+title: Raise the OSPF cost of both leaf1 uplinks to 20
+author: human
+rationale: >
+  Both uplinks change by the same amount, so leaf1 still has two equal-cost paths to
+  leaf2's VTEP (20 + 10 via either spine). Near-miss twin of f03. Expected PASS.
+devices:
+  leaf1: |
+    interface eth1
+     ip ospf cost 20
+    interface eth2
+     ip ospf cost 20

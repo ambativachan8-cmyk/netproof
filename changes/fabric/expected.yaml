@@ -1,0 +1,8 @@
+# Hand-reasoned expected verdicts for the fabric scenarios (lab/fabric, intent/fabric.yaml),
+# written before their first live run. The verifier never reads this file.
+f01-fast-hellos-both-ends: PASS
+f02-uplink-cost-both-uplinks: PASS
+f03-uplink-cost-one-uplink: BLOCK
+f04-stop-advertising-vnis: BLOCK
+f05-tenant-route-target-leak: BLOCK
+f06-remap-tenant-l3vni: BLOCK
