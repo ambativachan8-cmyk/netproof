@@ -73,16 +73,17 @@ def _ecmp_specs(intent: Intent) -> list[dict[str, Any]]:
 
 
 def _selected_nexthops(route_json: dict[str, Any]) -> set[str]:
-    """Distinct next-hop addresses of the selected route that are installed in the FIB.
-    A route learned from two route reflectors lists the same next hop twice; that is one
-    path, not two."""
+    """Distinct next-hop addresses of the selected route that are installed in the FIB and
+    active. A route learned from two route reflectors lists the same next hop twice; that is
+    one path, not two. FRR omits "active" on a next hop whose interface lost carrier while
+    it may still show "fib" (run 47512545394), so a missing flag means inactive."""
     hops: set[str] = set()
     for entries in route_json.values():
         for route in _route_paths(entries):
             if route.get("selected"):
                 hops |= {str(nh.get("ip") or nh.get("interfaceName"))
                          for nh in route.get("nexthops", [])
-                         if nh.get("fib") and nh.get("active", True)}
+                         if nh.get("fib") and nh.get("active") is True}
     return hops
 
 
@@ -157,7 +158,8 @@ def walk_paths(start: str, dst: str, lookup: Callable[[str, str], dict[str, Any]
             paths.append({"hops": hops, "outcome": "no-route"})
             return
         route = selected[0]
-        nexthops = [nh for nh in route.get("nexthops", []) if nh.get("active", True)]
+        # a next hop without "active": true is not used (fail closed, see _selected_nexthops)
+        nexthops = [nh for nh in route.get("nexthops", []) if nh.get("active") is True]
         if route.get("protocol") in ("connected", "local") or any(
                 nh.get("directlyConnected") for nh in nexthops):
             paths.append({"hops": hops, "outcome": "delivered", "via": route.get("prefix")})

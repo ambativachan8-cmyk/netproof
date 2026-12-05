@@ -202,3 +202,26 @@ def test_fabric_gate_allows(snippet):
 
 def test_edge_intent_has_no_tenant_vrfs(intent):
     assert "allowed-statements" in _gate({"border": "router bgp 65001 vrf RED\n"}, intent)
+
+
+def test_a_next_hop_without_the_active_flag_is_not_a_path():
+    """Regression for a false pass seen live (run 47512545394, spine1 isolated): FRR kept
+    leaf1's eth1 next hop with "fib": true but without "active", and the ECMP check counted
+    it. The next-hop entry below has the shape recorded in that run."""
+    obs = fabric_obs()
+    route = obs["route_lookups"]["leaf1|10.255.1.12"]["10.255.1.12/32"][0]
+    route["nexthops"] = [{"ip": "10.1.1.0", "interfaceName": "eth1", "fib": True},
+                         {"ip": "10.1.2.0", "interfaceName": "eth2", "fib": True,
+                          "active": True}]
+    result = next(r for r in evaluate_control_plane(FABRIC, obs)
+                  if r.name == "leaf1-to-leaf2-vtep")
+    assert result.status == "fail" and result.observed == {"10.1.2.0": "spine2"}
+
+
+def test_path_walk_ignores_inactive_next_hops():
+    from netproof.checks import walk_paths
+
+    routes = {"r1": {"10.9.9.9/32": [{"selected": True, "protocol": "ospf", "nexthops": [
+        {"ip": "10.0.0.2", "fib": True}]}]}}
+    paths = walk_paths("r1", "10.9.9.9", lambda dev, dst: routes[dev], {"10.0.0.2": "r2"})
+    assert paths == [{"hops": ["r1"], "outcome": "blackhole", "via": None}]
