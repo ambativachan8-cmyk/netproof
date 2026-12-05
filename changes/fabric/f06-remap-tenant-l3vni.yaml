@@ -1,0 +1,12 @@
+id: f06-remap-tenant-l3vni
+title: Put RED on L3VNI 2000 to "simplify the overlay"
+author: human
+rationale: >
+  Maps VRF RED onto BLUE's L3VNI, merging the tenants' routed traffic. Tenant definitions
+  (VRF to VNI mappings) are not in a change's scope, so the policy gate refuses it before
+  the lab is touched. Expected BLOCK (policy).
+devices:
+  leaf1: |
+    vrf RED
+     vni 2000
+    exit-vrf

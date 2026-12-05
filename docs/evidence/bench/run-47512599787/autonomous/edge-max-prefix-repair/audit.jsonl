@@ -1,0 +1,1 @@
+{"actor": "cli", "data": {"agent": "ai:qwen2.5-coder:7b", "result": "verified-fix", "task": "edge-max-prefix-repair", "verdicts": ["PASS"]}, "event": "bench", "hash": "f160f63fa3c7a8bba02da50311917e94d0ab71efb04b2d1883b007a8f2dd6ff3", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "seq": 1, "ts": "2026-12-05T11:11:30+00:00"}

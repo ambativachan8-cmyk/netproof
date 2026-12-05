@@ -73,6 +73,9 @@ a human can turn a verified change into an authorized one.
    - production differs from the approved baseline, naming the device. This is drift, or
      the change was already deployed: a compare-and-swap, so a replay fails even if every
      local record is deleted;
+   - production fails any of the intent's control-plane checks right now (sessions,
+     adjacencies, EVPN, ECMP, tenant routes), naming the check, even with the config
+     unchanged (D28). If nothing could be evaluated, that is a refusal too;
    - the signature is invalid, or the signer isn't in `intent/approvers` under the named
      identity;
    - the change text differs by one byte;
@@ -95,8 +98,8 @@ tamper-proof: anchor its head hash somewhere you don't control alone. In CI, the
 included in the attested evidence, which anchors its head in the Rekor transparency log.
 
 Further limits:
-- **Configuration only.** The live-state check compares configuration, not dynamic state:
-  a link that is down in production but up in the twin isn't detected.
+- **A snapshot, not a watch.** Production's operational state is checked once, when
+  `authorize` runs, without pings. A flapping link can pass at the wrong moment.
 - **One host.** The single-use ledger is per host. Several deployment hosts need a shared
   store with the same test-and-set semantics.
 - **Synthetic production.** Here "production" is a second synthetic lab. The

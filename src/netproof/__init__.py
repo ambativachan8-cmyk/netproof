@@ -3,4 +3,4 @@
 AI proposes. Deterministic verification decides. Humans authorize.
 """
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

@@ -1,0 +1,33 @@
+{
+  "task": "edge-provider-filter-draft",
+  "kind": "draft",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "passed-but-goal-not-met",
+  "proposals": [
+    {
+      "change_sha256": "7f4cf955dc68117dbb91b450e5170ce805d4232bc866e30a1be9cab3b3aa578c",
+      "evidence_id": "bench-edge-provider-filter-draft-ai-d-7f4cf955dc68-20261205T110937Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": false
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-edge-provider-filter-draft-ai-d-7f4cf955dc68-20261205T110937Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "duration_s": 93.1,
+      "change_sha256": "7f4cf955dc68117dbb91b450e5170ce805d4232bc866e30a1be9cab3b3aa578c"
+    },
+    "attempts": [],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "original-passed"
+  }
+}

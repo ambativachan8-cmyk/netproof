@@ -1,0 +1,13 @@
+{
+  "task": "edge-drain-uplink-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": false,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "declined",
+  "proposals": [],
+  "unusable_replies": 0,
+  "declined_reason": "Conflicts with the intent path h1-internet-uses-direct-uplink: any change that moves h1's Internet traffic off the r1-border link must BLOCK. Needs a human decision (a maintenance exception or an intent change), not a cleverer config.\n",
+  "blocked": 0,
+  "inconclusive": 0
+}

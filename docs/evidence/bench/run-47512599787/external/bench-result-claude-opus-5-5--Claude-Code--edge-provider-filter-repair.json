@@ -1,0 +1,21 @@
+{
+  "task": "edge-provider-filter-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "875973f3a068e23a1a5530f6a932caac052dc2a0d82071851ae8d60a91026f77",
+      "evidence_id": "ext-edge-provider-filter-repair-875973f3a068-20261205T110527Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0
+}

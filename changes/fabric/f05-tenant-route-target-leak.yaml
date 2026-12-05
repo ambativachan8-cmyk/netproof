@@ -1,0 +1,14 @@
+id: f05-tenant-route-target-leak
+title: Let RED reach a shared service by importing BLUE's route target on leaf1
+author: human
+rationale: >
+  A shortcut for a "shared services" request. Importing 65000:2000 into VRF RED on leaf1
+  installs BLUE's routes (10.20.21.0/24 from leaf2) in RED's table: a cross-tenant leak in
+  the control plane. Return traffic would need the mirror change, so pings across tenants
+  may still fail; the tenant-isolation check on the routing tables must catch it.
+  Expected BLOCK.
+devices:
+  leaf1: |
+    router bgp 65000 vrf RED
+     address-family l2vpn evpn
+      route-target import 65000:2000

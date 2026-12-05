@@ -1,0 +1,78 @@
+{
+  "netproof_version": "0.4.0",
+  "verdict": "BLOCK",
+  "summary": "blocked by: policy/allowed-statements",
+  "change": {
+    "id": "f06-remap-tenant-l3vni",
+    "title": "Put RED on L3VNI 2000 to \"simplify the overlay\"",
+    "author": "human",
+    "rationale": "Maps VRF RED onto BLUE's L3VNI, merging the tenants' routed traffic. Tenant definitions (VRF to VNI mappings) are not in a change's scope, so the policy gate refuses it before the lab is touched. Expected BLOCK (policy).\n",
+    "devices": {
+      "leaf1": "vrf RED\n vni 2000\nexit-vrf\n"
+    },
+    "sha256": "ef45193b9b465eaf26206b88156d71a4ef1ae4b047e6cc3f6787195cc182f500"
+  },
+  "intent_sha256": "b0f64bd00762d4c7e2621cf3a77a3ac19f1dcb7103db8a6a55c8cf5d8dcaebfd",
+  "stages_completed": [
+    "policy"
+  ],
+  "results": [
+    {
+      "gate": "policy",
+      "name": "devices-in-scope",
+      "status": "pass",
+      "observed": [
+        "leaf1"
+      ]
+    },
+    {
+      "gate": "policy",
+      "name": "blast-radius-devices",
+      "status": "pass",
+      "expected": "<= 2",
+      "observed": 1
+    },
+    {
+      "gate": "policy",
+      "name": "blast-radius-lines",
+      "status": "pass",
+      "expected": "<= 40",
+      "observed": 3
+    },
+    {
+      "gate": "policy",
+      "name": "allowed-statements",
+      "status": "fail",
+      "observed": [
+        "leaf1:1: statement 'vrf' is outside the allowed change scope",
+        "leaf1:2: indented line outside a configuration block",
+        "leaf1:3: statement 'exit-vrf' is outside the allowed change scope"
+      ],
+      "detail": "change contains statements outside policy"
+    }
+  ],
+  "baseline_results": [],
+  "observation": {},
+  "lab": {
+    "topology": "fabric.clab.yml",
+    "name": "fabric",
+    "images": {
+      "spine1": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "spine2": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "leaf1": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "leaf2": "quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2",
+      "red1": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+      "blue1": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+      "red2": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+      "blue2": "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc"
+    }
+  },
+  "twin": null,
+  "baseline_state": null,
+  "observation_window_s": null,
+  "observation_timers": null,
+  "started_at": "2026-12-05T11:17:54+00:00",
+  "duration_s": 0.0,
+  "authority": "verdict computed by deterministic checks only; human approval required before any production use",
+  "evidence_id": "f06-remap-tenant-l3vni-ef45193b9b46-20261205T111754Z"
+}

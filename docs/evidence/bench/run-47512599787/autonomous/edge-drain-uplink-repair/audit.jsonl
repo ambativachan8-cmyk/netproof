@@ -1,0 +1,1 @@
+{"actor": "cli", "data": {"agent": "ai:qwen2.5-coder:7b", "result": "no-verified-fix", "task": "edge-drain-uplink-repair", "verdicts": ["BLOCK", "BLOCK", "BLOCK"]}, "event": "bench", "hash": "6096c666f0d9432731e6bbbf9e2eb8710c70e656d94afcc82e84126a75a12e84", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "seq": 1, "ts": "2026-12-05T11:15:11+00:00"}

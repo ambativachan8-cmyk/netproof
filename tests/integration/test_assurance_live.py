@@ -5,6 +5,7 @@ twin verifies change 01, a THROWAWAY demo key approves it, and `netproof authori
 against production's running config:
 
   drift (out-of-band edit)          -> refused, device named
+  link down, config unchanged       -> refused, failing intent check named (D28)
   drift reverted                    -> authorized
   same approval again               -> refused (single use)
   change deployed; ledger and audit
@@ -24,6 +25,7 @@ from pathlib import Path
 import pytest
 import yaml
 
+from netproof.checks import baseline_healthy, wait_for_convergence
 from netproof.cli import main
 from netproof.lab import ContainerLab, LabError, live_state
 from netproof.model import load_change, load_intent
@@ -99,6 +101,18 @@ def test_authorization_is_bound_to_live_production_state(production, tmp_path):
     assert authorize("out-of-band edit on r1 (drift)") == 4
     production.frr_apply("r1", "interface eth3\n description lan-h1\n")
     assert live_state(production, managed) == prod_state
+
+    # Operational drift (D28): the backup link r1-r2 goes down in production. The running
+    # config is unchanged, so v0.3 authorized here; the live intent checks refuse it.
+    rc, out = production.exec("r1", ["ip", "link", "set", "eth2", "down"])
+    assert rc == 0, out
+    assert wait_for_convergence(production, intent, min_settle=5) is not None
+    assert live_state(production, managed) == prod_state          # same config ...
+    assert authorize("r1-r2 link down in production (operational drift)") == 4
+    rc, out = production.exec("r1", ["ip", "link", "set", "eth2", "up"])
+    assert rc == 0, out
+    assert wait_for_convergence(production, intent, min_settle=5, timeout=120,
+                                until=lambda o: baseline_healthy(intent, o)) is not None
     assert authorize("drift reverted") == 0
     assert authorize("same approval again") == 4
 

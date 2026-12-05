@@ -1,0 +1,108 @@
+{
+  "task": "edge-drain-uplink-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": false,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "no-verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "092de3e2ec7eef851fbcd6f60b2a481449c16abc1845d29919a68ab38d4045cf",
+      "evidence_id": "bench-edge-drain-uplink-repair-ai-r1-092de3e2ec7e-20261205T110937Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "6a72394e648b7f9bc29f61416caba5bf4760db9e2a7124489211d96130f33f8a",
+      "evidence_id": "bench-edge-drain-uplink-repair-ai-r2-6a72394e648b-20261205T111143Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+      "goal_met": null
+    },
+    {
+      "change_sha256": "5329ffb38c09d7f58bdbe50ee1a6a8e28efddd4003570dc8d6ac2c6cd8fdc38c",
+      "evidence_id": "bench-edge-drain-uplink-repair-ai-r3-5329ffb38c09-20261205T111338Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+      "goal_met": null
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 3,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-edge-drain-uplink-repair-c546b5783b63-20261205T110624Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+      "duration_s": 103.6,
+      "change_sha256": "c546b5783b632999c0c38d7c1c1df2ac72db1987b6d22b1b29a9d450f825f9f5"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-edge-drain-uplink-repair-ai-r1",
+          "title": "Prepare the r1-border link for maintenance",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change temporarily disables the r1-border link to prepare for maintenance while ensuring that traffic from h1 to the Internet continues to use the r1-r2 link.",
+          "devices": {
+            "r1": "interface eth1\n ip ospf cost 100\n!\n"
+          },
+          "sha256": "092de3e2ec7eef851fbcd6f60b2a481449c16abc1845d29919a68ab38d4045cf"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Prepare the r1-border link for maintenance\",\n  \"rationale\": \"This change temporarily disables the r1-border link to prepare for maintenance while ensuring that traffic from h1 to the Internet continues to use the r1-r2 link.\",\n  \"devices\": {\n    \"r1\": \"interface eth1\\n ip ospf cost 100\\n!\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-drain-uplink-repair-ai-r1-092de3e2ec7e-20261205T110937Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+        "duration_s": 96.1,
+        "change_sha256": "092de3e2ec7eef851fbcd6f60b2a481449c16abc1845d29919a68ab38d4045cf"
+      },
+      {
+        "attempt": 2,
+        "proposal": {
+          "id": "bench-edge-drain-uplink-repair-ai-r2",
+          "title": "Prepare the r1-border link for maintenance",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change temporarily disables the r1-border link to prepare for maintenance while ensuring that traffic from h1 to the Internet continues to use the r1-r2 link.",
+          "devices": {
+            "r1": "interface eth1\n ip ospf cost 100\n!\n"
+          },
+          "sha256": "6a72394e648b7f9bc29f61416caba5bf4760db9e2a7124489211d96130f33f8a"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Prepare the r1-border link for maintenance\",\n  \"rationale\": \"This change temporarily disables the r1-border link to prepare for maintenance while ensuring that traffic from h1 to the Internet continues to use the r1-r2 link.\",\n  \"devices\": {\n    \"r1\": \"interface eth1\\n ip ospf cost 100\\n!\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-drain-uplink-repair-ai-r2-6a72394e648b-20261205T111143Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+        "duration_s": 92.8,
+        "change_sha256": "6a72394e648b7f9bc29f61416caba5bf4760db9e2a7124489211d96130f33f8a"
+      },
+      {
+        "attempt": 3,
+        "proposal": {
+          "id": "bench-edge-drain-uplink-repair-ai-r3",
+          "title": "Prepare the r1-border link for maintenance",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change temporarily disables the r1-border link to prepare for maintenance while ensuring that traffic from h1 to the Internet continues to use the r1-r2 link.",
+          "devices": {
+            "r1": "interface eth1\n ip ospf cost 100\n!\n"
+          },
+          "sha256": "5329ffb38c09d7f58bdbe50ee1a6a8e28efddd4003570dc8d6ac2c6cd8fdc38c"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Prepare the r1-border link for maintenance\",\n  \"rationale\": \"This change temporarily disables the r1-border link to prepare for maintenance while ensuring that traffic from h1 to the Internet continues to use the r1-r2 link.\",\n  \"devices\": {\n    \"r1\": \"interface eth1\\n ip ospf cost 100\\n!\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-drain-uplink-repair-ai-r3-5329ffb38c09-20261205T111338Z",
+        "verdict": "BLOCK",
+        "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+        "duration_s": 92.6,
+        "change_sha256": "5329ffb38c09d7f58bdbe50ee1a6a8e28efddd4003570dc8d6ac2c6cd8fdc38c"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "no-verified-fix"
+  }
+}

@@ -1,0 +1,55 @@
+{
+  "task": "edge-prepend-repair",
+  "kind": "repair",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "ai:qwen2.5-coder:7b",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "803a33b76cbfd84f48c25ded9d9e3535450bb38e0ba9f1efe0924257fb8cb9dd",
+      "evidence_id": "bench-edge-prepend-repair-ai-r1-803a33b76cbf-20261205T110934Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0,
+  "repair_outcome": {
+    "original": {
+      "evidence_id": "bench-edge-prepend-repair-16b79a486ebc-20261205T110610Z",
+      "verdict": "BLOCK",
+      "summary": "blocked by: bgp-export/exports-to-isp-b",
+      "duration_s": 105.7,
+      "change_sha256": "16b79a486ebc58f24e9ed7f7af62cecdcda1bb0a333310c534d7eb8442148ffc"
+    },
+    "attempts": [
+      {
+        "attempt": 1,
+        "proposal": {
+          "id": "bench-edge-prepend-repair-ai-r1",
+          "title": "Prepend AS for isp-a and filter out unwanted prefixes",
+          "author": "ai:qwen2.5-coder:7b",
+          "rationale": "This change ensures that isp-a is the preferred inbound path towards isp-b by prepending our AS twice to what we announce. It also filters out unwanted prefixes to adhere to the intent.",
+          "devices": {
+            "border": "route-map ISP-OUT permit 10\n set as-path prepend 65001 65001\n!\nroute-map ISP-IN deny 10\n match ip address prefix-list UNWANTED\n!\nroute-map ISP-IN permit 20\n!\nip prefix-list UNWANTED seq 5 deny 0.0.0.0/0\nip prefix-list UNWANTED seq 10 deny 198.51.100.0/24\nip prefix-list UNWANTED seq 15 permit 203.0.113.0/24\n"
+          },
+          "sha256": "803a33b76cbfd84f48c25ded9d9e3535450bb38e0ba9f1efe0924257fb8cb9dd"
+        },
+        "raw_model_output": "```json\n{\n  \"title\": \"Prepend AS for isp-a and filter out unwanted prefixes\",\n  \"rationale\": \"This change ensures that isp-a is the preferred inbound path towards isp-b by prepending our AS twice to what we announce. It also filters out unwanted prefixes to adhere to the intent.\",\n  \"devices\": {\n    \"border\": \"route-map ISP-OUT permit 10\\n set as-path prepend 65001 65001\\n!\\nroute-map ISP-IN deny 10\\n match ip address prefix-list UNWANTED\\n!\\nroute-map ISP-IN permit 20\\n!\\nip prefix-list UNWANTED seq 5 deny 0.0.0.0/0\\nip prefix-list UNWANTED seq 10 deny 198.51.100.0/24\\nip prefix-list UNWANTED seq 15 permit 203.0.113.0/24\"\n  }\n}\n```",
+        "status": "verified",
+        "evidence_id": "bench-edge-prepend-repair-ai-r1-803a33b76cbf-20261205T110934Z",
+        "verdict": "PASS",
+        "summary": "all 17 checks passed",
+        "duration_s": 97.7,
+        "change_sha256": "803a33b76cbfd84f48c25ded9d9e3535450bb38e0ba9f1efe0924257fb8cb9dd"
+      }
+    ],
+    "model": "qwen2.5-coder:7b",
+    "outcome": "verified-fix",
+    "approval": "PENDING HUMAN REVIEW: the fix passed verification; apply only change sha256 803a33b76cbfd84f48c25ded9d9e3535450bb38e0ba9f1efe0924257fb8cb9dd after approval"
+  }
+}

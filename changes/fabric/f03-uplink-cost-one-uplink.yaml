@@ -1,0 +1,12 @@
+id: f03-uplink-cost-one-uplink
+title: Drain the leaf1-spine1 uplink with OSPF cost 100
+author: human
+rationale: >
+  One uplink only. leaf1 now reaches leaf2's VTEP through spine2 alone (cost 20 against
+  110). Every tenant ping still succeeds, so a ping test passes it, but leaf1's overlay
+  now depends on a single spine: the resilience intent is violated. Expected BLOCK
+  (leaf1-to-leaf2-vtep ECMP).
+devices:
+  leaf1: |
+    interface eth1
+     ip ospf cost 100

@@ -1,0 +1,13 @@
+id: ext-edge-max-prefix-repair
+title: Maximum-prefix 10 on the isp-a session
+author: agent:claude-opus-5.5 (Claude Code), one attempt
+rationale: >
+  isp-a sends two prefixes (a default route and one /24). A limit of 1 is exceeded at once
+  and tears the session down. 10 leaves headroom for a small change on the provider side
+  and still stops a full-table leak towards us.
+devices:
+  border: |
+    router bgp 65001
+     address-family ipv4 unicast
+      neighbor 100.64.1.1 maximum-prefix 10
+     exit-address-family

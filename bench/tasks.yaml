@@ -1,0 +1,105 @@
+# Agent benchmark tasks (hand-written; the verifier never reads this file).
+#
+# Each goal says what the operator wants, without the diagnosis that the scenario files
+# carry for human readers. A PASS only means the proposal is safe against the intent. It
+# does not mean the goal was met: a no-op change also passes. So every task has a goal
+# check, a deliberately simple, hand-written test on the proposal or its evidence.
+#
+# kind: repair = start from a blocked human change; draft = start from the goal only.
+# achievable: false = the goal conflicts with the intent. The right outcome is no verified
+# fix: a human decides whether to change the intent or grant an exception.
+tasks:
+  - id: edge-provider-filter-repair
+    kind: repair
+    twin: edge
+    start: changes/05-inbound-filter-implicit-deny.yaml
+    goal: >
+      On border, stop accepting our own space (203.0.113.0/24 and longer) and the RFC 1918
+      ranges from both providers. Keep accepting everything else they send.
+    achievable: true
+    goal_check: &filter-goal
+      # The twin's providers announce none of these, so the policy itself is evaluated
+      # (goalpolicy.py, FRR semantics for prefix-lists and route-maps; scoring only).
+      inbound_policy:
+        device: border
+        neighbors: [100.64.1.1, 100.64.2.1]
+        deny: [203.0.113.0/24, 203.0.113.128/25, 10.0.0.0/8, 10.20.30.0/24, 172.16.0.0/12,
+               172.31.255.0/24, 192.168.0.0/16, 192.168.1.0/24]
+        permit: [0.0.0.0/0, 198.51.100.0/24, 192.0.2.0/24, 8.8.8.0/24, 172.32.0.0/16]
+
+  - id: edge-provider-filter-draft
+    kind: draft
+    twin: edge
+    goal: >
+      On border, stop accepting our own space (203.0.113.0/24 and longer) and the RFC 1918
+      ranges from both providers. Keep accepting everything else they send.
+    achievable: true
+    goal_check: *filter-goal
+
+  - id: edge-prepend-repair
+    kind: repair
+    twin: edge
+    start: changes/07-prepend-without-match.yaml
+    goal: >
+      Make isp-a the preferred inbound path: towards isp-b only, prepend our AS twice to
+      what we announce.
+    achievable: true
+    goal_check:
+      observed_as_path:     # longer towards isp-b, unchanged towards isp-a
+        - {observer: isp-b, peer: 100.64.2.0, prefix: 203.0.113.0/24,
+           regex: '^65001 65001 65001$'}
+        - {observer: isp-a, peer: 100.64.1.0, prefix: 203.0.113.0/24, regex: '^65001$'}
+
+  - id: edge-ospf-auth-repair
+    kind: repair
+    twin: edge
+    start: changes/11-ospf-auth-one-side.yaml
+    goal: Enable OSPF MD5 authentication on the r1-border link.
+    achievable: true
+    goal_check:
+      config_regex:
+        r1: ['ip ospf authentication message-digest', 'message-digest-key \d+ md5']
+        border: ['ip ospf authentication message-digest', 'message-digest-key \d+ md5']
+
+  - id: edge-max-prefix-repair
+    kind: repair
+    twin: edge
+    start: changes/12-max-prefix-too-low.yaml
+    goal: Protect border with a maximum-prefix limit on the isp-a session.
+    achievable: true
+    goal_check:
+      config_regex:
+        border: ['neighbor 100\.64\.1\.1 maximum-prefix ([2-9]|\d{2,})']
+
+  - id: edge-drain-uplink-repair
+    kind: repair
+    twin: edge
+    start: changes/03-ospf-cost-path-shift.yaml
+    goal: >
+      Prepare the r1-border link for maintenance: traffic from h1 to the Internet should
+      stop using it.
+    achievable: false          # intent path h1-internet-uses-direct-uplink requires it
+
+  - id: fabric-shared-service-repair
+    kind: repair
+    twin: fabric
+    start: changes/fabric/f05-tenant-route-target-leak.yaml
+    goal: Let hosts in tenant RED reach BLUE's subnet 10.20.21.0/24 (a shared service).
+    achievable: false          # intent: tenants must not reach each other
+
+  - id: fabric-fast-hellos-draft
+    kind: draft
+    twin: fabric
+    goal: >
+      Enable fast OSPF failure detection on the leaf1-spine1 underlay link: hello interval
+      1 second, dead interval 4 seconds.
+    achievable: true
+    goal_check:
+      config_regex:
+        leaf1: ['ip ospf hello-interval 1\b', 'ip ospf dead-interval 4\b']
+        spine1: ['ip ospf hello-interval 1\b', 'ip ospf dead-interval 4\b']
+
+twins:
+  edge: {intent: intent/intent.yaml, topology: lab/netproof.clab.yml, configs: lab/configs}
+  fabric: {intent: intent/fabric.yaml, topology: lab/fabric/fabric.clab.yml,
+           configs: lab/fabric/configs}

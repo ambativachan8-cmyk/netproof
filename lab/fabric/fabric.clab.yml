@@ -1,0 +1,91 @@
+# NetProof Fabric twin: an EVPN-VXLAN spine-leaf data centre with two tenants.
+#
+#            spine1 (RR)            spine2 (RR)      OSPF underlay; iBGP EVPN overlay,
+#              |        \          /       |         spines reflect EVPN routes
+#              |         \        /        |
+#              |          \      /         |         every leaf reaches the other leaf's
+#              |           \    /          |         VTEP over both spines (ECMP)
+#              |            \  /           |
+#              |             \/            |
+#              |             /\            |
+#            leaf1 (VTEP 10.255.1.11)    leaf2 (VTEP 10.255.1.12)
+#             /    \                       /    \
+#          red1    blue1                red2    blue2
+#
+#   RED  (VRF RED,  L3VNI 1000): VNI 10 stretched over both leaves, 10.10.10.0/24
+#   BLUE (VRF BLUE, L3VNI 2000): VNI 20 on leaf1 (10.20.20.0/24), VNI 21 on leaf2
+#                                (10.20.21.0/24), routed between leaves (symmetric IRB)
+#
+# The two tenants must never reach each other. Kernel objects (VRFs, bridges, VXLAN
+# devices) are created by configs/leaf*/setup.sh; FRR runs the control plane.
+# Adapted from dbono711/clab-frr-evpn-vxlan (MIT). Synthetic addressing only.
+name: fabric
+
+topology:
+  defaults:
+    kind: linux
+  nodes:
+    spine1:
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
+      binds:
+        - configs/spine1/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]   # management must not carry routed traffic (D12)
+    spine2:
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
+      binds:
+        - configs/spine2/frr.conf:/etc/frr/frr.conf
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [ip route del default dev eth0]
+    leaf1:
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
+      binds:
+        - configs/leaf1/frr.conf:/etc/frr/frr.conf
+        - configs/leaf1/setup.sh:/etc/frr/setup.sh
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [sh /etc/frr/setup.sh]
+    leaf2:
+      image: quay.io/frrouting/frr:10.7.1@sha256:e995beaa50fdc9edb35eadcfefa29b7f062cc06f2b812613789b68fa541554d2
+      binds:
+        - configs/leaf2/frr.conf:/etc/frr/frr.conf
+        - configs/leaf2/setup.sh:/etc/frr/setup.sh
+        - configs/daemons:/etc/frr/daemons
+        - configs/vtysh.conf:/etc/frr/vtysh.conf
+      exec: [sh /etc/frr/setup.sh]
+    red1:
+      image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+      cmd: tail -f /dev/null
+      exec:
+        - ip addr add 10.10.10.11/24 dev eth1
+        - ip route replace default via 10.10.10.1 dev eth1
+    blue1:
+      image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+      cmd: tail -f /dev/null
+      exec:
+        - ip addr add 10.20.20.11/24 dev eth1
+        - ip route replace default via 10.20.20.1 dev eth1
+    red2:
+      image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+      cmd: tail -f /dev/null
+      exec:
+        - ip addr add 10.10.10.12/24 dev eth1
+        - ip route replace default via 10.10.10.1 dev eth1
+    blue2:
+      image: alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc
+      cmd: tail -f /dev/null
+      exec:
+        - ip addr add 10.20.21.12/24 dev eth1
+        - ip route replace default via 10.20.21.1 dev eth1
+
+  links:
+    - endpoints: ["leaf1:eth1", "spine1:eth1"]
+    - endpoints: ["leaf1:eth2", "spine2:eth1"]
+    - endpoints: ["leaf2:eth1", "spine1:eth2"]
+    - endpoints: ["leaf2:eth2", "spine2:eth2"]
+    - endpoints: ["leaf1:eth3", "red1:eth1"]
+    - endpoints: ["leaf1:eth4", "blue1:eth1"]
+    - endpoints: ["leaf2:eth3", "red2:eth1"]
+    - endpoints: ["leaf2:eth4", "blue2:eth1"]

@@ -1,0 +1,62 @@
+# Network intent for the NetProof Fabric twin (lab/fabric): an EVPN-VXLAN spine-leaf data
+# centre with two tenants. Human-owned, reviewed like code. The code never writes it.
+version: 1
+local_as: 65000
+
+managed_devices: [leaf1, leaf2, spine1, spine2]
+
+guardrails:
+  max_devices_per_change: 2
+  max_lines_per_change: 40
+  protected_interfaces: [eth0]
+
+bgp:
+  # The EVPN overlay: every leaf peers with both route reflectors (iBGP, loopback to
+  # loopback, l2vpn evpn only). Losing one is a lost path for every tenant route.
+  sessions:
+    - {device: leaf1, peer: 10.255.1.1, name: leaf1-spine1-evpn, afi: l2vpn evpn}
+    - {device: leaf1, peer: 10.255.1.2, name: leaf1-spine2-evpn, afi: l2vpn evpn}
+    - {device: leaf2, peer: 10.255.1.1, name: leaf2-spine1-evpn, afi: l2vpn evpn}
+    - {device: leaf2, peer: 10.255.1.2, name: leaf2-spine2-evpn, afi: l2vpn evpn}
+
+ospf:
+  # The underlay: each leaf has one adjacency to each spine.
+  adjacencies:
+    - {device: leaf1, full_neighbors: 2}
+    - {device: leaf2, full_neighbors: 2}
+    - {device: spine1, full_neighbors: 2}
+    - {device: spine2, full_neighbors: 2}
+
+evpn:
+  # A stretched L2VNI needs the other leaf in its flood list (EVPN type-3 routes), or ARP
+  # and other broadcast traffic for the subnet never crosses the fabric.
+  vnis:
+    - {device: leaf1, vni: 10, remote_vteps: [10.255.1.12]}
+    - {device: leaf2, vni: 10, remote_vteps: [10.255.1.11]}
+
+resilience:
+  # No single spine or uplink failure may cut the overlay: each leaf must reach the other
+  # leaf's VTEP over at least two equal-cost paths. Pings can't see this; they stay green
+  # on one path.
+  ecmp:
+    - {name: leaf1-to-leaf2-vtep, device: leaf1, to: 10.255.1.12, min_paths: 2}
+    - {name: leaf2-to-leaf1-vtep, device: leaf2, to: 10.255.1.11, min_paths: 2}
+
+tenants:
+  # Each tenant VRF may hold routes only inside its own address space, on every leaf. A
+  # route from another tenant's space is a leak, even before any packet crosses it.
+  devices: [leaf1, leaf2]
+  vrfs:
+    RED: [10.10.0.0/16]
+    BLUE: [10.20.0.0/16]
+
+reachability:
+  - {name: red1-to-red2, from: red1, to: 10.10.10.12}       # bridged over VNI 10
+  - {name: blue2-to-blue1, from: blue2, to: 10.20.20.11}    # routed over L3VNI 2000
+
+# Must NOT answer. Only meaningful while the same source host passes a reachability check
+# above (a dead host "isolates" everything), so the checker requires that.
+isolation:
+  - {name: red1-not-to-blue1, from: red1, to: 10.20.20.11}
+  - {name: red1-not-to-blue2, from: red1, to: 10.20.21.12}
+  - {name: blue2-not-to-red2, from: blue2, to: 10.10.10.12}

@@ -62,13 +62,48 @@ def test_approve_then_authorize_once(intent, pass_report, signer, tmp_path):
     key, signers = signer
     approval = _approve(pass_report, intent, key)
     live = pass_report["baseline_state"]            # production still matches the baseline
+    healthy = _live_checks(intent, pass_report)     # ... and meets the intent right now
     assert ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers,
-                             live_state=live) == []
+                             live_state=live, live_checks=healthy) == []
     log = AuditLog(tmp_path / "audit.jsonl")
     log.append("authorization-granted", actor="test", approval_id=ap.approval_id(approval))
     again = ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers,
-                              live_state=live, used=log.used_approvals())
+                              live_state=live, live_checks=healthy, used=log.used_approvals())
     assert again == ["approval was already used (single use)"]
+
+
+def _live_checks(intent, report, *, link_down=False):
+    """Production's control-plane checks, from the verified baseline's observation (a
+    synthetic stand-in for a live read). link_down: r1's backup link is down in production,
+    so r1 holds one OSPF adjacency, not two. Its running config is unchanged."""
+    from netproof.checks import evaluate_control_plane
+
+    obs = json.loads(json.dumps(report["observation"]["baseline"]))
+    if link_down:
+        obs["ospf_neighbors"]["r1"]["neighbors"].pop("10.255.0.2")
+    return [r.to_dict() for r in evaluate_control_plane(intent, obs)]
+
+
+@needs_ssh
+def test_operational_drift_is_refused_with_the_config_unchanged(intent, pass_report, signer):
+    key, signers = signer
+    approval = _approve(pass_report, intent, key)
+    reasons = ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers,
+                                live_state=pass_report["baseline_state"],
+                                live_checks=_live_checks(intent, pass_report, link_down=True))
+    assert reasons == ["production does not meet intent now: ospf/ospf-full-r1 "
+                       "(expected 2, observed 1)"]
+
+
+@needs_ssh
+def test_unchecked_operational_state_is_refused(intent, pass_report, signer):
+    key, signers = signer
+    approval = _approve(pass_report, intent, key)
+    for checks, reason in [(None, "operational state of production was not checked"),
+                           ([], "no operational checks could be evaluated on production")]:
+        assert ap.check_approval(approval, GOOD_PATH.read_text(), intent, TWIN, signers,
+                                 live_state=pass_report["baseline_state"],
+                                 live_checks=checks) == [reason]
 
 
 def test_block_evidence_cannot_be_approved(intent, no_sleep, tmp_path):
