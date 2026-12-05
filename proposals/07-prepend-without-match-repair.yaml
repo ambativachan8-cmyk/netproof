@@ -1,0 +1,18 @@
+id: 07-prepend-without-match-repair
+title: Prepend towards isp-b, but export only our own aggregate
+author: "agent:claude-opus-5.5 (external agent in Claude Code, submitted as a pull request)"
+rationale: >
+  Evidence 07-prepend-without-match-8e1e7788103a-20261204T154032Z (CI run 47366323337) shows
+  isp-b received 198.51.100.0/24 with AS path "65001 65001 65001 65010": ISP-B-OUT had no
+  match clause, so it permitted every route border holds, including isp-a's. Keep the
+  prepend, but match the same PUBLIC prefix-list that ISP-OUT uses, so only 203.0.113.0/24
+  is exported to isp-b.
+devices:
+  border: |
+    route-map ISP-B-OUT permit 10
+     match ip address prefix-list PUBLIC
+     set as-path prepend 65001 65001
+    router bgp 65001
+     address-family ipv4 unicast
+      neighbor 100.64.2.1 route-map ISP-B-OUT out
+     exit-address-family
