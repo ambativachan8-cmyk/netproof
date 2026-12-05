@@ -384,3 +384,33 @@ file with the live evaluation functions, and the page says whether it matches th
 recorded one. It is labelled as a replay of recorded evidence, so nobody can mistake it for
 a live run. Markdown, not an HTML app: GitHub renders it, there is nothing to host, and it
 adds no new dependency.
+
+## D32. A change the router refuses at commit is a BLOCK, not a lab error (v0.4.1)
+Research experiment 1 (run 47539749562) found two changes that FRR 10.7.1's dry-run
+accepted (D4) and its commit refused:
+- a prefix-list range `le 0` on a /12 ("Invalid prefix range");
+- removing an OSPF key the interface doesn't have ("Key 1 does not exist").
+
+v0.4.0 raised a generic lab error, so both came out INCONCLUSIVE with `lab/lab-execution`.
+That failed closed, but it told the operator "the lab broke" when the router had refused
+the change, and it hid that the change can be left partly applied.
+
+Three cases, told apart by vtysh's exit status from `--inputfile`:
+- **Device refusal.** Exit 13 is `CMD_WARNING_CONFIG_FAILED` (FRR `lib/command.h`): a
+  daemon received the configuration and refused it. Same change, same image, same answer,
+  so it says something about the change. Now a **fail** on `apply/frr-apply-<device>`,
+  which is a BLOCK, with FRR's message. That is the verdict the syntax gate would have
+  given had the dry-run caught it.
+- **Partial application.** vtysh can apply lines of a file other than the refused one,
+  and devices are applied in order. The apply check reports the devices applied before the
+  refusal, those not attempted, and the devices whose running config now differs from the
+  baseline ("partly applied" if the refusing device itself changed). The twin isn't observed after
+  a refusal: its state is no longer the change under test.
+- **Infrastructure failure.** Any other non-zero status (a lost daemon is
+  `CMD_ERR_NO_DAEMON` = 16; docker exec failures are 125 and up) stays a `LabError`, so
+  INCONCLUSIVE. `ApplyRefused` subclasses `LabError`, so a caller that doesn't handle it
+  still fails closed.
+
+This never turns anything into a PASS. *Not done:* deciding whether a refusal is harmless.
+A refused change is never deployable as written. Scenarios 19 and 20 reproduce the two
+research cases on the live twin. v0.4.0 stays tagged as the research target.

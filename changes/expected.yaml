@@ -21,3 +21,7 @@
 16-spf-delay-beyond-window: INCONCLUSIVE
 17-mrai-delays-leak: INCONCLUSIVE
 18-mrai-delays-leak-observable: BLOCK
+# Dry-run accepts, commit refuses (research experiment 1, D32). The router's refusal is its
+# answer about the change: BLOCK on the apply check, not a lab error.
+19-prefix-list-range-refused: BLOCK
+20-ospf-key-removal-refused: BLOCK

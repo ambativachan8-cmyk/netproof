@@ -1,0 +1,21 @@
+id: 20-ospf-key-removal-refused
+title: Scenario 10 with r1's key line negated (removes a key that doesn't exist)
+author: human
+rationale: >
+  Mutant of 10 found by research experiment 1 (run 47539749562). border is applied first
+  and accepts authentication with key 1. On r1, "no ip ospf message-digest-key 1" names a
+  key r1 doesn't have: the dry-run accepts it, ospfd refuses it at commit ("Key 1 does not
+  exist"). The line before it, which turns on MD5 authentication, is an ordinary ospfd
+  interface command and should already be in place. On production this change would leave
+  both routers authenticating and r1 without a key, which breaks the adjacency after the
+  dead interval. Expected BLOCK on the apply check for r1, reported as partly applied, with
+  border listed as applied before the refusal.
+devices:
+  border: |
+    interface eth1
+     ip ospf authentication message-digest
+     ip ospf message-digest-key 1 md5 lab-only-key
+  r1: |
+    interface eth1
+     ip ospf authentication message-digest
+     no ip ospf message-digest-key 1 md5 lab-only-key
