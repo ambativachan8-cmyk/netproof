@@ -1,0 +1,1 @@
+{"actor": "cli", "data": {"agent": "ai:qwen2.5-coder:7b", "result": "passed-but-goal-not-met", "task": "edge-provider-filter-draft", "verdicts": ["PASS"]}, "event": "bench", "hash": "3700caf06aa68b2f04ba81b5f884c63f110e6e1d5c126bb81c6ddeb3106a3168", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "seq": 1, "ts": "2026-12-05T11:11:10+00:00"}

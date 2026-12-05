@@ -1,0 +1,15 @@
+{
+  "what": "two verifications at once on one host; A = 03 (hand-reasoned BLOCK), B = 01 (hand-reasoned PASS), B starts 10 s after A applied its change",
+  "A": {
+    "verdict": "BLOCK",
+    "summary": "blocked by: path/h1-internet-uses-direct-uplink",
+    "evidence_id": "03-ospf-cost-path-shift-4618970e4907-20261205T111801Z",
+    "lab": "netproof-b8cd14a1"
+  },
+  "B": {
+    "verdict": "PASS",
+    "summary": "all 17 checks passed",
+    "evidence_id": "01-inbound-bogon-filter-f33686490ffc-20261205T111847Z",
+    "lab": "netproof-7e6f326f"
+  }
+}

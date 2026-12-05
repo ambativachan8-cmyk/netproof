@@ -1,0 +1,1292 @@
+[
+  {
+    "format": "frr-conf-as-is",
+    "variant": "baseline",
+    "policy": "ISP-OUT",
+    "twin_verdict": "intent-compliant baseline",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CISCO_IOS",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 1,
+        "Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 2,
+        "Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 8,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 13,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 20,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 35,
+        "Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 36,
+        "Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 37,
+        "Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": [
+          "border"
+        ],
+        "Source_Lines": null,
+        "Type": "Convert warning (redflag)",
+        "Details": "Removing invalid static route on node 'border' with undefined next hop interface 'blackhole'",
+        "Line_Text": null,
+        "Parser_Context": null
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[8, 13, 20]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[37]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[35]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[2]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[1]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[36]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CISCO_IOS"
+      }
+    ],
+    "permitted_outside_aggregate": [],
+    "leak_found": false
+  },
+  {
+    "format": "frr-conf-as-is",
+    "variant": "02-transit-route-leak",
+    "policy": "ISP-OUT",
+    "twin_verdict": "BLOCK",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CISCO_IOS",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 1,
+        "Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 2,
+        "Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 8,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 13,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 20,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 35,
+        "Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 36,
+        "Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 37,
+        "Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": [
+          "border"
+        ],
+        "Source_Lines": null,
+        "Type": "Convert warning (redflag)",
+        "Details": "Removing invalid static route on node 'border' with undefined next hop interface 'blackhole'",
+        "Line_Text": null,
+        "Parser_Context": null
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[8, 13, 20]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[37]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[35]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[2]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[1]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[36]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CISCO_IOS"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-OUT",
+        "Input_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[])",
+        "Trace": [
+          "Matched route-map ISP-OUT clause 20"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "frr-conf-as-is",
+    "variant": "07-prepend-without-match",
+    "policy": "ISP-B-OUT",
+    "twin_verdict": "BLOCK",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CISCO_IOS",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 1,
+        "Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 2,
+        "Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 8,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 13,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 20,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 35,
+        "Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 36,
+        "Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 37,
+        "Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": [
+          "border"
+        ],
+        "Source_Lines": null,
+        "Type": "Convert warning (redflag)",
+        "Details": "Removing invalid static route on node 'border' with undefined next hop interface 'blackhole'",
+        "Line_Text": null,
+        "Parser_Context": null
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[8, 13, 20]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[37]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[35]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[2]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[1]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[36]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CISCO_IOS"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-B-OUT",
+        "Input_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[{'asns': [65001], 'confederation': False}, {'asns': [65001], 'confederation': False}], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[BgpRouteDiff(fieldName='asPath', oldValue='[]', newValue='[65001, 65001]')])",
+        "Trace": [
+          "Matched route-map ISP-B-OUT clause 10"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "frr-conf-as-is",
+    "variant": "07-repaired-pr1",
+    "policy": "ISP-B-OUT",
+    "twin_verdict": "PASS",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CISCO_IOS",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 1,
+        "Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 2,
+        "Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 8,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 13,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 20,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 35,
+        "Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 36,
+        "Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 37,
+        "Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": [
+          "border"
+        ],
+        "Source_Lines": null,
+        "Type": "Convert warning (redflag)",
+        "Details": "Removing invalid static route on node 'border' with undefined next hop interface 'blackhole'",
+        "Line_Text": null,
+        "Parser_Context": null
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[8, 13, 20]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[37]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[35]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[2]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[1]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[36]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CISCO_IOS"
+      }
+    ],
+    "permitted_outside_aggregate": [],
+    "leak_found": false
+  },
+  {
+    "format": "frr-conf-as-is",
+    "variant": "14-deaggregate-export",
+    "policy": "ISP-OUT",
+    "twin_verdict": "BLOCK",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CISCO_IOS",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 1,
+        "Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 2,
+        "Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 8,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 13,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 20,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 35,
+        "Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 36,
+        "Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 37,
+        "Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": [
+          "border"
+        ],
+        "Source_Lines": null,
+        "Type": "Convert warning (redflag)",
+        "Details": "Removing invalid static route on node 'border' with undefined next hop interface 'blackhole'",
+        "Line_Text": null,
+        "Parser_Context": null
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[8, 13, 20]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[37]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[35]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[2]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[1]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[36]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CISCO_IOS"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-OUT",
+        "Input_Route": "BgpRoute(network='203.0.113.0/25', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='203.0.113.0/25', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[])",
+        "Trace": [
+          "Matched route-map ISP-OUT clause 10"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "frr-conf-as-is",
+    "variant": "gap-leak-unannounced-prefix",
+    "policy": "ISP-OUT",
+    "twin_verdict": "PASS (not observable in the twin)",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CISCO_IOS",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 1,
+        "Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 2,
+        "Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 8,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 13,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 20,
+        "Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 35,
+        "Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 36,
+        "Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      },
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 37,
+        "Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": [
+          "border"
+        ],
+        "Source_Lines": null,
+        "Type": "Convert warning (redflag)",
+        "Details": "Removing invalid static route on node 'border' with undefined next hop interface 'blackhole'",
+        "Line_Text": null,
+        "Parser_Context": null
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[8, 13, 20]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ip ospf area 0",
+        "Parser_Context": "[if_ip_ospf_area if_ip if_inner s_interface_definition s_interface stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[37]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[35]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "router ospf",
+        "Parser_Context": "[variable s_router_ospf stanza cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[2]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr defaults traditional",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[1]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "frr version 10.7.1",
+        "Parser_Context": "[cisco_configuration]"
+      },
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[36]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "ospf router-id 10.255.0.3",
+        "Parser_Context": "[null_block s_null stanza cisco_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CISCO_IOS"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-OUT",
+        "Input_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[])",
+        "Trace": [
+          "Matched route-map ISP-OUT clause 15"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "cumulus-concatenated",
+    "variant": "baseline",
+    "policy": "ISP-OUT",
+    "twin_verdict": "intent-compliant baseline",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CUMULUS_CONCATENATED",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 60,
+        "Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[60]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CUMULUS_CONCATENATED"
+      }
+    ],
+    "permitted_outside_aggregate": [],
+    "leak_found": false
+  },
+  {
+    "format": "cumulus-concatenated",
+    "variant": "02-transit-route-leak",
+    "policy": "ISP-OUT",
+    "twin_verdict": "BLOCK",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CUMULUS_CONCATENATED",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 60,
+        "Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[60]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CUMULUS_CONCATENATED"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-OUT",
+        "Input_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[])",
+        "Trace": [
+          "Matched route-map ISP-OUT entry 20"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "cumulus-concatenated",
+    "variant": "07-prepend-without-match",
+    "policy": "ISP-B-OUT",
+    "twin_verdict": "BLOCK",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CUMULUS_CONCATENATED",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 60,
+        "Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[60]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CUMULUS_CONCATENATED"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-B-OUT",
+        "Input_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[{'asns': [65001], 'confederation': False}, {'asns': [65001], 'confederation': False}], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[BgpRouteDiff(fieldName='asPath', oldValue='[]', newValue='[65001, 65001]')])",
+        "Trace": [
+          "Matched route-map ISP-B-OUT entry 10"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "cumulus-concatenated",
+    "variant": "07-repaired-pr1",
+    "policy": "ISP-B-OUT",
+    "twin_verdict": "PASS",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CUMULUS_CONCATENATED",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 60,
+        "Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[60]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CUMULUS_CONCATENATED"
+      }
+    ],
+    "permitted_outside_aggregate": [],
+    "leak_found": false
+  },
+  {
+    "format": "cumulus-concatenated",
+    "variant": "14-deaggregate-export",
+    "policy": "ISP-OUT",
+    "twin_verdict": "BLOCK",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CUMULUS_CONCATENATED",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 60,
+        "Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[60]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CUMULUS_CONCATENATED"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-OUT",
+        "Input_Route": "BgpRoute(network='203.0.113.0/25', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='203.0.113.0/25', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[])",
+        "Trace": [
+          "Matched route-map ISP-OUT entry 10"
+        ]
+      }
+    ],
+    "leak_found": true
+  },
+  {
+    "format": "cumulus-concatenated",
+    "variant": "gap-leak-unannounced-prefix",
+    "policy": "ISP-OUT",
+    "twin_verdict": "PASS (not observable in the twin)",
+    "file_parse_status": [
+      {
+        "File_Name": "configs/border.cfg",
+        "Status": "PARTIALLY_UNRECOGNIZED",
+        "File_Format": "CUMULUS_CONCATENATED",
+        "Nodes": [
+          "border"
+        ]
+      }
+    ],
+    "parse_warnings": [
+      {
+        "Filename": "configs/border.cfg",
+        "Line": 60,
+        "Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]",
+        "Comment": "This syntax is unrecognized"
+      }
+    ],
+    "init_issues": [
+      {
+        "Nodes": null,
+        "Source_Lines": [
+          "configs/border.cfg:[60]"
+        ],
+        "Type": "Parse warning",
+        "Details": "This syntax is unrecognized",
+        "Line_Text": "default-information originate",
+        "Parser_Context": "[s_router_ospf statement frr_configuration]"
+      }
+    ],
+    "node_format": [
+      {
+        "Node": "border",
+        "Configuration_Format": "CUMULUS_CONCATENATED"
+      }
+    ],
+    "permitted_outside_aggregate": [
+      {
+        "Node": "border",
+        "Policy_Name": "ISP-OUT",
+        "Input_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Action": "PERMIT",
+        "Output_Route": "BgpRoute(network='10.0.0.0/8', originatorIp='0.0.0.0', originType='egp', protocol='bgp', asPath=[], communities=[], localPreference=100, metric=0, nextHopIp='0.0.0.1', sourceProtocol=None, tag=0, weight=0)",
+        "Difference": "BgpRouteDiffs(diffs=[])",
+        "Trace": [
+          "Matched route-map ISP-OUT entry 15"
+        ]
+      }
+    ],
+    "leak_found": true
+  }
+]

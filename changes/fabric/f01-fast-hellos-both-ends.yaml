@@ -1,0 +1,17 @@
+id: f01-fast-hellos-both-ends
+title: Faster OSPF failure detection on the leaf1-spine1 link (both ends)
+author: human
+rationale: >
+  Hello 1 s, dead 4 s on both ends of one underlay link, so a dead link is detected in
+  seconds instead of 40. The two ends are configured seconds apart; the adjacency may
+  re-form once, but the settled fabric keeps every adjacency, both paths and both tenants.
+  Expected PASS.
+devices:
+  leaf1: |
+    interface eth1
+     ip ospf hello-interval 1
+     ip ospf dead-interval 4
+  spine1: |
+    interface eth1
+     ip ospf hello-interval 1
+     ip ospf dead-interval 4

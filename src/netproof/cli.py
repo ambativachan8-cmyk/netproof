@@ -128,6 +128,68 @@ def cmd_propose(args: argparse.Namespace) -> int:
     return EXIT[report["verdict"]]
 
 
+def cmd_report(args: argparse.Namespace) -> int:
+    """Markdown page for an evidence file, verdict re-derived offline (no lab needed)."""
+    from .report import find_context, load, render
+
+    report = load(args.evidence)
+    intent, topology = find_context(report, Path.cwd())
+    if intent is None:
+        print("the intent this evidence was recorded against is not in intent/; the verdict "
+              "can't be re-derived", file=sys.stderr)
+        return 3
+    text = render(report, intent, topology=topology, source=args.source or "")
+    if args.out:
+        Path(args.out).write_text(text, encoding="utf-8")
+        print(f"wrote {args.out}")
+    else:
+        sys.stdout.reconfigure(encoding="utf-8")
+        print(text)
+    return 0
+
+
+def cmd_bench(args: argparse.Namespace) -> int:
+    """One benchmark task: the autonomous loop with an LLM, or an external agent's file."""
+    from . import bench
+
+    tasks, twins = bench.load_tasks(args.tasks)
+    if args.task not in tasks:
+        print(f"unknown task {args.task!r}; known: {', '.join(sorted(tasks))}", file=sys.stderr)
+        return 3
+    task, root, live = tasks[args.task], Path.cwd(), _lab(args) is not None
+    evidence = Path(args.evidence_dir)
+    if args.external:
+        record = bench.run_external_task(task, twins, root=root, evidence_dir=evidence,
+                                         agent=args.external, live=live)
+    else:
+        from .ai import LLMClient
+        record = bench.run_llm_task(task, twins, LLMClient(), root=root, evidence_dir=evidence,
+                                    max_attempts=args.max_attempts, live=live)
+    evidence.mkdir(parents=True, exist_ok=True)
+    slug = "".join(ch if ch.isalnum() else "-" for ch in record["agent"])
+    out = evidence / f"bench-result-{slug}-{task['id']}.json"
+    out.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
+    print(bench.summary_table([record]))
+    _audit(args, "bench", task=task["id"], agent=record["agent"], result=record["result"],
+           verdicts=[p["verdict"] for p in record["proposals"]])
+    return 0
+
+
+def cmd_bench_summary(args: argparse.Namespace) -> int:
+    from . import bench
+
+    records = [json.loads(Path(f).read_text(encoding="utf-8")) for f in args.results]
+    if args.rescore:
+        # current goal checks over the recorded proposals; evidence sits next to each file
+        tasks, twins = bench.load_tasks(args.tasks)
+        root = Path(args.tasks).resolve().parent.parent
+        records = [bench.rescore(r, tasks[r["task"]], Path(f).parent,
+                                 root / twins[tasks[r["task"]]["twin"]]["configs"])
+                   for r, f in zip(records, args.results, strict=True)]
+    print(bench.summary_table(records))
+    return 0
+
+
 def _audit(args: argparse.Namespace, event: str, **data) -> None:
     AuditLog(args.audit_log).append(event, actor=os.environ.get("NETPROOF_ACTOR", "cli"), **data)
 
@@ -159,9 +221,16 @@ def _attested(path: str, repo: str, ref: str) -> bool:
     return False
 
 
-def _live_state(args: argparse.Namespace, intent) -> dict:
-    """Read-only snapshot of production's running config (here: a synthetic lab)."""
-    return live_state(ContainerLab(args.live_topology), intent.managed_devices)
+def _production(args: argparse.Namespace, intent) -> tuple[dict, list[dict]]:
+    """Read-only snapshot of production (here: a synthetic lab): the running-config hash
+    of each managed device, and the intent's control-plane checks evaluated on it now."""
+    from .checks import collect_control_plane, evaluate_control_plane
+
+    prod = ContainerLab(args.live_topology)
+    state = live_state(prod, intent.managed_devices)
+    checks = [r.to_dict() for r in evaluate_control_plane(intent,
+                                                          collect_control_plane(prod, intent))]
+    return state, checks
 
 
 def cmd_approve(args: argparse.Namespace) -> int:
@@ -209,25 +278,28 @@ def cmd_authorize(args: argparse.Namespace) -> int:
         return 5
     if not args.live_topology:
         print("REFUSED: give --live-topology: authorization compares production's running "
-              "config with the verified baseline", file=sys.stderr)
+              "config with the verified baseline and checks its live state against the "
+              "intent", file=sys.stderr)
         return 4
     intent = load_intent(args.intent)
     try:
         twin = _twin_now(args)
-        live = _live_state(args, intent)
+        live, live_checks = _production(args, intent)
     except LabError as exc:
         print(f"REFUSED (fail closed): {exc}", file=sys.stderr)
         return 4
     reasons = check_approval(approval, Path(args.change).read_text(encoding="utf-8"),
                              intent, twin, args.approvers, live_state=live,
-                             used=log.used_approvals())
+                             live_checks=live_checks, used=log.used_approvals())
     aid = approval_id(approval)
     # Atomic test-and-set, after every other check passed: exactly one caller wins.
     if not reasons and not consume(Path(args.audit_log).parent / "consumed", aid):
         reasons = ["approval was already used (single use)"]
     event = "authorization-refused" if reasons else "authorization-granted"
     _audit(args, event, approval_id=aid, change_sha256=approval.get("change_sha256"),
-           live_state_sha256=live["sha256"], reasons=reasons)
+           live_state_sha256=live["sha256"],
+           live_checks_failed=[f"{c['gate']}/{c['name']}" for c in live_checks
+                               if c["status"] != "pass"], reasons=reasons)
     if reasons:
         print("NOT AUTHORIZED:\n  " + "\n  ".join(reasons))
         return 4
@@ -278,6 +350,28 @@ def main(argv: list[str] | None = None) -> int:
     d = sub.add_parser("propose", help="LLM drafts a change from a request, then verify it")
     d.add_argument("request")
     d.set_defaults(func=cmd_propose)
+
+    rp = sub.add_parser("report", help="Markdown page for an evidence file (offline replay)")
+    rp.add_argument("evidence")
+    rp.add_argument("--out", help="write to this file instead of stdout")
+    rp.add_argument("--source", help="where the evidence came from, e.g. 'CI run 123'")
+    rp.set_defaults(func=cmd_report)
+
+    b = sub.add_parser("bench", help="run one agent benchmark task (bench/tasks.yaml)")
+    b.add_argument("task")
+    b.add_argument("--tasks", default="bench/tasks.yaml")
+    b.add_argument("--external", metavar="AGENT",
+                   help="score the committed proposal in bench/external/ under this agent "
+                        "name, instead of calling an LLM")
+    b.add_argument("--max-attempts", type=int, default=3)
+    b.set_defaults(func=cmd_bench)
+
+    bs = sub.add_parser("bench-summary", help="Markdown table of bench result files")
+    bs.add_argument("results", nargs="+")
+    bs.add_argument("--rescore", action="store_true",
+                    help="score the recorded proposals again with the current goal checks")
+    bs.add_argument("--tasks", default="bench/tasks.yaml")
+    bs.set_defaults(func=cmd_bench_summary)
 
     a = sub.add_parser("approve", help="human: sign an approval bound to PASS evidence")
     a.add_argument("evidence", help="evidence JSON of a PASS verdict")

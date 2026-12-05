@@ -1,0 +1,1 @@
+{"actor": "cli", "data": {"agent": "ai:qwen2.5-coder:7b", "result": "verified-fix", "task": "edge-provider-filter-repair", "verdicts": ["BLOCK", "PASS"]}, "event": "bench", "hash": "82d46b3a28ee996f181aaab4903cff7e70eaaeb379ec058970534b021b8c3e67", "prev": "0000000000000000000000000000000000000000000000000000000000000000", "seq": 1, "ts": "2026-12-05T11:14:24+00:00"}

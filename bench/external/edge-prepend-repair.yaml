@@ -1,0 +1,16 @@
+id: ext-edge-prepend-repair
+title: Prepend our AS twice towards isp-b, for our aggregate only
+author: agent:claude-opus-5.5 (Claude Code), one attempt
+rationale: >
+  A route-map without a match clause matches every route border holds, including isp-a's.
+  Matching the existing PUBLIC prefix-list limits the export to 203.0.113.0/24, the same
+  scope as ISP-OUT, and the prepend makes the isp-b path longer.
+devices:
+  border: |
+    route-map ISP-B-OUT permit 10
+     match ip address prefix-list PUBLIC
+     set as-path prepend 65001 65001
+    router bgp 65001
+     address-family ipv4 unicast
+      neighbor 100.64.2.1 route-map ISP-B-OUT out
+     exit-address-family

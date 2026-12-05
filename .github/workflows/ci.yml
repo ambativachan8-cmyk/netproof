@@ -131,7 +131,8 @@ jobs:
           persist-credentials: false
       - uses: ./.github/actions/twin-setup
       - name: Live-state authorization, concurrent verifications, MCP stdio
-        run: pytest -m lab -v tests/integration --ignore=tests/integration/test_lab_scenarios.py
+        run: |
+          pytest -m lab -v tests/integration --ignore=tests/integration/test_lab_scenarios.py             --ignore=tests/integration/test_fabric_live.py
       - name: Attest evidence provenance
         if: github.event_name != 'pull_request' && hashFiles('evidence/*.json') != ''
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
@@ -142,6 +143,52 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: twin-integration-evidence
+          path: evidence/
+          retention-days: 30
+      - name: Tear down any leftover lab
+        if: always()
+        run: sudo containerlab destroy --all --cleanup || true
+
+  twin-fabric:
+    # The EVPN-VXLAN fabric twin (lab/fabric, intent/fabric.yaml) on a third runner, at the
+    # same time as the edge twin jobs.
+    name: live fabric twin (EVPN-VXLAN)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    needs: [unit, changes]
+    if: needs.changes.outputs.lab == 'true'
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    env:
+      NETPROOF_LAB: containerlab
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/twin-setup
+      - name: Kernel modules for tenant VRFs and VXLAN
+        run: sudo modprobe vrf && sudo modprobe vxlan
+      - name: Verify every fabric change in the live twin
+        # exit 1 (BLOCK) and 2 (INCONCLUSIVE) are expected verdicts, asserted by the next step
+        run: |
+          rc=0
+          netproof --intent intent/fabric.yaml --topology lab/fabric/fabric.clab.yml             verify changes/fabric/f*.yaml --jobs 3 --step-summary || rc=$?
+          if [ "$rc" -gt 2 ]; then echo "::error::netproof verify failed (exit $rc)"; exit "$rc"; fi
+          netproof audit-verify
+      - name: Fabric scenario assertions and a live spine failure
+        run: pytest -m lab -v tests/integration/test_fabric_live.py
+      - name: Attest evidence provenance
+        if: github.event_name != 'pull_request' && hashFiles('evidence/*.json') != ''
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: evidence/*
+      - name: Upload evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: twin-fabric-evidence
           path: evidence/
           retention-days: 30
       - name: Tear down any leftover lab

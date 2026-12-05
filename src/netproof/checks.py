@@ -7,6 +7,7 @@ captured router output and replayed from an evidence file.
 
 from __future__ import annotations
 
+import ipaddress
 import json
 import time
 from collections.abc import Callable
@@ -64,6 +65,64 @@ def _full_neighbors(ospf_json: dict[str, Any]) -> int:
     return count
 
 
+IPV4_UNICAST = "ipv4 unicast"
+
+
+def _ecmp_specs(intent: Intent) -> list[dict[str, Any]]:
+    return list((intent.get("resilience") or {}).get("ecmp", []) or [])
+
+
+def _selected_nexthops(route_json: dict[str, Any]) -> set[str]:
+    """Distinct next-hop addresses of the selected route that are installed in the FIB and
+    active. A route learned from two route reflectors lists the same next hop twice; that is
+    one path, not two. FRR omits "active" on a next hop whose interface lost carrier while
+    it may still show "fib" (run 47512545394), so a missing flag means inactive."""
+    hops: set[str] = set()
+    for entries in route_json.values():
+        for route in _route_paths(entries):
+            if route.get("selected"):
+                hops |= {str(nh.get("ip") or nh.get("interfaceName"))
+                         for nh in route.get("nexthops", [])
+                         if nh.get("fib") and nh.get("active") is True}
+    return hops
+
+
+def _remote_vteps(vni_json: dict[str, Any]) -> set[str]:
+    """Remote VTEPs in a VNI's flood list, from `show evpn vni <vni> json` (FRR 10.7 lists
+    objects {"ip": ..., "flood": "HER"}; the summary form lists plain strings)."""
+    out: set[str] = set()
+    for v in vni_json.get("remoteVteps", []) or []:
+        ip = v.get("ip") if isinstance(v, dict) else v
+        if ip:
+            out.add(str(ip))
+    return out
+
+
+def _vrf_prefixes(vrf_json: dict[str, Any]) -> set[str]:
+    """Every prefix in a VRF: the routing table (what forwards) and the BGP table (what was
+    imported, installed or not). A leak counts in either."""
+    rib = vrf_json.get("rib") or {}
+    bgp = (vrf_json.get("bgp") or {}).get("routes") or {}
+    return {p for p in [*rib, *bgp] if "/" in p}
+
+
+def _foreign(prefixes: set[str], own: list[str], others: list[str]) -> list[str]:
+    """Prefixes that overlap another tenant's space, or fall outside the tenant's own."""
+    own_nets = [ipaddress.ip_network(n) for n in own]
+    other_nets = [ipaddress.ip_network(n) for n in others]
+    bad = []
+    for p in sorted(prefixes):
+        try:
+            net = ipaddress.ip_network(p, strict=False)
+        except ValueError:
+            bad.append(p)
+            continue
+        if any(net.overlaps(o) for o in other_nets) or not any(
+                net.subnet_of(o) for o in own_nets if o.version == net.version):
+            bad.append(p)
+    return bad
+
+
 def address_owners(interfaces: dict[str, dict[str, Any]]) -> dict[str, str]:
     """IP address -> device, from 'show interface json' of every router."""
     owners: dict[str, str] = {}
@@ -99,7 +158,8 @@ def walk_paths(start: str, dst: str, lookup: Callable[[str, str], dict[str, Any]
             paths.append({"hops": hops, "outcome": "no-route"})
             return
         route = selected[0]
-        nexthops = [nh for nh in route.get("nexthops", []) if nh.get("active", True)]
+        # a next hop without "active": true is not used (fail closed, see _selected_nexthops)
+        nexthops = [nh for nh in route.get("nexthops", []) if nh.get("active") is True]
         if route.get("protocol") in ("connected", "local") or any(
                 nh.get("directlyConnected") for nh in nexthops):
             paths.append({"hops": hops, "outcome": "delivered", "via": route.get("prefix")})
@@ -126,8 +186,16 @@ def collect_control_plane(lab: ContainerLab, intent: Intent) -> dict[str, Any]:
     bgp = intent.get("bgp", {}) or {}
     obs: dict[str, Any] = {"bgp_summary": {}, "bgp_received": {}, "ospf_neighbors": {},
                            "interfaces": {}, "route_lookups": {}}
-    for dev in sorted({s["device"] for s in bgp.get("sessions", [])}):
-        obs["bgp_summary"][dev] = lab.vtysh_json(dev, "show bgp ipv4 unicast summary")
+    for s in bgp.get("sessions", []):
+        dev, afi = s["device"], s.get("afi", IPV4_UNICAST)
+        if afi == IPV4_UNICAST:
+            if dev not in obs["bgp_summary"]:
+                obs["bgp_summary"][dev] = lab.vtysh_json(dev, "show bgp ipv4 unicast summary")
+        else:
+            key = f"{dev}|{afi}"
+            summaries = obs.setdefault("bgp_summary_af", {})
+            if key not in summaries:
+                summaries[key] = lab.vtysh_json(dev, f"show bgp {afi} summary")
     for exp in bgp.get("exports", []):
         obs["bgp_received"].setdefault(exp["observer"], {})[exp["peer"]] = lab.vtysh_json(
             exp["observer"], f"show bgp ipv4 unicast neighbors {exp['peer']} routes")
@@ -147,12 +215,24 @@ def collect_control_plane(lab: ContainerLab, intent: Intent) -> dict[str, Any]:
 
     for p in intent.get("paths", []) or []:
         walk_paths(p["from"], p["to"], live_lookup, owners)
+    for e in _ecmp_specs(intent):
+        live_lookup(e["device"], e["to"])
+    for v in (intent.get("evpn") or {}).get("vnis", []):
+        obs.setdefault("evpn_vnis", {})[f"{v['device']}|{v['vni']}"] = lab.vtysh_json(
+            v["device"], f"show evpn vni {int(v['vni'])}")
+    tenants = intent.get("tenants") or {}
+    for dev in tenants.get("devices", []):
+        for vrf in sorted(tenants.get("vrfs", {})):
+            obs.setdefault("vrf_routes", {})[f"{dev}|{vrf}"] = {
+                "rib": lab.vtysh_json(dev, f"show ip route vrf {vrf}"),
+                "bgp": lab.vtysh_json(dev, f"show bgp vrf {vrf} ipv4 unicast"),
+            }
     return obs
 
 
 def collect_pings(lab: ContainerLab, intent: Intent) -> dict[str, Any]:
     pings: dict[str, Any] = {}
-    for r in intent.get("reachability", []) or []:
+    for r in [*(intent.get("reachability", []) or []), *(intent.get("isolation", []) or [])]:
         rc, out = lab.exec(r["from"], ["ping", "-c", "3", "-W", "2", r["to"]], timeout=20)
         pings[r["name"]] = {"rc": rc, "output": out[-600:]}
     return pings
@@ -160,14 +240,20 @@ def collect_pings(lab: ContainerLab, intent: Intent) -> dict[str, Any]:
 
 def signature(obs: dict[str, Any], intent: Intent) -> str:
     """A normalized digest of control-plane state, used to detect convergence."""
+    summaries = {**obs["bgp_summary"], **obs.get("bgp_summary_af", {})}
     sessions = {f"{d}|{peer}": info.get("state")
-                for d, summary in obs["bgp_summary"].items()
+                for d, summary in summaries.items()
                 for peer, info in _bgp_peers(summary).items()}
     received = {f"{o}|{peer}": sorted(received_prefixes(j).items())
                 for o, peers in obs["bgp_received"].items() for peer, j in peers.items()}
     ospf = {d: _full_neighbors(j) for d, j in obs["ospf_neighbors"].items()}
     paths = {p["name"]: _evaluate_walk(obs, p) for p in intent.get("paths", []) or []}
-    return json.dumps([sessions, received, ospf, paths], sort_keys=True, default=str)
+    ecmp = {e["name"]: sorted(_selected_nexthops(obs["route_lookups"].get(
+        f"{e['device']}|{e['to']}", {}))) for e in _ecmp_specs(intent)}
+    vteps = {k: sorted(_remote_vteps(j)) for k, j in obs.get("evpn_vnis", {}).items()}
+    vrfs = {k: sorted(_vrf_prefixes(j)) for k, j in obs.get("vrf_routes", {}).items()}
+    return json.dumps([sessions, received, ospf, paths, ecmp, vteps, vrfs], sort_keys=True,
+                      default=str)
 
 
 # Longest timer the twin will wait out. A change that sets longer timers can't be verified
@@ -297,7 +383,10 @@ def evaluate_control_plane(intent: Intent, obs: dict[str, Any]) -> list[CheckRes
     bgp = intent.get("bgp", {}) or {}
 
     for s in bgp.get("sessions", []):
-        peer = _bgp_peers(obs["bgp_summary"].get(s["device"], {})).get(s["peer"])
+        afi = s.get("afi", IPV4_UNICAST)
+        summary = (obs["bgp_summary"].get(s["device"], {}) if afi == IPV4_UNICAST else
+                   obs.get("bgp_summary_af", {}).get(f"{s['device']}|{afi}", {}))
+        peer = _bgp_peers(summary).get(s["peer"])
         state = peer.get("state") if peer else "absent"
         results.append(CheckResult(
             "bgp-session", s["name"], "pass" if state == "Established" else "fail",
@@ -338,6 +427,63 @@ def evaluate_control_plane(intent: Intent, obs: dict[str, Any]) -> list[CheckRes
             "path", p["name"], "pass" if ok else "fail", expected=p["expect"],
             observed=walked,
             detail="" if ok else "forwarding path differs from intent (or ECMP/unreachable)"))
+    results.extend(_evaluate_fabric(intent, obs))
+    return results
+
+
+def _evaluate_fabric(intent: Intent, obs: dict[str, Any]) -> list[CheckResult]:
+    """EVPN flood lists, ECMP to remote VTEPs and tenant isolation (intent sections evpn,
+    resilience and tenants; absent in the edge twin's intent)."""
+    results: list[CheckResult] = []
+    owners = address_owners(obs.get("interfaces", {}))
+    for v in (intent.get("evpn") or {}).get("vnis", []):
+        key = f"{v['device']}|{v['vni']}"
+        name = f"vni-{v['vni']}-{v['device']}"
+        if key not in obs.get("evpn_vnis", {}):
+            results.append(CheckResult("evpn", name, "error", detail=f"{key} was not recorded"))
+            continue
+        got = _remote_vteps(obs["evpn_vnis"][key])
+        missing = sorted(set(v["remote_vteps"]) - got)
+        results.append(CheckResult(
+            "evpn", name, "fail" if missing else "pass", expected=sorted(v["remote_vteps"]),
+            observed=sorted(got),
+            detail=f"VNI {v['vni']} on {v['device']} has no flood-list entry for "
+                   f"{', '.join(missing)}: broadcast and ARP for the subnet can't reach it"
+            if missing else "", witness={"missing": missing} if missing else None))
+
+    for e in _ecmp_specs(intent):
+        key = f"{e['device']}|{e['to']}"
+        if key not in obs["route_lookups"]:
+            results.append(CheckResult("resilience", e["name"], "error",
+                                       detail=f"route lookup {key} was not recorded"))
+            continue
+        hops = sorted(_selected_nexthops(obs["route_lookups"][key]))
+        ok = len(hops) >= int(e["min_paths"])
+        results.append(CheckResult(
+            "resilience", e["name"], "pass" if ok else "fail",
+            expected=f">= {e['min_paths']} equal-cost paths",
+            observed={h: owners.get(h, "?") for h in hops},
+            detail="" if ok else f"{e['device']} reaches {e['to']} over {len(hops)} path(s): "
+                                 "one failure away from losing it"))
+
+    tenants = intent.get("tenants") or {}
+    spaces: dict[str, list[str]] = tenants.get("vrfs", {}) or {}
+    for dev in tenants.get("devices", []):
+        for vrf in sorted(spaces):
+            key = f"{dev}|{vrf}"
+            name = f"tenant-{vrf}-{dev}"
+            if key not in obs.get("vrf_routes", {}):
+                results.append(CheckResult("isolation", name, "error",
+                                           detail=f"{key} was not recorded"))
+                continue
+            others = [n for other, nets in spaces.items() if other != vrf for n in nets]
+            prefixes = _vrf_prefixes(obs["vrf_routes"][key])
+            leaked = _foreign(prefixes, spaces[vrf], others)
+            results.append(CheckResult(
+                "isolation", name, "fail" if leaked else "pass",
+                expected=f"only routes inside {spaces[vrf]}", observed=sorted(prefixes),
+                detail=f"VRF {vrf} on {dev} holds routes outside its tenant space"
+                if leaked else "", witness={"foreign": leaked} if leaked else None))
     return results
 
 
@@ -352,6 +498,26 @@ def evaluate_pings(intent: Intent, pings: dict[str, Any]) -> list[CheckResult]:
         results.append(CheckResult(
             "reachability", r["name"], "pass" if p["rc"] == 0 else "fail",
             expected=f"{r['from']} reaches {r['to']}", observed=" | ".join(last)))
+    # A ping that must fail proves isolation only if its source host demonstrably works:
+    # a dead host or a broken lab "isolates" everything (fail closed).
+    alive = {r["from"] for r in intent.get("reachability", []) or []
+             if (pings.get(r["name"]) or {}).get("rc") == 0}
+    for r in intent.get("isolation", []) or []:
+        p = pings.get(r["name"])
+        if p is None:
+            results.append(CheckResult("isolation", r["name"], "error", detail="not run"))
+            continue
+        last = p["output"].strip().splitlines()[-2:] if p["output"].strip() else []
+        if p["rc"] == 0:
+            status, detail = "fail", f"{r['from']} reached {r['to']} across tenants"
+        elif r["from"] not in alive:
+            status, detail = "error", (f"{r['from']} has no working reachability check, so "
+                                       "a failed ping proves nothing")
+        else:
+            status, detail = "pass", ""
+        results.append(CheckResult(
+            "isolation", r["name"], status, expected=f"{r['from']} does not reach {r['to']}",
+            observed=" | ".join(last), detail=detail))
     return results
 
 

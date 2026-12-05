@@ -163,13 +163,19 @@ def signature_ok(approval: dict[str, Any], allowed_signers: str | Path) -> bool:
 
 def check_approval(approval: dict[str, Any], change_doc: dict[str, Any] | str, intent: Intent,
                    twin_now: dict[str, Any], allowed_signers: str | Path, *,
-                   live_state: dict[str, Any] | None = None, used: set[str] | None = None,
+                   live_state: dict[str, Any] | None = None,
+                   live_checks: list[dict[str, Any]] | None = None, used: set[str] | None = None,
                    now: datetime | None = None) -> list[str]:
     """Reasons the approval does NOT authorize this change now. Empty list = authorized.
 
     `live_state` is a fresh read-only snapshot of production (`lab.live_state`). It must
     equal the baseline the change was verified against: a compare-and-swap. Drift means the
-    verdict no longer describes production; a change already applied means a replay."""
+    verdict no longer describes production; a change already applied means a replay.
+
+    `live_checks` are the intent's control-plane checks evaluated on production now (read
+    only). The PASS was observed on a baseline that met the intent, so it says nothing about
+    a production network that doesn't: a link down, a session lost, a missing route. Same
+    configuration, different state (D28)."""
     now = now or datetime.now(UTC)
     reasons: list[str] = []
     if approval.get("kind") != KIND or approval.get("verdict") != PASS:
@@ -197,6 +203,17 @@ def check_approval(approval: dict[str, Any], change_doc: dict[str, Any] | str, i
             if live.get(device) != approved_state.get(device):
                 reasons.append(f"live state of {device} differs from the verified baseline "
                                "(drift, or the change is already applied)")
+    if live_checks is None:
+        reasons.append("operational state of production was not checked")
+    elif not live_checks:
+        reasons.append("no operational checks could be evaluated on production")
+    else:
+        for c in live_checks:
+            if c.get("status") != "pass":
+                why = (c.get("detail") or
+                       f"expected {c.get('expected')}, observed {c.get('observed')}")
+                reasons.append(f"production does not meet intent now: {c.get('gate')}/"
+                               f"{c.get('name')} ({why})"[:300])
     try:
         if now >= _ts(approval["expires_at"]):
             reasons.append("approval expired")

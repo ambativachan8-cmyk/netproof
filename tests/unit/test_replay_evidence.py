@@ -1,7 +1,8 @@
 """Replay REAL router observations recorded by CI (docs/evidence/) through the evaluator.
 
 This pins the decision logic to actual FRR 10.7.1 JSON output, not hand-written fixtures,
-and proves every committed verdict is reproducible offline from its evidence file.
+and proves every committed verdict is reproducible offline from its evidence file. Each file
+is replayed against the intent it was recorded with (edge or fabric twin).
 """
 
 import json
@@ -9,34 +10,43 @@ from pathlib import Path
 
 import pytest
 
-from netproof.checks import evaluate_control_plane, evaluate_pings
-from netproof.model import CheckResult, decide
+from netproof.model import load_intent
+from netproof.report import LIVE_GATES, render, replay
 
 ROOT = Path(__file__).resolve().parents[2]
-# verify reports only (not repair outcomes, probe or assurance records)
+INTENTS = {i.sha256: i for i in (load_intent(ROOT / "intent" / n)
+                                 for n in ("intent.yaml", "fabric.yaml"))}
+# verify reports only (not repair or bench outcomes, probe or assurance records)
 FILES = sorted(p for p in (ROOT / "docs" / "evidence").rglob("*.json")
                if p.name != "repair-outcome.json"
-               and not p.name.startswith(("probe-", "assurance-")))
-LIVE_GATES = {"bgp-session", "bgp-export", "ospf", "path", "reachability"}
+               and not p.name.startswith(("probe-", "assurance-", "bench-result-", "fabric-",
+                                          "batfish-")))
 
 
 @pytest.mark.parametrize("path", FILES, ids=[p.stem for p in FILES])
-def test_recorded_verdict_is_reproducible(path, intent):
+def test_recorded_verdict_is_reproducible(path):
     report = json.loads(path.read_text(encoding="utf-8"))
-    assert report["intent_sha256"] == intent.sha256, "evidence recorded against another intent"
-    after = report["observation"].get("after")
+    intent = INTENTS.get(report["intent_sha256"])
+    assert intent is not None, "evidence recorded against an intent that is not in the repo"
+    verdict, results = replay(report, intent)
     recorded = [r for r in report["results"] if r["gate"] in LIVE_GATES]
-    if after is None:                      # rejected before the lab: nothing to replay
+    replayed = [r for r in results if r.gate in LIVE_GATES]
+    if report["observation"].get("after") is None:     # rejected before the lab
         assert not recorded
-        return
-    replayed = evaluate_control_plane(intent, after) + evaluate_pings(intent, after["pings"])
     assert [(r.gate, r.name, r.status) for r in replayed] == [
         (r["gate"], r["name"], r["status"]) for r in recorded]
-    others = [CheckResult(r["gate"], r["name"], r["status"])
-              for r in report["results"] if r["gate"] not in LIVE_GATES]
-    assert decide(others + replayed) == report["verdict"]
+    assert verdict == report["verdict"]
+    assert "matches the recorded verdict" in render(report, intent)
 
 
 def test_evidence_present():
     assert len(FILES) >= 6
     assert any("-ai-r" in p.name for p in FILES), "AI proposal evidence missing"
+
+
+def test_report_flags_an_edited_verdict():
+    path = next(p for p in FILES if p.name.startswith("02-transit-route-leak"))
+    report = json.loads(path.read_text(encoding="utf-8"))
+    report["verdict"] = "PASS"                      # forged
+    page = render(report, INTENTS[report["intent_sha256"]])
+    assert "**DIFFERS from the recorded verdict PASS**" in page

@@ -1,0 +1,12 @@
+id: f04-stop-advertising-vnis
+title: Remove advertise-all-vni on leaf2 ("the VNIs are already configured locally")
+author: human
+rationale: >
+  advertise-all-vni is what hands leaf2's VNIs to BGP EVPN. Without it leaf2 withdraws its
+  MAC/IP (type-2) and flood-list (type-3) routes, so leaf1 loses leaf2 as a remote VTEP
+  for VNI 10 and the stretched RED subnet splits. Expected BLOCK.
+devices:
+  leaf2: |
+    router bgp 65000
+     address-family l2vpn evpn
+      no advertise-all-vni

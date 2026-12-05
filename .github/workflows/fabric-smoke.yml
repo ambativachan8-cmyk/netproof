@@ -1,0 +1,80 @@
+name: fabric-smoke
+
+# Deploy the EVPN-VXLAN fabric twin, dump raw router state as JSON, tear down. A diagnostic
+# for the lab itself (kernel support, FRR output formats), separate from verification.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CLAB_VERSION: 0.83.0
+      CLAB_SHA256: 679bce04e29f9f96784b6415d04675bb57ab52ffac3a63277f6157ee3635b998
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install containerlab (pinned release, checksum verified)
+        run: |
+          deb="containerlab_${CLAB_VERSION}_linux_amd64.deb"
+          curl -fsSLo "$deb" "https://github.com/srl-labs/containerlab/releases/download/v${CLAB_VERSION}/${deb}"
+          echo "${CLAB_SHA256}  ${deb}" | sha256sum -c -
+          sudo dpkg -i "$deb"
+      - name: Kernel support for VRF and VXLAN
+        run: |
+          uname -a
+          sudo modprobe vrf && echo "vrf module: ok" || echo "vrf module: MISSING"
+          sudo modprobe vxlan && echo "vxlan module: ok" || echo "vxlan module: MISSING"
+          lsmod | grep -E '^(vrf|vxlan|bridge)' || true
+      - name: Pull lab images (digests from the topology)
+        run: |
+          grep -oP 'image: \K\S+' lab/fabric/fabric.clab.yml | sort -u | xargs -n1 docker pull
+      - run: sudo containerlab deploy -t lab/fabric/fabric.clab.yml
+      - name: Dump router state after 60s
+        run: |
+          sleep 60
+          mkdir -p dump
+          for n in leaf1 leaf2 spine1 spine2; do
+            c=clab-fabric-$n
+            docker exec $c vtysh -c "show running-config" > dump/$n-running-config.txt 2>&1 || true
+            for cmd in "show ip ospf neighbor" "show bgp l2vpn evpn summary" "show bgp ipv4 unicast summary" \
+                       "show evpn vni" "show evpn vni detail" "show evpn vni 10" "show evpn vni 1000" \
+                       "show ip route vrf RED" "show ip route vrf BLUE" "show bgp vrf RED ipv4 unicast" \
+                       "show bgp vrf BLUE ipv4 unicast" "show ip route 10.255.1.11" "show ip route 10.255.1.12" \
+                       "show bgp neighbors" "show ip ospf" "show ip ospf interface" "show bgp l2vpn evpn route" \
+                       "show evpn mac vni all" "show vrf"; do
+              f="dump/$n-$(echo "$cmd" | tr ' ' '_').json"
+              docker exec $c vtysh -c "$cmd json" > "$f" 2>&1 || echo "rc=$?" >> "$f"
+            done
+            docker exec $c ip -d link show > dump/$n-ip-link.txt 2>&1 || true
+            docker exec $c ip route show vrf RED > dump/$n-kernel-red.txt 2>&1 || true
+            docker exec $c ip route show vrf BLUE > dump/$n-kernel-blue.txt 2>&1 || true
+            docker exec $c bridge fdb show > dump/$n-fdb.txt 2>&1 || true
+            docker logs $c > dump/$n-container.log 2>&1 || true
+          done
+          for p in "red1 10.10.10.12" "blue2 10.20.20.11" "red1 10.20.20.11" "red1 10.20.21.12" "blue2 10.10.10.12" "red1 10.10.10.1" "blue1 10.20.21.12"; do
+            set -- $p
+            echo "== ping $1 -> $2"; docker exec clab-fabric-$1 ping -c 3 -W 2 $2 && echo "rc=0" || echo "rc=$?"
+          done 2>&1 | tee dump/pings.txt
+          for n in leaf1 leaf2; do
+            echo "=================== $n"
+            docker exec clab-fabric-$n vtysh -c "show bgp l2vpn evpn summary" -c "show evpn vni" -c "show ip route vrf RED" -c "show ip route vrf BLUE" -c "show ip route 10.255.1.11" -c "show ip route 10.255.1.12" || true
+          done
+          head -c 4000 dump/leaf1-show_evpn_vni.json; echo
+          head -c 4000 dump/leaf1-show_evpn_vni_10.json; echo
+          grep -iE 'error|fail|cannot' dump/leaf*-container.log | head -40 || true
+      - name: Upload dump
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fabric-dump
+          path: dump/
+          retention-days: 30
+      - if: always()
+        run: sudo containerlab destroy -t lab/fabric/fabric.clab.yml --cleanup || true

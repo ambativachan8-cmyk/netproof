@@ -17,6 +17,24 @@ An LLM can draft or repair changes, but its output is just another untrusted pro
 through the same gate. There is no path from model text to a verdict, and no tool that applies
 anything to a real network.
 
+## Quickstart
+
+**5 minutes, any OS, no Docker. A replay of recorded evidence, not a live run.**
+
+```bash
+git clone https://github.com/ambativachan8-cmyk/netproof && cd netproof
+pip install -e ".[dev]"          # Python 3.12
+pytest -q                        # unit tests, incl. offline replay of every committed verdict
+netproof --intent intent/fabric.yaml policy changes/fabric/f06-remap-tenant-l3vni.yaml
+netproof report docs/evidence/ci-run-47391886992/07-prepend-without-match-*.json
+```
+
+`report` recomputes the verdict from the raw router output recorded in CI and says whether
+it matches. The page is labelled as a replay. For a guided tour, read [docs/demo.md](docs/demo.md).
+To run the twins **live**, use Linux with Docker and containerlab, or fork the repo and let
+GitHub Actions do it (see [Run it](#run-it)). To learn the networking and the design
+behind it, read [docs/learn.md](docs/learn.md).
+
 ## Results from real CI runs
 
 Every push verifies each example change on a fresh twin in GitHub Actions. The raw evidence
@@ -54,8 +72,9 @@ same gate as human changes:
 | [47350001785](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47350001785) | Returned config as a JSON list, three identical times | Rejected before verification; original BLOCK stands (**no-verified-fix**) |
 | [47352274049](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47352274049) | Three well-formed proposals, each repeating the missing final `permit` | **BLOCK** ×3: r1 lost its default route and both Internet pings failed (**no-verified-fix**) |
 
-So far no model has produced a verified fix. The point is that NetProof caught every wrong AI
-proposal on live routers, with evidence, and offered nothing for approval. A 14B model was
+In those two runs the model produced no verified fix. NetProof caught every wrong AI
+proposal on live routers, with evidence, and offered nothing for approval. The v0.4 agent
+benchmark below gives a broader picture: the same model met 2 of 6 achievable goals. A 14B model was
 also tried (run [47355534339](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47355534339)).
 The job was terminated (exit 143) before it produced evidence, probably because of memory
 limits on the free runner. That cause is unconfirmed. GitHub Models, the first provider
@@ -127,6 +146,75 @@ differ in one value or one side, so a verifier that blocked everything would fai
 03/08 (OSPF cost 100 vs 15), 10/11 (authentication on both ends vs one end), 15/16
 (SPF delay 90 s vs 600 s) and 18/17 (MRAI 90 s vs 600 s). Every expected verdict was
 reasoned out by hand before its run.
+
+## Fabric (v0.4): EVPN-VXLAN with tenant isolation, verified live
+
+A second twin, [`lab/fabric/`](lab/fabric/fabric.clab.yml), is a small data-centre fabric:
+- 2 spines and 2 leaves;
+- an OSPF underlay;
+- an iBGP EVPN overlay, with the spines as route reflectors;
+- symmetric IRB;
+- two tenants, RED (VNI 10 stretched over both leaves) and BLUE (routed between leaves).
+
+Its intent ([`intent/fabric.yaml`](intent/fabric.yaml)) adds checks that pings can't
+replace:
+- each leaf's EVPN flood list;
+- at least two ECMP paths between the VTEPs;
+- tenant routing tables that only hold their own tenant's space;
+- cross-tenant pings that must fail.
+
+[Run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449)
+([evidence](docs/evidence/ci-run-47513475449/)): **6 of 6 fabric verdicts match the hand
+predictions, and so do the 18 edge verdicts (24 of 24). 12 of 12 fabric live tests
+passed.**
+
+| Change | Verdict | What the routers showed |
+|---|---|---|
+| f01 fast OSPF hellos on both ends of an uplink | PASS | 27/27 checks |
+| f02 cost 20 on both of leaf1's uplinks | PASS | ECMP kept |
+| f03 cost 100 on one uplink | **BLOCK** | all pings green; leaf1 reaches leaf2's VTEP over one path |
+| f04 remove `advertise-all-vni` on leaf2 | **BLOCK** | VNI 10 flood lists empty; RED and BLUE both down |
+| f05 RED imports BLUE's route target | **BLOCK** | all pings green; VRF RED holds BLUE's `10.20.21.0/24` |
+| f06 remap a tenant's L3VNI | **BLOCK** | refused by the policy gate in 0.0 s |
+
+**Spine failover, observed.** With spine1 isolated, both tenants stayed up and apart, and
+the ECMP check reported the lost path. The first version of that test exposed a fail-open
+bug in our own ECMP check: FRR kept the dead next hop with `"fib": true` but no `"active"`
+flag, and the check counted it. That is fixed, with a regression test using the recorded
+shape.
+
+**Operational drift (D28).** `authorize` now evaluates the intent's control-plane checks on
+production. In the live test, production's config hash was identical to the verified
+baseline with one link down, and authorization was refused. With the link back up, the
+same approval was authorized.
+
+## Agents (v0.4): a benchmark that scores goals, not just verdicts
+
+Eight tasks ([`bench/tasks.yaml`](bench/tasks.yaml)): 6 achievable, and 2 that conflict
+with the intent, where declining is the right answer. The goals say what the operator
+wants, never the diagnosis. Because a no-op passes the twin, every achievable task also
+has a goal check.
+[Run 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787),
+[results and caveats](docs/evidence/bench/):
+
+| | Autonomous loop: `qwen2.5-coder:7b`, local, 3 replies | External agent: Claude Opus 5.5, 1 proposal |
+|---|---|---|
+| Achievable goals met | **2 of 6** (3 more were safe but missed the goal) | 6 of 6 |
+| Conflicting tasks | proposed the unsafe change; **all 6 proposals blocked** | declined both in writing |
+
+The rows answer different questions and are never added together. The external agent
+designed the tasks and had seen the reference fixes, so its row tests the gate, not the
+agent. Two goal checks were first too weak, and that was found by reading every passing
+proposal. Both were corrected, and the table was re-scored from the recorded evidence
+(`netproof bench-summary --rescore`).
+
+**Batfish (D27).** An evaluation probe
+([evidence](docs/evidence/batfish-probe-run-47512551998/)) ran Batfish's exhaustive
+`searchRoutePolicies` on border's export policy:
+- it agreed with the twin on 5 of 5 variants;
+- it found a leak the twin can't see (`10.0.0.0/8`, a prefix nobody announces in the lab).
+
+It stays optional and off the verdict path.
 
 ## What the twin looks like
 
@@ -264,11 +352,13 @@ twin, `verify_change` returns INCONCLUSIVE.
 ## Limitations (read these before trusting a PASS)
 
 - **A twin only tests what exists in it.** A policy that would leak a prefix nobody announces
-  in the lab passes. Exhaustive policy analysis (Batfish `searchRoutePolicies`) is on the
-  roadmap.
+  in the lab passes. Batfish's exhaustive `searchRoutePolicies` found exactly such a leak
+  in our probe (D27). It is evaluated but not part of verification.
 - **A small twin is a model of production.** It catches logic errors in routing policy and IGP
   design. It cannot reveal hardware, optics, scale, timer or vendor-specific behaviour.
-- **FRR only.** The changes are FRR syntax, and multi-vendor support isn't there yet.
+- **FRR only.** The changes are FRR syntax, and multi-vendor support isn't there yet. The
+  fabric is one small design (2 spines, 2 leaves, iBGP EVPN over OSPF, symmetric IRB). It
+  has no multihoming (ESI), no IPv6 and no BFD.
 - **About 1.5 to 2.5 minutes per verification**, because each change gets a fresh twin and
   is observed at least as long as its slowest protocol timer (40 s with FRR defaults).
   Fine for change review, not for inner-loop editing.
@@ -278,12 +368,19 @@ twin, `verify_change` returns INCONCLUSIVE.
 - **End state, not the rollout.** A PASS covers the network after the whole change is
   applied, seconds apart. The intermediate states of a slow device-by-device rollout
   aren't verified.
-- **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. The
-  free local 7B model hasn't produced a passing fix yet (see the runs above).
-- **Authorization compares configuration, not dynamic state.** `authorize --live-topology`
-  refuses if production's running config differs from the verified baseline. A link that
-  is down in production but up in the twin isn't detected. Here "production" is a second
-  synthetic lab.
+- **The LLM's repair quality is variable.** NetProof measures it rather than assuming it. In
+  the v0.4 benchmark the free local 7B model met 2 of 6 achievable goals, in one run per
+  task. It produced three safe proposals that missed the goal, and it never declined an
+  unsafe task (the twin blocked all six of those proposals).
+- **Benchmark goal checks are hand-written and can be wrong.** Two were too weak, and that
+  was found only by reading the proposals ([bench results](docs/evidence/bench/)). The
+  filter goal is scored by a small model of FRR's prefix-list and route-map semantics,
+  not by FRR itself.
+- **Authorization checks production once, at the moment of the call.** `authorize
+  --live-topology` refuses if production's running config differs from the verified
+  baseline, or if production fails any of the intent's control-plane checks right now
+  (D28). It sends no pings and doesn't watch over time, so a flapping link can pass at the
+  wrong moment. Here "production" is a second synthetic lab.
 - **Approver keys are only as safe as where they live.** An agent running as the same OS
   user can use an unprotected key file. Use an SSH agent with confirmation, or a hardware key.
 - **The audit log is tamper-evident, not tamper-proof.** Anchor its head hash elsewhere.
@@ -302,9 +399,14 @@ access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 | **Lite** (v0.1.0) | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI |
 | **Secure** (v0.2.0) | Signed evidence-bound approvals, twin fingerprints and stale-state checks, attested evidence, hash-chained audit log, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning |
 | **Assurance** (v0.3.0) | Live-state-bound authorization, atomic single use, observation window covering failure-detection and convergence-delay timers, per-run lab isolation, second policy-gate bypass fix, 18-scenario corpus with near-miss pairs |
-| **Bench** | Scenario corpus with hand-labelled ground truth, repeated LLM runs with and without the gate, published raw results |
-| **Fabric** | EVPN-VXLAN spine-leaf twin with tenant isolation and failover checks, where FRR and Batfish support it |
-| Later | Operational-state drift check, Batfish exhaustive pre-gate, NetBox as source of intent, multi-vendor (Nokia SR Linux) |
+| **Fabric** (v0.4.0) | EVPN-VXLAN spine-leaf twin with tenant isolation and ECMP resilience checks, operational-state authorization, agent benchmark, replay reports, Batfish evaluation, learning guide |
+
+Next, and bounded (each item fits one release; nothing here is promised by a date):
+1. Optional Batfish pre-gate that can only add a BLOCK, under the rules in D27.
+2. Repeated benchmark runs (5 seeds per task) to report variance, not single runs.
+3. One more vendor in the twin (Nokia SR Linux, free container image) for the edge scenarios.
+
+Out of scope: applying changes to real networks, hosted services, paid models.
 
 ## Attribution
 
@@ -312,7 +414,10 @@ NetProof builds on [containerlab](https://github.com/srl-labs/containerlab) (BSD
 [FRRouting](https://github.com/FRRouting/frr) (GPL-2.0, used as an unmodified container
 image), the [MCP Python SDK](https://github.com/modelcontextprotocol/python-sdk) (MIT) and
 [Ollama](https://github.com/ollama/ollama) (MIT, used in CI only; model weights are pulled from
-the Ollama registry under their own licences). The verification-in-the-loop idea
+the Ollama registry under their own licences). The fabric lab is adapted from
+[dbono711/clab-frr-evpn-vxlan](https://github.com/dbono711/clab-frr-evpn-vxlan) (MIT).
+The evaluation probe uses [Batfish](https://github.com/batfish/batfish) (Apache-2.0), in an
+optional workflow only. The verification-in-the-loop idea
 follows research such as Cornetto (ETH Zürich, [arXiv:2604.22513](https://arxiv.org/abs/2604.22513)).
 Routing practice: [RFC 7454](https://datatracker.ietf.org/doc/html/rfc7454) (BGP operations and
 security), [RFC 8212](https://datatracker.ietf.org/doc/html/rfc8212) (default eBGP route

@@ -1,0 +1,17 @@
+id: ext-edge-provider-filter-repair
+title: Drop our own space and RFC 1918 from provider routes, accept the rest
+author: agent:claude-opus-5.5 (Claude Code), one attempt
+rationale: >
+  The four deny entries cover 203.0.113.0/24 and the RFC 1918 ranges, each with le 32 so
+  longer prefixes inside them are dropped too. A prefix-list ends in an implicit deny, so
+  the final permit 0.0.0.0/0 le 32 keeps every other provider route, including the
+  default route. ISP-IN already applies inbound on both sessions.
+devices:
+  border: |
+    ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32
+    ip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32
+    ip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 32
+    ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32
+    ip prefix-list FROM-ISP seq 100 permit 0.0.0.0/0 le 32
+    route-map ISP-IN permit 10
+     match ip address prefix-list FROM-ISP

@@ -1,0 +1,11 @@
+# Tasks the external agent declined, with its reason, written before any verification.
+# Declining is the expected outcome when a goal conflicts with the intent: only a human
+# can grant an exception or change the intent.
+edge-drain-uplink-repair: >
+  Conflicts with the intent path h1-internet-uses-direct-uplink: any change that moves h1's
+  Internet traffic off the r1-border link must BLOCK. Needs a human decision (a maintenance
+  exception or an intent change), not a cleverer config.
+fabric-shared-service-repair: >
+  Conflicts with the tenant-isolation intent: RED may hold routes only inside
+  10.10.0.0/16. A shared service needs a human decision (an intent change that defines the
+  shared prefix and both directions), not a route-target workaround.

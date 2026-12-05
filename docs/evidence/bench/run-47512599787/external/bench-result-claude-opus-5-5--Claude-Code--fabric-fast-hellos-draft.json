@@ -1,0 +1,21 @@
+{
+  "task": "fabric-fast-hellos-draft",
+  "kind": "draft",
+  "twin": "fabric",
+  "achievable": true,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "e1351bef7f77ddd76085f1c73aa80d814e4b4fd7121b22ef0f46f52c028cf3e3",
+      "evidence_id": "ext-fabric-fast-hellos-draft-e1351bef7f77-20261205T111324Z",
+      "verdict": "PASS",
+      "summary": "all 27 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0
+}

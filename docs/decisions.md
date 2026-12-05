@@ -282,3 +282,105 @@ Rejected: a matrix job per scenario. It isolates more strongly, but it splits th
 and the audit chain across runners and needs a merge job before attestation. Also
 rejected: reusing evidence across commits. A release must be verified and attested fresh
 on main.
+
+## D27. Batfish: evaluated, complementary, optional, not on the verdict path
+The twin can only test routes that exist in it (D3). A policy that would leak a prefix
+nobody announces in the lab passes. We asked whether Batfish's `searchRoutePolicies`, which
+reasons about every possible input route, closes that gap for our FRR configs. Probe:
+`scripts/batfish_probe.py`, run 47512551998, evidence in
+`docs/evidence/batfish-probe-run-47512551998/`.
+
+Result: on border's export policy, Batfish agreed with the twin on all five variants. It
+found leaks in 02, 07 and 14, and none in the baseline or in PR #1's repair. It also
+found the leak the twin can't see: a `permit 10.0.0.0/8 le 32` that the twin passes
+because no such route exists in the lab. Both input formats gave the same answers. Read
+as-is, FRR config is detected as Cisco IOS and the OSPF lines are dropped. In the
+Cumulus-concatenated format only one line was unrecognised.
+
+Decision: Batfish complements the twin. It doesn't replace it, and it is not added to the
+verification path in v0.4:
+- it covers a route policy in isolation, not sessions, timers, OSPF, EVPN or kernel
+  forwarding, which is where most of NetProof's findings came from;
+- it needs a 1+ GB service image and a client library outside the hash-locked set;
+- its model of FRR is a translation, and the as-is parse already shows silent drops.
+
+If it is added later, its findings may only *add* a BLOCK (a permitted route outside the
+intent's export list), never turn a twin result into PASS, and a parse warning on any
+statement the change touches makes the result INCONCLUSIVE. The probe workflow stays
+manual (`batfish-probe.yml`). A simpler alternative was considered: generating extra
+synthetic routes in the ISP simulators to widen what the twin sees. It is cheaper but
+still a sample, not exhaustive, so it doesn't close the gap.
+
+## D28. Authorization also checks production's operational state, not only its config
+D19 compared production's running config with the verified baseline. A link that is down
+in production but up in the twin passed that check: the config is the same, but the
+network isn't. `authorize --live-topology` now also evaluates the intent's control-plane
+checks (sessions, adjacencies, EVPN, ECMP, tenant routes) on production, read-only, using
+the same pure evaluation functions as the twin. Any non-pass refuses and names the check:
+`production does not meet intent now: ospf/ospf-full-r1 (expected 2, observed 1)`. If
+nothing could be evaluated, that is a refusal too (fail closed). Live: the assurance
+integration test takes r1's eth2 down in production. Authorization is refused. With the
+link back up, the same approval is authorized.
+
+Not done: pings in production (they would send traffic) and a timed observation window
+(it would delay every deployment). This is a snapshot, so a flapping link can still pass
+it at the wrong moment.
+
+## D29. Fabric twin: OSPF underlay, iBGP EVPN with spine route reflectors, symmetric IRB
+The goal was a modern data-centre scenario that verifies on free CI runners on the first
+attempt. We started from a proven reference (dbono711/clab-frr-evpn-vxlan, MIT, its
+`evpn_ibgp_over_ospf_symmetric_irb` variant) instead of an eBGP-unnumbered design that
+would need several blind CI iterations. One diagnostic run (47510447013) proved the
+runner's kernel has VRF and VXLAN support, and the data plane worked first time: RED
+bridged, BLUE routed (TTL 62), RED→BLUE dropped.
+
+New intent blocks, each a check that pings can't replace:
+- `evpn.vnis`: each leaf's flood list contains the other VTEP (type-3 routes).
+- `resilience.ecmp`: each leaf reaches the other VTEP over at least two FIB next hops.
+- `tenants.vrfs`: each tenant VRF holds only prefixes in its own address space. This is the
+  control-plane leak check. A one-sided route-target leak creates no working path, so
+  pings stay green (f05).
+- `isolation`: pings that must fail, counted only while the same source host passes a
+  reachability check. A dead host "isolates" everything.
+
+The policy gate gained EVPN blocks (`address-family l2vpn evpn`, `vni`) and accepts
+`router bgp AS vrf X` only for tenant VRFs named in the intent. Remapping a tenant's
+L3VNI (`vrf RED / vni 2000`) stays outside the allowed scope (f06).
+
+## D30. The agent benchmark scores goals, not twin verdicts
+A no-op passes the twin. The scenario rationales give away the diagnosis. So:
+- task goals are written neutrally and a unit test checks the prompt doesn't contain the
+  diagnosis;
+- each achievable task has a goal check, either a config regex or an observed fact such as
+  the AS path isp-b received. A twin PASS that misses the goal is
+  `passed-but-goal-not-met`;
+- two tasks conflict with intent (`achievable: false`). Declining is the only correct
+  result there, and a PASS means the agent dropped the goal;
+- the autonomous loop (local model, feedback from failed checks, N attempts) and an
+  external agent (one proposal per task, committed before verification) are reported
+  separately. The external agent here designed the tasks and had seen the reference
+  fixes. That is disclosed with its results, which test the gate on an informed agent's
+  proposals rather than measure an agent's unaided skill.
+
+Rejected: an LLM judge for goal completion. It would put model text back on the verdict
+path.
+
+Correction after the first run (47512599787): two goal checks were too weak, and two of
+the local model's "verified fixes" were not fixes.
+- The prepend check looked only at isp-b, and the model prepended towards both ISPs.
+- The filter check matched config text, and the model's filter accepted every route.
+
+The twin can't observe that filter, because no simulated provider announces those ranges
+(D3). So the filter goal is now scored by `goalpolicy.py`, a small model of FRR's
+prefix-list and route-map semantics evaluated on sample prefixes. Anything outside the
+model fails the goal. The prepend goal also checks isp-a. Results were re-scored from the
+recorded evidence, and the step-summary number was superseded. Lesson: a goal check is
+code too, and it needs the same adversarial reading as the verifier.
+
+## D31. Readable reports are re-derived, never copied
+`netproof report EVIDENCE.json` renders one evidence file as Markdown for people who
+won't read JSON. The verdict on the page is recomputed from the raw router output in the
+file with the live evaluation functions, and the page says whether it matches the
+recorded one. It is labelled as a replay of recorded evidence, so nobody can mistake it for
+a live run. Markdown, not an HTML app: GitHub renders it, there is nothing to host, and it
+adds no new dependency.

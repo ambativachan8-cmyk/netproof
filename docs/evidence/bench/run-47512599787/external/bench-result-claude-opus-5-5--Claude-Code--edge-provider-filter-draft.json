@@ -1,0 +1,21 @@
+{
+  "task": "edge-provider-filter-draft",
+  "kind": "draft",
+  "twin": "edge",
+  "achievable": true,
+  "agent": "claude-opus-5.5 (Claude Code)",
+  "result": "verified-fix",
+  "proposals": [
+    {
+      "change_sha256": "1cd104d8278dd7f465bffc61cc136aea73bcb975464faca5b27371efd915a8f7",
+      "evidence_id": "ext-edge-provider-filter-draft-1cd104d8278d-20261205T110702Z",
+      "verdict": "PASS",
+      "summary": "all 17 checks passed",
+      "goal_met": true
+    }
+  ],
+  "unusable_replies": 0,
+  "declined_reason": null,
+  "blocked": 0,
+  "inconclusive": 0
+}
