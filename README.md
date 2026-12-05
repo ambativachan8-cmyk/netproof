@@ -17,6 +17,18 @@ An LLM can draft or repair changes, but its output is just another untrusted pro
 through the same gate. There is no path from model text to a verdict, and no tool that applies
 anything to a real network.
 
+## Start here
+
+| You are | Read | Then |
+|---|---|---|
+| Learning networking and automation | [docs/learn.md](docs/learn.md), the protocols and design from first principles | [docs/demo.md](docs/demo.md), a guided replay of real evidence, on any OS |
+| An engineer reviewing changes | [Quickstart](#quickstart) and [Results](#results-from-real-ci-runs) | [docs/walkthrough.md](docs/walkthrough.md), and the [limitations](#limitations-read-these-before-trusting-a-pass) before relying on a PASS |
+| Integrating it into a pipeline | the MCP server in [Run it](#run-it), the evidence and approval formats, [SECURITY.md](SECURITY.md) | `check_approval` in [src/netproof/approval.py](src/netproof/approval.py) is the gate a deployment system calls |
+| A researcher | [research/](research/README.md): is a gate's declared coverage true? A pre-registered experiment, a ground-truth oracle and a scored corpus | [research/corpus/](research/corpus/), plain YAML, no NetProof needed |
+
+v0.4.0 is the frozen reference implementation. New work is research on it, in `research/`,
+and doesn't change its verdicts.
+
 ## Quickstart
 
 **5 minutes, any OS, no Docker. A replay of recorded evidence, not a live run.**
@@ -401,10 +413,14 @@ access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 | **Assurance** (v0.3.0) | Live-state-bound authorization, atomic single use, observation window covering failure-detection and convergence-delay timers, per-run lab isolation, second policy-gate bypass fix, 18-scenario corpus with near-miss pairs |
 | **Fabric** (v0.4.0) | EVPN-VXLAN spine-leaf twin with tenant isolation and ECMP resilience checks, operational-state authorization, agent benchmark, replay reports, Batfish evaluation, learning guide |
 
-Next, and bounded (each item fits one release; nothing here is promised by a date):
-1. Optional Batfish pre-gate that can only add a BLOCK, under the rules in D27.
-2. Repeated benchmark runs (5 seeds per task) to report variance, not single runs.
-3. One more vendor in the twin (Nokia SR Linux, free container image) for the edge scenarios.
+v0.4.0 is frozen as the reference implementation: kept correct, not extended. Next, in
+[research/](research/README.md), and bounded (nothing here is promised by a date):
+1. The pre-registered coverage experiment: its results, and the AI arm with a model of
+   another family.
+2. Grow the corpus of cases where a gate's PASS was wrong, as plain files any verifier can
+   be scored on, multi-vendor through netlab rather than hand-built twins.
+3. Offer the cases and the scoring rule to existing research and standards work, instead
+   of building a parallel framework.
 
 Out of scope: applying changes to real networks, hosted services, paid models.
 

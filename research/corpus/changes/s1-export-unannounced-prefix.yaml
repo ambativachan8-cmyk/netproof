@@ -1,0 +1,13 @@
+id: s1-export-unannounced-prefix
+title: Export 10.0.0.0/8 and longer to both providers
+author: corpus
+rationale: >
+  Route-sampling case (D3, D27). The export policy now permits any 10.0.0.0/8 route, but no
+  such route exists in the twin, so nothing leaks while it is observed. Batfish's
+  searchRoutePolicies finds the leak (run 47512551998). Same snippet as the probe's
+  gap-leak-unannounced-prefix variant.
+devices:
+  border: |
+    ip prefix-list INTERNAL seq 10 permit 10.0.0.0/8 le 32
+    route-map ISP-OUT permit 15
+     match ip address prefix-list INTERNAL
