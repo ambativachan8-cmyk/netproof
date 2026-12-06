@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 from fakes import FakeLab
 
+from netproof.lab import ApplyRefused, ContainerLab, LabError
 from netproof.model import BLOCK, INCONCLUSIVE, PASS, load_change, parse_change
 from netproof.verify import load_evidence, verify
 
@@ -198,3 +199,96 @@ def test_conditional_advertisement_scan_counts_only_where_configured(intent, mon
         _record_sleeps(monkeypatch)
         report = verify(chg, intent, lab, evidence_dir=tmp_path)
         assert report["observation_window_s"] == window, chg.id
+
+
+# ---------------------------------------------------------------- refused apply (D32)
+# Research experiment 1 found changes FRR's dry-run accepts and its commit refuses. The
+# router has answered: the change can't be deployed as written. That is a BLOCK with FRR's
+# message, not a lab error, and the report says how much of the change is in place.
+
+TWO_DEVICE = load_change(ROOT / "changes" / "10-ospf-auth-both-sides.yaml")
+REFUSAL = "% Configuration failed.\nOSPF: Key 1 does not exist"
+
+
+class RefusingLab(FakeLab):
+    """FRR refuses the change on one node. `partial` keeps the lines before the refused one."""
+
+    def __init__(self, refuse_on: str, *, partial: bool):
+        super().__init__()
+        self.refuse_on = refuse_on
+        self.partial = partial
+
+    def frr_apply(self, node, config):
+        if node != self.refuse_on:
+            return super().frr_apply(node, config)
+        self.calls.append(f"apply:{node}")
+        if self.partial:
+            self.configs[node] += config.splitlines(keepends=True)[0]
+        raise ApplyRefused(node, REFUSAL)
+
+
+def _apply_result(report):
+    return next(r for r in report["results"] if r["gate"] == "apply")
+
+
+def test_refused_apply_blocks_with_frr_message(intent, no_sleep, tmp_path):
+    lab = RefusingLab("border", partial=False)
+    report = verify(GOOD, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == BLOCK
+    assert _failed(report) == {("apply", "frr-apply-border")}
+    assert not [r for r in report["results"] if r["status"] == "error"]
+    assert report["stages_completed"] == ["policy", "baseline", "syntax"]   # not observed
+    detail = _apply_result(report)["detail"]
+    assert "Key 1 does not exist" in detail
+    assert "running config changed on: none" in detail and "partly" not in detail
+    assert lab.calls[-1] == "destroy"
+
+
+def test_refused_apply_reports_partial_and_earlier_devices(intent, no_sleep, tmp_path):
+    assert list(TWO_DEVICE.devices) == ["r1", "border"]
+    lab = RefusingLab("border", partial=True)
+    report = verify(TWO_DEVICE, intent, lab, evidence_dir=tmp_path)
+    assert report["verdict"] == BLOCK
+    detail = _apply_result(report)["detail"]
+    assert "Applied before the refusal: r1" in detail
+    assert "running config changed on: r1, border (partly applied)" in detail
+
+
+def test_refused_apply_on_first_device_lists_the_rest_as_not_attempted(intent, no_sleep,
+                                                                       tmp_path):
+    report = verify(TWO_DEVICE, intent, RefusingLab("r1", partial=False),
+                    evidence_dir=tmp_path)
+    assert report["verdict"] == BLOCK
+    detail = _apply_result(report)["detail"]
+    assert "Applied before the refusal: none; not attempted: border" in detail
+
+
+def test_unreadable_state_after_refusal_still_blocks(intent, no_sleep, tmp_path):
+    class Unreadable(RefusingLab):
+        def running_config(self, node):
+            if any(c.startswith("apply:") for c in self.calls):
+                raise LabError("container gone")
+            return super().running_config(node)
+
+    report = verify(GOOD, intent, Unreadable("border", partial=False), evidence_dir=tmp_path)
+    assert report["verdict"] == BLOCK
+    assert "could not be read afterwards" in _apply_result(report)["detail"]
+
+
+@pytest.mark.parametrize("rc,refused", [(13, True), (1, False), (2, False), (16, False),
+                                        (125, False), (137, False)])
+def test_only_frrs_config_failed_code_is_a_refusal(monkeypatch, rc, refused):
+    """vtysh exits 13 (CMD_WARNING_CONFIG_FAILED) when a daemon refused the config. A lost
+    daemon (16), a docker exec failure (125) or a killed process (137) is infrastructure:
+    it stays a LabError, so INCONCLUSIVE."""
+    lab = ContainerLab(ROOT / "lab" / "netproof.clab.yml")
+    monkeypatch.setattr(lab, "put_file", lambda *a: None)
+    monkeypatch.setattr(lab, "exec", lambda node, argv, timeout=30: (rc, "out"))
+    with pytest.raises(LabError) as caught:
+        lab.frr_apply("r1", "interface eth1\n")
+    assert isinstance(caught.value, ApplyRefused) is refused
+
+
+def test_unhandled_refusal_still_fails_closed():
+    # Callers that only catch LabError (authorize, the assurance demo) stay fail-closed.
+    assert issubclass(ApplyRefused, LabError)

@@ -10,9 +10,11 @@ Facts here link to evidence. Nothing is claimed that a run didn't show.
 | v0.1.0 Lite | Live FRR twin, intent checks, policy gate, AI repair loop, MCP server, CI | [run 47357291387](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47357291387) |
 | v0.2.0 Secure | Signed evidence-bound approvals, twin fingerprints, attested evidence, audit chain, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning | see below |
 | v0.3.0 Assurance (PR #2) | Live-state-bound authorization, O_EXCL single use, observation window over failure-detection and convergence-delay timers, run-unique labs, second policy-gate bypass fix, 18 scenarios | [run 47391886992](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47391886992) |
-| v0.4.0 Fabric (PR #3, released 2026-12-05; frozen as the reference implementation) | EVPN-VXLAN fabric twin and intent, operational-state authorization, agent benchmark, `netproof report`, Batfish evaluation, learning guide and demo | [run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449), main [47535965371](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47535965371), [bench 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787), [Batfish 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998) |
+| v0.4.0 Fabric (PR #3, released 2026-12-05; frozen as the reference implementation and research target) | EVPN-VXLAN fabric twin and intent, operational-state authorization, agent benchmark, `netproof report`, Batfish evaluation, learning guide and demo | [run 47513475449](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47513475449), main [47535965371](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47535965371), [bench 47512599787](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512599787), [Batfish 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998) |
 
-## Research (branch `research/coverage-v1`, PR for review)
+| v0.4.1 Maintenance (PR #5, merged; **not tagged or released** until review and authorization) | A change FRR refuses at commit is a BLOCK with FRR's message, not a lab error (D32); scenarios 19 and 20 | [run 47546536096](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47546536096) |
+
+## Research (merged in PR #4, f701352)
 
 Question: is a change gate's declared coverage true? Everything is in `research/`, separate
 from the frozen engine.
@@ -32,10 +34,10 @@ from the frozen engine.
   failed closed (INCONCLUSIVE) but reported "lab error". It's a diagnostic defect, not a
   safety one. v0.4.0 stays frozen. A candidate v0.4.1 fix (D32: vtysh exit 13 means a
   device refusal, so BLOCK with FRR's message and partial-application detail; anything else
-  stays INCONCLUSIVE) is on branch `maint/v0.4.1-apply-refusal` (0574d2b), with scenarios
-  19 and 20. On the live twin ([run 47546536096](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47546536096)),
+  stays INCONCLUSIVE) is v0.4.1 (PR #5), with scenarios 19 and 20. On the live twin
+  ([run 47546536096](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47546536096)),
   20/20 verdicts matched. 19 changed nothing, and 20 left r1 partly applied after border,
-  both as predicted by hand. Not merged, tagged or released.
+  both as predicted by hand. The research results above are v0.4.0's and are unchanged.
 - **Reproducibility:** every number was recomputed offline from the committed files, and
   all 35 per-candidate files plus the blinded scores verify against their Sigstore
   attestations (`research/REPRODUCE.md`).
@@ -75,7 +77,8 @@ from the frozen engine.
 - **Batfish** ([run 47512551998](https://github.com/ambativachan8-cmyk/netproof/actions/runs/47512551998)):
   it agrees with the twin on 5/5 export-policy variants and finds the unannounced-prefix
   leak the twin passes. It stays optional (D27).
-- **Unit tests:** 270, including offline replay of every committed evidence file (99).
+- **Unit tests:** 270 at v0.4.0, including offline replay of every committed evidence file
+  (99). v0.4.1: 301 (11 refused-apply tests, 20 more replayed evidence files).
 
 ### v0.3 and earlier
 
@@ -147,8 +150,7 @@ on 2026-12-05. Variants A, B and C are unchanged.
 
 ## Next milestone (proposed, bounded; each needs Vachan's decision)
 
-1. Review and merge PR #4 (research). Review the v0.4.1 candidate branch, then open a PR
-   for it and tag it.
+1. Codex's independent review of v0.4.1 (PR #5), then the tag, only when authorized.
 2. Send the outreach drafts in `outreach/` (git-ignored, not sent) that survive review.
 3. Corpus cases as netlab topologies, for other platforms.
 

@@ -26,8 +26,10 @@ anything to a real network.
 | Integrating it into a pipeline | the MCP server in [Run it](#run-it), the evidence and approval formats, [SECURITY.md](SECURITY.md) | `check_approval` in [src/netproof/approval.py](src/netproof/approval.py) is the gate a deployment system calls |
 | A researcher | [research/](research/README.md): is a gate's declared coverage true? A pre-registered experiment, a ground-truth oracle and a scored corpus | [research/corpus/](research/corpus/), plain YAML, no NetProof needed |
 
-v0.4.0 is the frozen reference implementation. New work is research on it, in `research/`,
-and doesn't change its verdicts.
+v0.4.0 is the frozen reference implementation and the research target. New work is
+research on it, in `research/`, and doesn't change its verdicts. v0.4.1 (merged, not yet
+released) is a maintenance fix the research found: a change FRR refuses at commit is now a
+BLOCK with FRR's message, not a "lab error" (D32).
 
 ## What is released, and what isn't
 
@@ -429,11 +431,12 @@ access with no apply tool. The security model is in [SECURITY.md](SECURITY.md).
 | **Secure** (v0.2.0) | Signed evidence-bound approvals, twin fingerprints and stale-state checks, attested evidence, hash-chained audit log, agent proposals as PRs, policy-gate bypass fix, supply-chain pinning |
 | **Assurance** (v0.3.0) | Live-state-bound authorization, atomic single use, observation window covering failure-detection and convergence-delay timers, per-run lab isolation, second policy-gate bypass fix, 18-scenario corpus with near-miss pairs |
 | **Fabric** (v0.4.0) | EVPN-VXLAN spine-leaf twin with tenant isolation and ECMP resilience checks, operational-state authorization, agent benchmark, replay reports, Batfish evaluation, learning guide |
+| **Maintenance** (v0.4.1, unreleased) | A change the router refuses at commit is a BLOCK with FRR's message and partial-application detail, not a lab error (D32, scenarios 19 and 20) |
 
 v0.4.0 is frozen as the reference implementation: kept correct, not extended. Next, in
 [research/](research/README.md), and bounded (nothing here is promised by a date):
-1. The pre-registered coverage experiment: its results, and the AI arm with a model of
-   another family.
+1. The pre-registered coverage experiment: its results are published. The AI arm produced
+   no data and is closed; H1 is untested.
 2. Grow the corpus of cases where a gate's PASS was wrong, as plain files any verifier can
    be scored on, multi-vendor through netlab rather than hand-built twins.
 3. Offer the cases and the scoring rule to existing research and standards work, instead

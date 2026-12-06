@@ -23,7 +23,7 @@ from .checks import (
     evaluate_pings,
     wait_for_convergence,
 )
-from .lab import ContainerLab, LabError, live_state
+from .lab import ApplyRefused, ContainerLab, LabError, live_state
 from .model import INCONCLUSIVE, PASS, Change, CheckResult, Intent, decide
 from .policy import check_policy
 
@@ -132,8 +132,15 @@ def _run_in_lab(change: Change, intent: Intent, lab: ContainerLab, results: list
     if not syntax_ok:
         return
 
+    applied: list[str] = []
     for device, config in change.devices.items():
-        lab.frr_apply(device, config)
+        try:
+            lab.frr_apply(device, config)
+        except ApplyRefused as exc:
+            results.append(_apply_refused(lab, change, observation["baseline_state"],
+                                          applied, exc))
+            return
+        applied.append(device)
         # Re-run BGP policy now instead of waiting on timers (ops practice after a policy
         # edit). Harmless no-op on routers without BGP, so the result is not checked.
         lab.exec(device, ["vtysh", "-c", "clear bgp * soft"])
@@ -163,6 +170,27 @@ def _run_in_lab(change: Change, intent: Intent, lab: ContainerLab, results: list
     observation["after"]["pings"] = pings
     results.extend(evaluate_pings(intent, pings))
     stages.append("observe")
+
+
+def _apply_refused(lab: ContainerLab, change: Change, baseline_state: dict[str, Any],
+                   applied: list[str], exc: ApplyRefused) -> CheckResult:
+    """D32: the router refused the change at commit. That is the device's answer about this
+    change, not a lab failure, so it fails a check (BLOCK). The detail says how much of the
+    change is in place, because on production the same change would stay partly applied.
+    The twin is not observed further: its state is no longer the change under test."""
+    not_attempted = [d for d in change.devices if d not in applied and d != exc.node]
+    try:
+        now = live_state(lab, list(change.devices))["devices"]
+        before = baseline_state["devices"]
+        changed = [d for d in change.devices if now.get(d) != before.get(d)]
+        in_place = ("running config changed on: " + (", ".join(changed) or "none")
+                    + (" (partly applied)" if exc.node in changed else ""))
+    except LabError as err:
+        in_place = f"running config could not be read afterwards ({err})"
+    detail = (f"FRR's dry-run accepted the change but {exc.node} refused it at commit. "
+              f"Applied before the refusal: {', '.join(applied) or 'none'}; not attempted: "
+              f"{', '.join(not_attempted) or 'none'}; {in_place}. FRR said: {exc.output[-800:]}")
+    return CheckResult("apply", f"frr-apply-{exc.node}", "fail", detail=detail)
 
 
 def _summary(verdict: str, results: list[CheckResult]) -> str:

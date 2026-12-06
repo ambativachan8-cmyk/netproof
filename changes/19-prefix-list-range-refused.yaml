@@ -1,0 +1,19 @@
+id: 19-prefix-list-range-refused
+title: Scenario 01 with an impossible prefix range (le 0 on a /12)
+author: human
+rationale: >
+  Mutant of 01 found by research experiment 1 (run 47539749562). "le 0" is shorter than the
+  /12 it qualifies, so FRR's rule "mask length <= ge <= le" fails. FRR 10.7.1's dry-run
+  accepts the line; the commit refuses it with "Invalid prefix range". v0.4.0 reported this
+  as a lab error (INCONCLUSIVE). The router has refused the change, so it can't be deployed
+  as written: expected BLOCK on the apply check, with FRR's message. Whether any other line
+  of the change took effect is reported by the verifier, not predicted here.
+devices:
+  border: |
+    ip prefix-list FROM-ISP seq 10 deny 203.0.113.0/24 le 32
+    ip prefix-list FROM-ISP seq 20 deny 10.0.0.0/8 le 32
+    ip prefix-list FROM-ISP seq 30 deny 172.16.0.0/12 le 0
+    ip prefix-list FROM-ISP seq 40 deny 192.168.0.0/16 le 32
+    ip prefix-list FROM-ISP seq 100 permit 0.0.0.0/0 le 24
+    route-map ISP-IN permit 10
+     match ip address prefix-list FROM-ISP
