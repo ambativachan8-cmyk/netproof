@@ -29,6 +29,20 @@ anything to a real network.
 v0.4.0 is the frozen reference implementation. New work is research on it, in `research/`,
 and doesn't change its verdicts.
 
+## What is released, and what isn't
+
+| Status | What | Where |
+|---|---|---|
+| **Released** | v0.4.0 Fabric: two live FRR twins, policy gate, intent checks, signed evidence-bound approvals, live-state authorization, MCP server, agent benchmark | [v0.4.0 release](https://github.com/ambativachan8-cmyk/netproof/releases/tag/v0.4.0) |
+| **Research finding** (merged, engine unchanged) | Pre-registered coverage experiment: 0 false PASS in 30 mutated changes, oracle-confirmed. The AI arm produced no data | [research/results/](research/results/README.md) |
+| **Experiment** (merged, no code change) | v0.4.0's approval check accepts hybrid post-quantum `ssh-mldsa44-ed25519` signatures. Evidence attestation (Sigstore) is not post-quantum | [research/crypto/](research/crypto/README.md) |
+| **In review, not released** | v0.4.1: a change FRR refuses at commit becomes BLOCK, not "lab error" | [PR #5](https://github.com/ambativachan8-cmyk/netproof/pull/5) |
+| **In review, not released** | Hybrid signer cutover replay with operator-pinned trust (Codex) | [PR #6](https://github.com/ambativachan8-cmyk/netproof/pull/6) (draft) |
+| **Awaiting a human decision** | An external agent's verified repair of change 07 | [PR #1](https://github.com/ambativachan8-cmyk/netproof/pull/1) |
+
+Launch material (carousel source, PDF, post text and the claim ledger behind them) is in
+[docs/launch/](docs/launch/).
+
 ## Quickstart
 
 **5 minutes, any OS, no Docker. A replay of recorded evidence, not a live run.**
@@ -396,6 +410,9 @@ twin, `verify_change` returns INCONCLUSIVE.
 - **Approver keys are only as safe as where they live.** An agent running as the same OS
   user can use an unprotected key file. Use an SSH agent with confirmation, or a hardware key.
 - **The audit log is tamper-evident, not tamper-proof.** Anchor its head hash elsewhere.
+- **Not post-quantum end to end.** Approvals can use a hybrid ML-DSA-44 + Ed25519 SSH key
+  (measured, [research/crypto/](research/crypto/README.md)). Evidence attestation relies on
+  Sigstore, whose public instances use ECDSA.
 
 ## Design decisions
 
