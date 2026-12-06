@@ -25,4 +25,6 @@ I'd value critique from network and security engineers. I'm also open to roles i
 
 ## Published
 
-- URL: (filled in after publication)
+- URL: https://www.linkedin.com/feed/update/urn:li:activity:7535421349436125184/
+- Published 2026-12-07 from the personal profile, visibility "Anyone". Checked after publishing:
+  caption, hashtags, repository link and the 7-page document all present.
