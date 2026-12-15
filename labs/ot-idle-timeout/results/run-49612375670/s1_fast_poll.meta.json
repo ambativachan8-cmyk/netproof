@@ -1,0 +1,1 @@
+{"scenario":"s1_fast_poll","fw_idle_s":20,"tcp_loose":0,"server_args":"","client_args":"--interval 2 --duration 60"}

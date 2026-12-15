@@ -1,0 +1,193 @@
+{"t": 487.986, "ev": "client_start", "interval": 30.0, "timeout": 5.0, "ka_idle": 0}
+{"t": 487.987, "ev": "client_connect", "local": "192.0.2.10:35478"}
+{"t": 487.988, "ev": "poll_ok", "tid": 1, "rtt_ms": 0.4, "value": 487}
+{"t": 522.993, "ev": "poll_fail", "tid": 2, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.005}
+{"t": 523.994, "ev": "client_connect", "local": "192.0.2.10:55590"}
+{"t": 523.994, "ev": "poll_fail", "tid": 3, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 524.995, "ev": "client_connect", "local": "192.0.2.10:55604"}
+{"t": 524.995, "ev": "poll_fail", "tid": 4, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 525.995, "ev": "client_connect", "local": "192.0.2.10:55606"}
+{"t": 525.995, "ev": "poll_fail", "tid": 5, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 526.996, "ev": "client_connect", "local": "192.0.2.10:55610"}
+{"t": 526.996, "ev": "poll_fail", "tid": 6, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 527.996, "ev": "client_connect", "local": "192.0.2.10:55616"}
+{"t": 527.997, "ev": "poll_fail", "tid": 7, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 528.997, "ev": "client_connect", "local": "192.0.2.10:55626"}
+{"t": 528.998, "ev": "poll_fail", "tid": 8, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 529.998, "ev": "client_connect", "local": "192.0.2.10:55642"}
+{"t": 529.998, "ev": "poll_fail", "tid": 9, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 530.999, "ev": "client_connect", "local": "192.0.2.10:55652"}
+{"t": 530.999, "ev": "poll_fail", "tid": 10, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 531.999, "ev": "client_connect", "local": "192.0.2.10:55660"}
+{"t": 532.0, "ev": "poll_fail", "tid": 11, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 533.0, "ev": "client_connect", "local": "192.0.2.10:59302"}
+{"t": 533.0, "ev": "poll_fail", "tid": 12, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 534.001, "ev": "client_connect", "local": "192.0.2.10:59318"}
+{"t": 534.001, "ev": "poll_fail", "tid": 13, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 535.002, "ev": "client_connect", "local": "192.0.2.10:59330"}
+{"t": 535.002, "ev": "poll_fail", "tid": 14, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 536.002, "ev": "client_connect", "local": "192.0.2.10:59334"}
+{"t": 536.002, "ev": "poll_fail", "tid": 15, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 537.003, "ev": "client_connect", "local": "192.0.2.10:59344"}
+{"t": 537.003, "ev": "poll_fail", "tid": 16, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 538.004, "ev": "client_connect", "local": "192.0.2.10:59356"}
+{"t": 538.004, "ev": "poll_fail", "tid": 17, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 539.004, "ev": "client_connect", "local": "192.0.2.10:59364"}
+{"t": 539.005, "ev": "poll_fail", "tid": 18, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 540.005, "ev": "client_connect", "local": "192.0.2.10:59372"}
+{"t": 540.005, "ev": "poll_fail", "tid": 19, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 541.006, "ev": "client_connect", "local": "192.0.2.10:59388"}
+{"t": 541.006, "ev": "poll_fail", "tid": 20, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 542.006, "ev": "client_connect", "local": "192.0.2.10:59390"}
+{"t": 542.007, "ev": "poll_fail", "tid": 21, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 543.007, "ev": "client_connect", "local": "192.0.2.10:52686"}
+{"t": 543.007, "ev": "poll_fail", "tid": 22, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 544.008, "ev": "client_connect", "local": "192.0.2.10:52702"}
+{"t": 544.008, "ev": "poll_fail", "tid": 23, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 545.009, "ev": "client_connect", "local": "192.0.2.10:52714"}
+{"t": 545.009, "ev": "poll_fail", "tid": 24, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 546.009, "ev": "client_connect", "local": "192.0.2.10:52728"}
+{"t": 546.01, "ev": "poll_fail", "tid": 25, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 547.01, "ev": "client_connect", "local": "192.0.2.10:52738"}
+{"t": 547.01, "ev": "poll_fail", "tid": 26, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 548.011, "ev": "client_connect", "local": "192.0.2.10:52742"}
+{"t": 548.011, "ev": "poll_fail", "tid": 27, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 549.011, "ev": "client_connect", "local": "192.0.2.10:52746"}
+{"t": 549.012, "ev": "poll_fail", "tid": 28, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 550.012, "ev": "client_connect", "local": "192.0.2.10:52762"}
+{"t": 550.012, "ev": "poll_fail", "tid": 29, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 551.013, "ev": "client_connect", "local": "192.0.2.10:52776"}
+{"t": 551.013, "ev": "poll_fail", "tid": 30, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 552.013, "ev": "client_connect", "local": "192.0.2.10:52792"}
+{"t": 552.014, "ev": "poll_fail", "tid": 31, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 553.014, "ev": "client_connect", "local": "192.0.2.10:60644"}
+{"t": 553.015, "ev": "poll_fail", "tid": 32, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 554.015, "ev": "client_connect", "local": "192.0.2.10:60648"}
+{"t": 554.016, "ev": "poll_fail", "tid": 33, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 555.016, "ev": "client_connect", "local": "192.0.2.10:60654"}
+{"t": 555.016, "ev": "poll_fail", "tid": 34, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 556.017, "ev": "client_connect", "local": "192.0.2.10:60670"}
+{"t": 556.017, "ev": "poll_fail", "tid": 35, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 557.018, "ev": "client_connect", "local": "192.0.2.10:60672"}
+{"t": 557.018, "ev": "poll_fail", "tid": 36, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 558.018, "ev": "client_connect", "local": "192.0.2.10:60680"}
+{"t": 558.019, "ev": "poll_fail", "tid": 37, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 559.019, "ev": "client_connect", "local": "192.0.2.10:60694"}
+{"t": 559.02, "ev": "poll_fail", "tid": 38, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 560.02, "ev": "client_connect", "local": "192.0.2.10:60702"}
+{"t": 560.021, "ev": "poll_fail", "tid": 39, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 561.021, "ev": "client_connect", "local": "192.0.2.10:60710"}
+{"t": 561.021, "ev": "poll_fail", "tid": 40, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 562.022, "ev": "client_connect", "local": "192.0.2.10:60720"}
+{"t": 562.022, "ev": "poll_fail", "tid": 41, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 563.022, "ev": "client_connect", "local": "192.0.2.10:49870"}
+{"t": 563.023, "ev": "poll_fail", "tid": 42, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 564.023, "ev": "client_connect", "local": "192.0.2.10:49878"}
+{"t": 564.023, "ev": "poll_fail", "tid": 43, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 565.024, "ev": "client_connect", "local": "192.0.2.10:49890"}
+{"t": 565.024, "ev": "poll_fail", "tid": 44, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.001}
+{"t": 566.025, "ev": "client_connect", "local": "192.0.2.10:49900"}
+{"t": 566.025, "ev": "poll_fail", "tid": 45, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 567.026, "ev": "client_connect", "local": "192.0.2.10:49914"}
+{"t": 567.026, "ev": "poll_fail", "tid": 46, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 568.026, "ev": "client_connect", "local": "192.0.2.10:49918"}
+{"t": 568.027, "ev": "poll_fail", "tid": 47, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 569.027, "ev": "client_connect", "local": "192.0.2.10:49932"}
+{"t": 569.028, "ev": "poll_fail", "tid": 48, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 570.028, "ev": "client_connect", "local": "192.0.2.10:49944"}
+{"t": 570.028, "ev": "poll_fail", "tid": 49, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 571.029, "ev": "client_connect", "local": "192.0.2.10:49956"}
+{"t": 571.029, "ev": "poll_fail", "tid": 50, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 572.03, "ev": "client_connect", "local": "192.0.2.10:49962"}
+{"t": 572.03, "ev": "poll_fail", "tid": 51, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 573.031, "ev": "client_connect", "local": "192.0.2.10:50182"}
+{"t": 573.031, "ev": "poll_fail", "tid": 52, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 574.031, "ev": "client_connect", "local": "192.0.2.10:50198"}
+{"t": 574.032, "ev": "poll_fail", "tid": 53, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 575.032, "ev": "client_connect", "local": "192.0.2.10:50200"}
+{"t": 575.032, "ev": "poll_fail", "tid": 54, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 576.033, "ev": "client_connect", "local": "192.0.2.10:50204"}
+{"t": 576.033, "ev": "poll_fail", "tid": 55, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 577.034, "ev": "client_connect", "local": "192.0.2.10:50218"}
+{"t": 577.034, "ev": "poll_fail", "tid": 56, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 578.034, "ev": "client_connect", "local": "192.0.2.10:50226"}
+{"t": 578.035, "ev": "poll_fail", "tid": 57, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 579.035, "ev": "client_connect", "local": "192.0.2.10:50228"}
+{"t": 579.036, "ev": "poll_fail", "tid": 58, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 580.036, "ev": "client_connect", "local": "192.0.2.10:50236"}
+{"t": 580.037, "ev": "poll_fail", "tid": 59, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 581.037, "ev": "client_connect", "local": "192.0.2.10:50242"}
+{"t": 581.037, "ev": "poll_fail", "tid": 60, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 582.038, "ev": "client_connect", "local": "192.0.2.10:50250"}
+{"t": 582.039, "ev": "poll_fail", "tid": 61, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.001}
+{"t": 583.039, "ev": "client_connect", "local": "192.0.2.10:52604"}
+{"t": 583.039, "ev": "poll_fail", "tid": 62, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 584.04, "ev": "client_connect", "local": "192.0.2.10:52608"}
+{"t": 584.04, "ev": "poll_fail", "tid": 63, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 585.04, "ev": "client_connect", "local": "192.0.2.10:52610"}
+{"t": 585.041, "ev": "poll_fail", "tid": 64, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 586.041, "ev": "client_connect", "local": "192.0.2.10:52622"}
+{"t": 586.042, "ev": "poll_fail", "tid": 65, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 587.042, "ev": "client_connect", "local": "192.0.2.10:52630"}
+{"t": 587.043, "ev": "poll_fail", "tid": 66, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 588.043, "ev": "client_connect", "local": "192.0.2.10:52644"}
+{"t": 588.044, "ev": "poll_fail", "tid": 67, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 589.044, "ev": "client_connect", "local": "192.0.2.10:52654"}
+{"t": 589.044, "ev": "poll_fail", "tid": 68, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 590.045, "ev": "client_connect", "local": "192.0.2.10:52656"}
+{"t": 590.045, "ev": "poll_fail", "tid": 69, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 591.046, "ev": "client_connect", "local": "192.0.2.10:52670"}
+{"t": 591.046, "ev": "poll_fail", "tid": 70, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 592.047, "ev": "client_connect", "local": "192.0.2.10:52676"}
+{"t": 592.047, "ev": "poll_fail", "tid": 71, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 593.047, "ev": "client_connect", "local": "192.0.2.10:57238"}
+{"t": 593.048, "ev": "poll_fail", "tid": 72, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 594.048, "ev": "client_connect", "local": "192.0.2.10:57252"}
+{"t": 594.049, "ev": "poll_fail", "tid": 73, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 595.049, "ev": "client_connect", "local": "192.0.2.10:57254"}
+{"t": 595.05, "ev": "poll_fail", "tid": 74, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 596.05, "ev": "client_connect", "local": "192.0.2.10:57260"}
+{"t": 596.051, "ev": "poll_fail", "tid": 75, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 597.051, "ev": "client_connect", "local": "192.0.2.10:57268"}
+{"t": 597.051, "ev": "poll_fail", "tid": 76, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 598.052, "ev": "client_connect", "local": "192.0.2.10:57282"}
+{"t": 598.052, "ev": "poll_fail", "tid": 77, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 599.052, "ev": "client_connect", "local": "192.0.2.10:57298"}
+{"t": 599.053, "ev": "poll_fail", "tid": 78, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 600.053, "ev": "client_connect", "local": "192.0.2.10:57304"}
+{"t": 600.054, "ev": "poll_fail", "tid": 79, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 601.054, "ev": "client_connect", "local": "192.0.2.10:57306"}
+{"t": 601.055, "ev": "poll_fail", "tid": 80, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 602.055, "ev": "client_connect", "local": "192.0.2.10:57308"}
+{"t": 602.056, "ev": "poll_fail", "tid": 81, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 603.056, "ev": "client_connect", "local": "192.0.2.10:39472"}
+{"t": 603.056, "ev": "poll_fail", "tid": 82, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 604.057, "ev": "client_connect", "local": "192.0.2.10:39476"}
+{"t": 604.057, "ev": "poll_fail", "tid": 83, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 605.057, "ev": "client_connect", "local": "192.0.2.10:39486"}
+{"t": 605.058, "ev": "poll_fail", "tid": 84, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 606.058, "ev": "client_connect", "local": "192.0.2.10:39492"}
+{"t": 606.058, "ev": "poll_fail", "tid": 85, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 607.059, "ev": "client_connect", "local": "192.0.2.10:39502"}
+{"t": 607.059, "ev": "poll_fail", "tid": 86, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 608.059, "ev": "client_connect", "local": "192.0.2.10:39506"}
+{"t": 608.06, "ev": "poll_fail", "tid": 87, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 609.06, "ev": "client_connect", "local": "192.0.2.10:39518"}
+{"t": 609.06, "ev": "poll_fail", "tid": 88, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 610.061, "ev": "client_connect", "local": "192.0.2.10:39528"}
+{"t": 610.061, "ev": "poll_fail", "tid": 89, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 611.062, "ev": "client_connect", "local": "192.0.2.10:39544"}
+{"t": 611.062, "ev": "poll_fail", "tid": 90, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 612.062, "ev": "client_connect", "local": "192.0.2.10:39546"}
+{"t": 612.063, "ev": "poll_fail", "tid": 91, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 613.063, "ev": "client_connect", "local": "192.0.2.10:45906"}
+{"t": 613.064, "ev": "poll_fail", "tid": 92, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 614.064, "ev": "client_connect", "local": "192.0.2.10:45908"}
+{"t": 614.064, "ev": "poll_fail", "tid": 93, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 615.065, "ev": "client_connect", "local": "192.0.2.10:45924"}
+{"t": 615.065, "ev": "poll_fail", "tid": 94, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 616.065, "ev": "client_connect", "local": "192.0.2.10:45936"}
+{"t": 616.066, "ev": "poll_fail", "tid": 95, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 617.066, "ev": "client_connect", "local": "192.0.2.10:45950"}
+{"t": 617.067, "ev": "poll_fail", "tid": 96, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 618.067, "ev": "client_end"}

@@ -1,0 +1,8 @@
+{"t": 927.547, "ev": "client_start", "interval": 30.0, "timeout": 5.0, "ka_idle": 0}
+{"t": 927.548, "ev": "client_connect", "local": "192.0.2.10:36536"}
+{"t": 927.548, "ev": "poll_ok", "tid": 1, "rtt_ms": 0.44, "value": 927}
+{"t": 957.549, "ev": "poll_ok", "tid": 2, "rtt_ms": 0.41, "value": 957}
+{"t": 987.55, "ev": "poll_ok", "tid": 3, "rtt_ms": 0.37, "value": 987}
+{"t": 1017.55, "ev": "poll_ok", "tid": 4, "rtt_ms": 0.41, "value": 1017}
+{"t": 1047.551, "ev": "poll_ok", "tid": 5, "rtt_ms": 0.3, "value": 1047}
+{"t": 1077.551, "ev": "client_end"}

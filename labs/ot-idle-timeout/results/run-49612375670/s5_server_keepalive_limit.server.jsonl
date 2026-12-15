@@ -1,0 +1,3 @@
+{"t": 619.212, "ev": "server_listen", "max_conns": 1, "ka_idle": 10}
+{"t": 620.215, "ev": "server_accept", "peer": "192.0.2.10:45966", "active": 1}
+{"t": 770.219, "ev": "server_conn_closed", "peer": "192.0.2.10:45966", "reason": "closed by peer", "active": 0}

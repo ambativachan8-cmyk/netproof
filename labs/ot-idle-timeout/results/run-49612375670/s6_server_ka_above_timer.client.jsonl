@@ -1,0 +1,43 @@
+{"t": 772.382, "ev": "client_start", "interval": 30.0, "timeout": 5.0, "ka_idle": 0}
+{"t": 772.383, "ev": "client_connect", "local": "192.0.2.10:56038"}
+{"t": 772.384, "ev": "poll_ok", "tid": 1, "rtt_ms": 0.79, "value": 772}
+{"t": 807.389, "ev": "poll_fail", "tid": 2, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.005}
+{"t": 808.39, "ev": "client_connect", "local": "192.0.2.10:34540"}
+{"t": 808.39, "ev": "poll_fail", "tid": 3, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 809.39, "ev": "client_connect", "local": "192.0.2.10:34544"}
+{"t": 809.391, "ev": "poll_fail", "tid": 4, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 810.391, "ev": "client_connect", "local": "192.0.2.10:34556"}
+{"t": 810.391, "ev": "poll_fail", "tid": 5, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 811.392, "ev": "client_connect", "local": "192.0.2.10:34566"}
+{"t": 811.392, "ev": "poll_fail", "tid": 6, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 812.392, "ev": "client_connect", "local": "192.0.2.10:34568"}
+{"t": 812.392, "ev": "poll_fail", "tid": 7, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 813.393, "ev": "client_connect", "local": "192.0.2.10:44274"}
+{"t": 813.393, "ev": "poll_ok", "tid": 8, "rtt_ms": 0.61, "value": 813}
+{"t": 848.396, "ev": "poll_fail", "tid": 9, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.003}
+{"t": 849.397, "ev": "client_connect", "local": "192.0.2.10:39900"}
+{"t": 849.397, "ev": "poll_fail", "tid": 10, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 850.397, "ev": "client_connect", "local": "192.0.2.10:39906"}
+{"t": 850.397, "ev": "poll_fail", "tid": 11, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 851.398, "ev": "client_connect", "local": "192.0.2.10:39922"}
+{"t": 851.398, "ev": "poll_fail", "tid": 12, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 852.398, "ev": "client_connect", "local": "192.0.2.10:39938"}
+{"t": 852.398, "ev": "poll_fail", "tid": 13, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 853.399, "ev": "client_connect", "local": "192.0.2.10:52516"}
+{"t": 853.399, "ev": "poll_fail", "tid": 14, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 854.399, "ev": "client_connect", "local": "192.0.2.10:52522"}
+{"t": 854.4, "ev": "poll_ok", "tid": 15, "rtt_ms": 0.45, "value": 854}
+{"t": 889.405, "ev": "poll_fail", "tid": 16, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.005}
+{"t": 890.406, "ev": "client_connect", "local": "192.0.2.10:43028"}
+{"t": 890.406, "ev": "poll_fail", "tid": 17, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 891.406, "ev": "client_connect", "local": "192.0.2.10:43030"}
+{"t": 891.406, "ev": "poll_fail", "tid": 18, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 892.407, "ev": "client_connect", "local": "192.0.2.10:43038"}
+{"t": 892.407, "ev": "poll_fail", "tid": 19, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 893.407, "ev": "client_connect", "local": "192.0.2.10:57256"}
+{"t": 893.408, "ev": "poll_fail", "tid": 20, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 894.408, "ev": "client_connect", "local": "192.0.2.10:57272"}
+{"t": 894.408, "ev": "poll_fail", "tid": 21, "kind": "reset", "err": "ConnectionResetError(104, 'Connection reset by peer')", "waited_s": 0.0}
+{"t": 895.408, "ev": "client_connect", "local": "192.0.2.10:57288"}
+{"t": 895.409, "ev": "poll_ok", "tid": 22, "rtt_ms": 0.45, "value": 895}
+{"t": 925.409, "ev": "client_end"}

@@ -1,0 +1,13 @@
+{"t": 195.665, "ev": "client_start", "interval": 30.0, "timeout": 5.0, "ka_idle": 0}
+{"t": 195.666, "ev": "client_connect", "local": "192.0.2.10:50598"}
+{"t": 195.667, "ev": "poll_ok", "tid": 1, "rtt_ms": 0.47, "value": 195}
+{"t": 230.672, "ev": "poll_fail", "tid": 2, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.005}
+{"t": 231.673, "ev": "client_connect", "local": "192.0.2.10:60876"}
+{"t": 231.673, "ev": "poll_ok", "tid": 3, "rtt_ms": 0.47, "value": 231}
+{"t": 266.678, "ev": "poll_fail", "tid": 4, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.005}
+{"t": 267.679, "ev": "client_connect", "local": "192.0.2.10:36736"}
+{"t": 267.68, "ev": "poll_ok", "tid": 5, "rtt_ms": 0.58, "value": 267}
+{"t": 302.685, "ev": "poll_fail", "tid": 6, "kind": "timeout", "err": "TimeoutError('timed out')", "waited_s": 5.005}
+{"t": 303.686, "ev": "client_connect", "local": "192.0.2.10:34592"}
+{"t": 303.686, "ev": "poll_ok", "tid": 7, "rtt_ms": 0.61, "value": 303}
+{"t": 333.686, "ev": "client_end"}

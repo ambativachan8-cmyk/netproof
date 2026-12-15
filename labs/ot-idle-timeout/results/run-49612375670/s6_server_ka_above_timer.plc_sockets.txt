@@ -1,0 +1,2 @@
+Recv-Q Send-Q Local Address:Port Peer Address:Port Process
+0      0      198.51.100.20:502    192.0.2.10:57288 timer:(keepalive,4.330ms,2)

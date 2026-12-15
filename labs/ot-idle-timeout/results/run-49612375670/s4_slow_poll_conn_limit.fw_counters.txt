@@ -1,0 +1,6 @@
+Chain FORWARD (policy DROP 0 packets, 0 bytes)
+    pkts      bytes target     prot opt in     out     source               destination         
+     476    26645 ACCEPT     0    --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate RELATED,ESTABLISHED
+      10      640 DROP       0    --  *      *       0.0.0.0/0            0.0.0.0/0            ctstate INVALID
+      95     5700 ACCEPT     6    --  *      *       192.0.2.10           198.51.100.20        tcp dpt:502 ctstate NEW
+       0        0 DROP       0    --  *      *       0.0.0.0/0            0.0.0.0/0           

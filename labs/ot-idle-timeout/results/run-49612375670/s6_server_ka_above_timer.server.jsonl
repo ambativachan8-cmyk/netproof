@@ -1,0 +1,23 @@
+{"t": 771.38, "ev": "server_listen", "max_conns": 1, "ka_idle": 25}
+{"t": 772.383, "ev": "server_accept", "peer": "192.0.2.10:56038", "active": 1}
+{"t": 808.39, "ev": "server_refused", "peer": "192.0.2.10:34540", "active": 1}
+{"t": 809.391, "ev": "server_refused", "peer": "192.0.2.10:34544", "active": 1}
+{"t": 810.391, "ev": "server_refused", "peer": "192.0.2.10:34556", "active": 1}
+{"t": 811.392, "ev": "server_refused", "peer": "192.0.2.10:34566", "active": 1}
+{"t": 812.392, "ev": "server_refused", "peer": "192.0.2.10:34568", "active": 1}
+{"t": 813.108, "ev": "server_conn_closed", "peer": "192.0.2.10:56038", "reason": "TimeoutError(110, 'Connection timed out')", "active": 0}
+{"t": 813.393, "ev": "server_accept", "peer": "192.0.2.10:44274", "active": 1}
+{"t": 849.397, "ev": "server_refused", "peer": "192.0.2.10:39900", "active": 1}
+{"t": 850.397, "ev": "server_refused", "peer": "192.0.2.10:39906", "active": 1}
+{"t": 851.398, "ev": "server_refused", "peer": "192.0.2.10:39922", "active": 1}
+{"t": 852.398, "ev": "server_refused", "peer": "192.0.2.10:39938", "active": 1}
+{"t": 853.399, "ev": "server_refused", "peer": "192.0.2.10:52516", "active": 1}
+{"t": 854.068, "ev": "server_conn_closed", "peer": "192.0.2.10:44274", "reason": "TimeoutError(110, 'Connection timed out')", "active": 0}
+{"t": 854.399, "ev": "server_accept", "peer": "192.0.2.10:52522", "active": 1}
+{"t": 890.406, "ev": "server_refused", "peer": "192.0.2.10:43028", "active": 1}
+{"t": 891.406, "ev": "server_refused", "peer": "192.0.2.10:43030", "active": 1}
+{"t": 892.407, "ev": "server_refused", "peer": "192.0.2.10:43038", "active": 1}
+{"t": 893.408, "ev": "server_refused", "peer": "192.0.2.10:57256", "active": 1}
+{"t": 894.408, "ev": "server_refused", "peer": "192.0.2.10:57272", "active": 1}
+{"t": 895.028, "ev": "server_conn_closed", "peer": "192.0.2.10:52522", "reason": "TimeoutError(110, 'Connection timed out')", "active": 0}
+{"t": 895.408, "ev": "server_accept", "peer": "192.0.2.10:57288", "active": 1}

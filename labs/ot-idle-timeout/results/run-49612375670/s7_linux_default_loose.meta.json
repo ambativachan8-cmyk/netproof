@@ -1,0 +1,1 @@
+{"scenario":"s7_linux_default_loose","fw_idle_s":20,"tcp_loose":1,"server_args":"","client_args":"--interval 30 --duration 130"}

@@ -1,0 +1,160 @@
+[
+  {
+    "scenario": "s1_fast_poll",
+    "fw_idle_s": 20,
+    "tcp_loose": 0,
+    "server_args": "",
+    "client_args": "--interval 2 --duration 60",
+    "polls_ok": 30,
+    "polls_failed": 0,
+    "fail_kinds": {},
+    "connects": 1,
+    "server_accepts": 1,
+    "server_refused": 0,
+    "server_closed": [
+      "closed by peer"
+    ],
+    "fw_invalid_drops": 0,
+    "plc_established_sockets_at_end": 0,
+    "longest_gap_between_good_polls_s": 2.0,
+    "outage_after_first_failure_s": 0,
+    "recovered": null,
+    "run_s": 60.0
+  },
+  {
+    "scenario": "s2_slow_poll",
+    "fw_idle_s": 20,
+    "tcp_loose": 0,
+    "server_args": "",
+    "client_args": "--interval 30 --duration 130",
+    "polls_ok": 4,
+    "polls_failed": 3,
+    "fail_kinds": {
+      "timeout": 3
+    },
+    "connects": 4,
+    "server_accepts": 4,
+    "server_refused": 0,
+    "server_closed": [],
+    "fw_invalid_drops": 33,
+    "plc_established_sockets_at_end": 4,
+    "longest_gap_between_good_polls_s": 36.0,
+    "outage_after_first_failure_s": 1.0,
+    "recovered": true,
+    "run_s": 138.0
+  },
+  {
+    "scenario": "s3_client_keepalive",
+    "fw_idle_s": 20,
+    "tcp_loose": 0,
+    "server_args": "",
+    "client_args": "--interval 30 --duration 130 --ka-idle 10 --ka-intvl 5 --ka-cnt 3",
+    "polls_ok": 5,
+    "polls_failed": 0,
+    "fail_kinds": {},
+    "connects": 1,
+    "server_accepts": 1,
+    "server_refused": 0,
+    "server_closed": [
+      "closed by peer"
+    ],
+    "fw_invalid_drops": 0,
+    "plc_established_sockets_at_end": 0,
+    "longest_gap_between_good_polls_s": 30.0,
+    "outage_after_first_failure_s": 0,
+    "recovered": null,
+    "run_s": 150.0
+  },
+  {
+    "scenario": "s4_slow_poll_conn_limit",
+    "fw_idle_s": 20,
+    "tcp_loose": 0,
+    "server_args": "--max-conns 1",
+    "client_args": "--interval 30 --duration 130",
+    "polls_ok": 1,
+    "polls_failed": 95,
+    "fail_kinds": {
+      "timeout": 1,
+      "reset": 94
+    },
+    "connects": 95,
+    "server_accepts": 1,
+    "server_refused": 94,
+    "server_closed": [],
+    "fw_invalid_drops": 10,
+    "plc_established_sockets_at_end": 1,
+    "longest_gap_between_good_polls_s": 0.0,
+    "outage_after_first_failure_s": 95.1,
+    "recovered": false,
+    "run_s": 130.1
+  },
+  {
+    "scenario": "s5_server_keepalive_limit",
+    "fw_idle_s": 20,
+    "tcp_loose": 0,
+    "server_args": "--max-conns 1 --ka-idle 10 --ka-intvl 5 --ka-cnt 3",
+    "client_args": "--interval 30 --duration 130",
+    "polls_ok": 5,
+    "polls_failed": 0,
+    "fail_kinds": {},
+    "connects": 1,
+    "server_accepts": 1,
+    "server_refused": 0,
+    "server_closed": [
+      "closed by peer"
+    ],
+    "fw_invalid_drops": 0,
+    "plc_established_sockets_at_end": 0,
+    "longest_gap_between_good_polls_s": 30.0,
+    "outage_after_first_failure_s": 0,
+    "recovered": null,
+    "run_s": 150.0
+  },
+  {
+    "scenario": "s6_server_ka_above_timer",
+    "fw_idle_s": 20,
+    "tcp_loose": 0,
+    "server_args": "--max-conns 1 --ka-idle 25 --ka-intvl 5 --ka-cnt 3",
+    "client_args": "--interval 30 --duration 130",
+    "polls_ok": 4,
+    "polls_failed": 18,
+    "fail_kinds": {
+      "timeout": 3,
+      "reset": 15
+    },
+    "connects": 19,
+    "server_accepts": 4,
+    "server_refused": 15,
+    "server_closed": [
+      "TimeoutError(110, 'Connection timed out')",
+      "TimeoutError(110, 'Connection timed out')",
+      "TimeoutError(110, 'Connection timed out')"
+    ],
+    "fw_invalid_drops": 47,
+    "plc_established_sockets_at_end": 1,
+    "longest_gap_between_good_polls_s": 41.0,
+    "outage_after_first_failure_s": 6.0,
+    "recovered": true,
+    "run_s": 153.0
+  },
+  {
+    "scenario": "s7_linux_default_loose",
+    "fw_idle_s": 20,
+    "tcp_loose": 1,
+    "server_args": "",
+    "client_args": "--interval 30 --duration 130",
+    "polls_ok": 5,
+    "polls_failed": 0,
+    "fail_kinds": {},
+    "connects": 1,
+    "server_accepts": 1,
+    "server_refused": 0,
+    "server_closed": [],
+    "fw_invalid_drops": 4,
+    "plc_established_sockets_at_end": 1,
+    "longest_gap_between_good_polls_s": 30.0,
+    "outage_after_first_failure_s": 0,
+    "recovered": null,
+    "run_s": 150.0
+  }
+]
