@@ -1,0 +1,32 @@
+name: ot-idle-probe
+
+# Experiment, not part of NetProof verification: measure how a stateful firewall's idle
+# timer breaks long-lived Modbus TCP sessions (labs/ot-idle-timeout). Network namespaces on
+# the runner, Python stdlib only, no third-party dependencies or images.
+
+on:
+  push:
+    branches: [ot-idle-probe]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run the probe
+        run: sudo OUT="$RUNNER_TEMP/ot-results" bash labs/ot-idle-timeout/run.sh
+      - name: Summary
+        if: always()
+        run: cat "$RUNNER_TEMP/ot-results/summary.md" >> "$GITHUB_STEP_SUMMARY" || true
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: ot-idle-probe-results
+          path: ${{ runner.temp }}/ot-results/
